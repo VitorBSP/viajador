@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,34 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate data and PWA
         run: python3 scripts/validar.py
+      - name: Verify Service Worker precache and version sync
+        run: |
+          node - <<'JS'
+          const fs = require("fs");
+          const app = fs.readFileSync("app.js", "utf8");
+          const sw = fs.readFileSync("sw.js", "utf8");
+          const vApp = app.match(/const\s+VERSAO_APP\s*=\s*"([^"]+)"/)?.[1];
+          const vSw = sw.match(/const\s+VERSAO\s*=\s*"([^"]+)"/)?.[1];
+          if (!vApp || vSw !== `viajador-${vApp}`) {
+            throw new Error(`Versão dessincronizada: VERSAO_APP=${vApp} vs sw.js VERSAO=${vSw}`);
+          }
+          const mNucleo = sw.match(/const\s+NUCLEO\s*=\s*\[([\s\S]*?)\];/)?.[1] || "";
+          const mFotos = sw.match(/const\s+FOTOS\s*=\s*\[([\s\S]*?)\];/)?.[1] || "";
+          const extract = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+          const nucleo = extract(mNucleo);
+          const fotos = extract(mFotos);
+          const missing = [...nucleo.filter((p) => p !== "./"), ...fotos].filter((p) => !fs.existsSync(p));
+          if (missing.length) {
+            throw new Error(`Arquivos ausentes no sw.js: ${missing.join(", ")}`);
+          }
+          const fotoSet = new Set(fotos);
+          const guiaFiles = fs.readdirSync("img/guia").filter((f) => /\.(jpg|webp|png)$/i.test(f)).map((f) => `img/guia/${f}`);
+          const uncached = guiaFiles.filter((f) => !fotoSet.has(f));
+          if (uncached.length) {
+            throw new Error(`Fotos em img/guia/ fora de FOTOS no sw.js: ${uncached.join(", ")}`);
+          }
+          console.log(`[OK] sw.js sincronizado (${vSw}), ${nucleo.length} núcleo, ${fotos.length} fotos.`);
+          JS
       # Testes de lógica (roteiro, conversor, GuIA) sobre os dados reais. Só node:test, sem npm.
       # tests/ não entra em _site: a etapa abaixo copia só os arquivos publicáveis.
       - name: Logic tests
@@ -37,12 +67,15 @@ jobs:
           touch _site/.nojekyll
           ls -R _site
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
