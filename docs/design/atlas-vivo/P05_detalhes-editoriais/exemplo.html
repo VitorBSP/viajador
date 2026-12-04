@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P05 · Detalhes dos lugares: guia editorial</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h2{font-size:clamp(25px,4vw,42px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack{display:grid;gap:14px}
+.art{display:block;width:100%;height:auto;border-radius:8px;overflow:hidden}
+.hero{position:relative;min-height:430px;background:#103269;color:white;display:flex;align-items:flex-end;isolation:isolate;overflow:hidden}
+.hero .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;z-index:-2}
+.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#08172bdd,transparent 85%);z-index:-1}
+.hero .overlay{padding:clamp(24px,5vw,58px);max-width:650px}
+.hero .eyebrow{color:#ffd15c}
+.hero h1{font-size:clamp(42px,7vw,84px);margin:10px 0 15px}
+.hero .row{margin-top:24px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+[hidden]{display:none!important}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+.photo-notice{font-size:11px;line-height:1.3;background:#f7f5ef;color:#162032;padding:6px 10px;display:inline-block;border-radius:5px}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.hero{min-height:520px}
+.hero .overlay{padding:22px}
+.pad{padding:20px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.hero .art{background:#103269}.hero .overlay{min-width:0}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P05</span></header><section class="intro"><span class="eyebrow">Sketch independente · Alta</span><h1>Guia editorial</h1><p>Transformar cada atração em uma pequena reportagem útil. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="hero" style="min-height:380px"><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-1" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#a4b6b5"/><circle cx="490" cy="75" r="50" fill="#f0d29b"/><path d="M0 270h640v130H0z" fill="#ac8d68"/><path d="M0 160h130v150H0zM150 196h100v115H150zM445 170h195v141H445z" fill="#e4c7a0"/><path d="M270 310V151h28v-42h29V66h26v43h29v42h31v159z" fill="#f3dfbe"/><path d="M325 66l15-27 13 27" fill="#876247"/><g stroke="#84674e" stroke-width="7"><path d="M300 173v96m40-133v134m41-97v96M40 187v85m45-85v85m415-70v85m65-85v85"/></g><path d="M0 310h640v90H0z" fill="#777c6d"/></svg><div class="overlay"><span class="eyebrow">Montevidéu / arquitetura</span><h1>Palacio Salvo</h1><span class="photo-notice">Arte ilustrativa · foto real pendente</span></div></div><div class="pad stack"><div class="row"><button id="want" class="primary" aria-pressed="false">Quero ir</button><button id="visit" aria-pressed="false">Já fui</button><button id="save" aria-pressed="false">Salvar</button></div><h2>Um ícone da cidade.</h2><p class="muted">O detalhe editorial reúne informações essenciais, história e o que observar. O conteúdo final vem do catálogo existente.</p><details><summary>Descobrir a história</summary><p class="muted">Área reservada para texto factual validado, fontes e curiosidades do lugar.</p></details><details><summary>Informações para a visita</summary><p class="muted">Não foram preenchidos horário, ingresso ou acessibilidade sem fonte.</p></details><p id="detail-status" class="caption" aria-live="polite">Nenhuma ação selecionada.</p></div></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — Página editorial: fotografia e narrativa com rolagem.</p></details><details><summary>B</summary><p>B — Painel de detalhes: foto permanece como contexto e informações aparecem em níveis.</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (R03, S01, S03, R07)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Leia README.md, DESIGN.md e PROMPT_CODEX.md para avaliar e prototipar esta proposta isoladamente.</p></main><script>
+const byId = id => document.getElementById(id);
+const on = (id, fn) => byId(id)?.addEventListener('click',fn);
+['want','visit','save'].forEach(id=>on(id,()=>{const button=byId(id);const active=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(active));byId('detail-status').textContent=button.textContent+': '+(active?'selecionado':'desmarcado')+' (simulação).';}));
+</script></body></html>

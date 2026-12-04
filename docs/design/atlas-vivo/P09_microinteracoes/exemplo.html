@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P09 · Microinterações e movimento</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h3,p{margin:0}
+h1,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.stack{display:grid;gap:14px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper);color:var(--ink)}
+.art{display:block;width:100%;height:auto;border-radius:8px;overflow:hidden}
+.nav{background:#0f1626;color:#e4edfa;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:14px 5px 10px;text-align:center}
+.nav button{color:#c0ccde;background:none;border:0;padding:7px 3px;font-size:12px;min-height:50px}
+.nav button b{display:block;font-size:21px;font-weight:400}
+.nav .guide b{display:grid;place-items:center;width:46px;height:46px;background:#1b4b99;border-radius:14px;color:#ffd15c;margin:-22px auto 3px;border:2px solid #0f1626}
+.nav button[aria-pressed=true]{color:#8bb4ff;outline:0;background:#263d60;border-radius:10px}
+.stamp{display:grid;place-items:center;aspect-ratio:1;width:92px;border:2px dashed currentColor;outline:1px solid currentColor;outline-offset:-8px;border-radius:50%;font-family:Georgia,serif;transform:rotate(-12deg);color:var(--success);font-size:22px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.center{text-align:center}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+[hidden]{display:none!important}
+.motion-stamp{animation:stamp .25s ease-out both}
+@keyframes stamp{from{transform:scale(1.45) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.pad{padding:20px}
+.nav button{font-size:11px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.nav button:focus-visible,.nav button[aria-pressed=true]:focus-visible{outline:3px solid #8bb4ff;outline-offset:2px}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P09</span></header><section class="intro"><span class="eyebrow">Sketch independente · Alta</span><h1>Microinterações e movimento</h1><p>Dar feedback e continuidade espacial sem retardar tarefas. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="pad stack"><span class="eyebrow">Feedback / carimbo</span><div class="panel stack"><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-1" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#a4b6b5"/><circle cx="490" cy="75" r="50" fill="#f0d29b"/><path d="M0 270h640v130H0z" fill="#ac8d68"/><path d="M0 160h130v150H0zM150 196h100v115H150zM445 170h195v141H445z" fill="#e4c7a0"/><path d="M270 310V151h28v-42h29V66h26v43h29v42h31v159z" fill="#f3dfbe"/><path d="M325 66l15-27 13 27" fill="#876247"/><g stroke="#84674e" stroke-width="7"><path d="M300 173v96m40-133v134m41-97v96M40 187v85m45-85v85m415-70v85m65-85v85"/></g><path d="M0 310h640v90H0z" fill="#777c6d"/></svg><div class="row between"><div><h3>Palacio Salvo</h3><p id="album-status" class="muted" aria-live="polite">Uma descoberta em Montevidéu</p></div><div id="album-stamp" class="stamp motion-stamp" hidden>Já fui</div></div><button id="album-visit" class="primary" aria-pressed="false">Marcar Já fui</button></div><p class="caption">Teste marcar e desmarcar. O estado final independe da animação.</p></div><nav class="nav" aria-label="Demonstração da navegação inferior"><button class="" aria-pressed="true" data-tab="Explorar"><b aria-hidden="true">◉</b>Explorar</button><button class="" aria-pressed="false" data-tab="Falar"><b aria-hidden="true">◌</b>Falar</button><button class="guide" aria-pressed="false" data-tab="GuIA"><b aria-hidden="true">✦</b>GuIA</button><button class="" aria-pressed="false" data-tab="Roteiro"><b aria-hidden="true">↝</b>Roteiro</button><button class="" aria-pressed="false" data-tab="Álbum"><b aria-hidden="true">▤</b>Álbum</button></nav><p id="nav-status" class="caption center" aria-live="polite">Aba de demonstração: Explorar</p><div class="pad"><p class="caption">A navegação muda apenas o indicador ativo neste sketch; não navega no aplicativo real.</p></div></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — Carimbo de visita e desfazer.</p></details><details><summary>B</summary><p>B — Barra inferior existente com indicador ativo.</p></details><details><summary>C</summary><p>C — Painéis e mapas com expansão progressiva.</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (V05, V04, V01, R01, R03, R07)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Leia README.md, DESIGN.md e PROMPT_CODEX.md para avaliar e prototipar esta proposta isoladamente.</p></main><script>
+const byId = id => document.getElementById(id);
+const on = (id, fn) => byId(id)?.addEventListener('click',fn);
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button))); byId('nav-status').textContent='Aba de demonstração: '+button.dataset.tab;}));
+on('album-visit',()=>{const visited=byId('album-visit').getAttribute('aria-pressed')!=='true';byId('album-visit').setAttribute('aria-pressed',String(visited));byId('album-visit').textContent=visited?'Desmarcar visita':'Marcar Já fui';byId('album-stamp').hidden=!visited;byId('album-status').textContent=visited?'Figurinha adicionada (demonstração)':'Figurinha ainda não colecionada';});
+</script></body></html>

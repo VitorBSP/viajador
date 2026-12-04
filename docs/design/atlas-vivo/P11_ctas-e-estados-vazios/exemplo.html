@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P11 · CTAs, estados vazios e encerramentos</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h2{font-size:clamp(25px,4vw,42px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button.gold{background:var(--lightgold);color:var(--navy);font-weight:650;border:0}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.dark{background:#103269;color:#f7f5ef}
+.dark .eyebrow,.dark .muted{color:#c3d3e8}
+.dark a{color:#ffd15c}
+.muted{color:var(--muted);font-size:14px}
+.stack{display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper);color:var(--ink)}
+.art{display:block;width:100%;height:auto;border-radius:8px;overflow:hidden}
+.stamp{display:grid;place-items:center;aspect-ratio:1;width:92px;border:2px dashed currentColor;outline:1px solid currentColor;outline-offset:-8px;border-radius:50%;font-family:Georgia,serif;transform:rotate(-12deg);color:var(--success);font-size:22px}
+.dark .stamp{color:#ffd15c}
+.small{font-size:12px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.center{text-align:center}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+[hidden]{display:none!important}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+.footer-demo{border-top:1px solid #ffffff33;padding-top:16px}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.grid{grid-template-columns:1fr}
+.pad{padding:20px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P11</span></header><section class="intro"><span class="eyebrow">Sketch independente · Média</span><h1>Ctas, estados vazios e encerramentos</h1><p>Dar um próximo passo útil sem transformar o aplicativo em página de vendas. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="pad stack"><div class="grid"><div class="panel stack"><p class="eyebrow">01 / Sua próxima viagem</p><h2>A estrada te espera.</h2><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-1" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#eee7d7"/><circle cx="465" cy="95" r="58" fill="#e59a00"/><g stroke="#103269" fill="none" stroke-width="3"><path d="M0 236L132 84 256 239 354 129 491 248 640 152"/><path d="M200 400Q400 290 297 245T440 155M335 400Q461 283 362 239T440 155"/><path d="M42 310h86m394 8h87M19 332h72m460 12h68"/></g></svg><button class="primary" data-demo="Abriria o criador de roteiro existente.">Montar meu roteiro →</button></div><div class="dark pad stack" style="border-radius:12px"><p class="eyebrow">02 / Por onde andei</p><h2>O mundo deixa marcas.</h2><div class="stamp" style="margin:26px auto;width:130px">✦</div><button class="gold" data-demo="Abriria o Álbum existente.">Abrir meu álbum →</button></div></div><p id="demo-status" class="caption" aria-live="polite">CTAs simulados para avaliação.</p></div><footer class="dark pad center stack"><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-2" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#eee7d7"/><circle cx="465" cy="95" r="58" fill="#e59a00"/><g stroke="#103269" fill="none" stroke-width="3"><path d="M0 236L132 84 256 239 354 129 491 248 640 152"/><path d="M200 400Q400 290 297 245T440 155M335 400Q461 283 362 239T440 155"/><path d="M42 310h86m394 8h87M19 332h72m460 12h68"/></g></svg><h2>Viajador</h2><p>Tem sempre mais mundo lá fora.</p><p class="footer-demo muted">Sobre · Fontes · Offline</p><p class="small muted">Uma criação Duck AI · Conceito</p></footer></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — A estrada te espera: ilustração em papel e CTA de roteiro.</p></details><details><summary>B</summary><p>B — O mundo deixa marcas: selo e álbum.</p></details><details><summary>C</summary><p>C — Encerramento com linhas topográficas, marca e links essenciais.</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (C03, F01, F02, F03, F04, F05, S02)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Leia README.md, DESIGN.md e PROMPT_CODEX.md para avaliar e prototipar esta proposta isoladamente.</p></main><script>
+const byId = id => document.getElementById(id);
+document.querySelectorAll('[data-demo]').forEach(button=>button.addEventListener('click',()=>byId('demo-status').textContent=button.dataset.demo));
+</script></body></html>
