@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P06 · GuIA: identidade própria para o assistente</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h2{font-size:clamp(25px,4vw,42px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button,input{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.dark{background:#103269;color:#f7f5ef}
+.dark .eyebrow{color:#c3d3e8}
+.dark a{color:#ffd15c}
+.stack{display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper);color:var(--ink)}
+.art{display:block;width:100%;height:auto;border-radius:8px;overflow:hidden}
+.nav{background:#0f1626;color:#e4edfa;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:14px 5px 10px;text-align:center}
+.nav button{color:#c0ccde;background:none;border:0;padding:7px 3px;font-size:12px;min-height:50px}
+.nav button b{display:block;font-size:21px;font-weight:400}
+.nav .guide b{display:grid;place-items:center;width:46px;height:46px;background:#1b4b99;border-radius:14px;color:#ffd15c;margin:-22px auto 3px;border:2px solid #0f1626}
+.nav button[aria-pressed=true]{color:#8bb4ff;outline:0;background:#263d60;border-radius:10px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.center{text-align:center}
+.chat{border:1px solid var(--line);padding:8px;border-radius:13px;display:flex;gap:8px}
+.chat input{min-width:0;flex:1;border:0;background:transparent;padding:10px;color:var(--ink)}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+[hidden]{display:none!important}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.grid{grid-template-columns:1fr}
+.pad{padding:20px}
+.nav button{font-size:11px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.nav button:focus-visible,.nav button[aria-pressed=true]:focus-visible{outline:3px solid #8bb4ff;outline-offset:2px}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P06</span></header><section class="intro"><span class="eyebrow">Sketch independente · Alta</span><h1>Identidade própria para o assistente</h1><p>Dar personalidade a um amigo local, não a um clone de chat genérico. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="pad dark center stack"><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-1" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#0e1d35"/><g transform="translate(320 200)" fill="none" stroke="#ffd15c"><circle r="150" opacity=".12"/><circle r="111" opacity=".4" stroke-dasharray="5 9"/><circle r="80" opacity=".55"/><path d="M0 -95L23 -23L95 0L23 23L0 95L-23 23L-95 0L-23 -23Z" fill="#ffd15c"/><path d="M0 -60L13 -13L60 0L13 13L0 60L-13 13L-60 0L-13 -13Z" fill="#fff0bf"/><circle cx="145" cy="-80" r="4" fill="#ffd15c"/><circle cx="-145" cy="90" r="3" fill="#ffd15c"/></g></svg><span class="eyebrow">GuIA / Seu amigo local</span><h2>E aí, vamos explorar?</h2><p>O que você quer descobrir no Uruguai?</p></div><div class="pad stack"><div class="grid"><button data-question="O que tem por perto?">⌖ O que tem por perto?</button><button data-question="Onde comer?">Onde comer?</button><button data-question="Como eu falo isso?">Como eu falo isso?</button><button data-question="O que cabe no meu dia?">O que cabe no meu dia?</button></div><form class="chat" id="chat-form"><input id="question" aria-label="Pergunta de exemplo" placeholder="Pergunte sobre sua viagem..."><button class="primary" type="submit">Enviar ↑</button></form><div id="chat-result" class="panel" hidden aria-live="polite"></div><p class="caption">Simulação local sem IA, localização ou rede.</p></div><nav class="nav" aria-label="Demonstração da navegação inferior"><button class="" aria-pressed="false" data-tab="Explorar"><b aria-hidden="true">◉</b>Explorar</button><button class="" aria-pressed="false" data-tab="Falar"><b aria-hidden="true">◌</b>Falar</button><button class="guide" aria-pressed="true" data-tab="GuIA"><b aria-hidden="true">✦</b>GuIA</button><button class="" aria-pressed="false" data-tab="Roteiro"><b aria-hidden="true">↝</b>Roteiro</button><button class="" aria-pressed="false" data-tab="Álbum"><b aria-hidden="true">▤</b>Álbum</button></nav><p id="nav-status" class="caption center" aria-live="polite">Aba de demonstração: GuIA</p></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — Estrela cartográfica luminosa.</p></details><details><summary>B</summary><p>B — Bússola que reage aos estados da conversa.</p></details><details><summary>C</summary><p>C — Pato viajante: mascote integrado com discrição.</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (R06)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Consulte o <a href="BRIEFING.md">BRIEFING.md</a>, o <a href="../DESIGN.md">DESIGN.md</a> compartilhado e o <a href="../WORKFLOW.md">WORKFLOW.md</a>. Execute inicialmente apenas a auditoria da Fase 1. Prototipe somente após aprovação explícita.</p></main><script>
+const byId = id => document.getElementById(id);
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button))); byId('nav-status').textContent='Aba de demonstração: '+button.dataset.tab;}));
+document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>{byId('question').value=button.dataset.question;byId('question').focus()}));byId('chat-form')?.addEventListener('submit',event=>{event.preventDefault();const question=byId('question').value.trim();if(!question)return;const result=byId('chat-result');result.hidden=false;result.textContent='Demonstração local: a pergunta “'+question+'” seria encaminhada ao assistente existente. Nenhuma IA foi consultada.';});
+</script></body></html>

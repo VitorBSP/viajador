@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P07 · Falar: experiência de uso na rua</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h3,p{margin:0}
+h1,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stack{display:grid;gap:14px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper);color:var(--ink)}
+.nav{background:#0f1626;color:#e4edfa;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:14px 5px 10px;text-align:center}
+.nav button{color:#c0ccde;background:none;border:0;padding:7px 3px;font-size:12px;min-height:50px}
+.nav button b{display:block;font-size:21px;font-weight:400}
+.nav .guide b{display:grid;place-items:center;width:46px;height:46px;background:#1b4b99;border-radius:14px;color:#ffd15c;margin:-22px auto 3px;border:2px solid #0f1626}
+.nav button[aria-pressed=true]{color:#8bb4ff;outline:0;background:#263d60;border-radius:10px}
+.line{border-top:1px solid var(--line);padding-top:16px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.phrase{font-family:Georgia,serif;font-size:clamp(28px,5vw,57px);line-height:1.1;color:var(--action-text)}
+.center{text-align:center}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+.showmode{position:fixed;inset:0;background:var(--paper);z-index:9;display:grid;align-content:center;text-align:center;padding:24px}
+.showmode[hidden],[hidden]{display:none!important}
+.showmode p{font-size:clamp(36px,8vw,100px);font-family:Georgia,serif;color:var(--action-text);line-height:1.13}
+.showmode button{position:absolute;top:20px;right:20px}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.pad{padding:20px}
+.nav button{font-size:11px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.nav button:focus-visible,.nav button[aria-pressed=true]:focus-visible{outline:3px solid #8bb4ff;outline-offset:2px}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P07</span></header><section class="intro"><span class="eyebrow">Sketch independente · Alta</span><h1>Experiência de uso na rua</h1><p>A comunicação deve funcionar rapidamente, sob sol e com uma mão. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="pad stack"><span class="eyebrow">Restaurante / frase 01</span><div class="panel stack"><p class="phrase">¿Me traés la cuenta, por favor?</p><p class="muted">Pode trazer a conta, por favor?</p><div class="line"><span class="eyebrow">Pronúncia aproximada</span><p>me tra-ÉS la KUEN-ta, por fa-BOR</p></div><div class="row"><button class="primary" id="speak">▶ Ouvir</button><button id="show">Mostrar em tela cheia</button></div><p id="audio-status" class="caption" aria-live="polite">Áudio demonstrativo via síntese do navegador, se disponível.</p></div></div><section class="showmode" id="showmode" hidden role="dialog" aria-modal="true" aria-label="Mostrar frase"><button id="close-show">Fechar ×</button><p>¿Me traés la cuenta, por favor?</p></section><nav class="nav" aria-label="Demonstração da navegação inferior"><button class="" aria-pressed="false" data-tab="Explorar"><b aria-hidden="true">◉</b>Explorar</button><button class="" aria-pressed="true" data-tab="Falar"><b aria-hidden="true">◌</b>Falar</button><button class="guide" aria-pressed="false" data-tab="GuIA"><b aria-hidden="true">✦</b>GuIA</button><button class="" aria-pressed="false" data-tab="Roteiro"><b aria-hidden="true">↝</b>Roteiro</button><button class="" aria-pressed="false" data-tab="Álbum"><b aria-hidden="true">▤</b>Álbum</button></nav><p id="nav-status" class="caption center" aria-live="polite">Aba de demonstração: Falar</p></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — Cartão editorial com frase e tradução.</p></details><details><summary>B</summary><p>B — Modo Mostrar sem distrações, em contraste alto.</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (R07, S02)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Consulte o <a href="BRIEFING.md">BRIEFING.md</a>, o <a href="../DESIGN.md">DESIGN.md</a> compartilhado e o <a href="../WORKFLOW.md">WORKFLOW.md</a>. Execute inicialmente apenas a auditoria da Fase 1. Prototipe somente após aprovação explícita.</p></main><script>
+const byId = id => document.getElementById(id);
+const on = (id, fn) => byId(id)?.addEventListener('click',fn);
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button))); byId('nav-status').textContent='Aba de demonstração: '+button.dataset.tab;}));
+on('speak',()=>{const status=byId('audio-status');if(!('speechSynthesis' in window)){status.textContent='Síntese de voz indisponível.';return;} if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();byId('speak').textContent='▶ Ouvir';status.textContent='Reprodução interrompida.';return;}const phrase=new SpeechSynthesisUtterance('¿Me traés la cuenta, por favor?');phrase.lang='es-UY';phrase.onstart=()=>{status.textContent='Reproduzindo via navegador.';byId('speak').textContent='■ Parar';};phrase.onend=()=>{status.textContent='Reprodução concluída.';byId('speak').textContent='▶ Ouvir';};phrase.onerror=()=>{status.textContent='Voz indisponível neste navegador.';byId('speak').textContent='▶ Ouvir';};window.speechSynthesis.speak(phrase);});
+on('show',()=>{byId('showmode').hidden=false;byId('close-show').focus();});function closeShow(){if(byId('showmode')&&!byId('showmode').hidden){byId('showmode').hidden=true;byId('show').focus();}}on('close-show',closeShow);document.addEventListener('keydown',event=>{if(event.key==='Escape')closeShow();if(event.key==='Tab'&&!byId('showmode').hidden){event.preventDefault();byId('close-show').focus();}});
+</script></body></html>
