@@ -37,3 +37,7 @@ Cada célula representa **claro e escuro**, com `prefers-reduced-motion: reduce`
 ## Limites
 
 Não foram realizados testes de acessibilidade completos, inspeção visual humana de todas as telas, contraste AA integral, Safari/Firefox, áudio real, fotos reais, integração, cache offline do app ou CI local de produção. As verificações acima são pontuais e não substituem a Fase 1 nem o checklist de Fase 2. As alternativas e os tokens continuam não aprovados.
+
+## Revisão complementar — referências P01 e higiene
+
+Os resultados de navegador acima são históricos e correspondem aos 31 arquivos da primeira revisão. Nesta revisão foram substituídos os rodapés dos 12 sketches e adicionadas ações de briefing/exemplo ao índice; foram conferidas estaticamente as 12 substituições, os 12 pares de ações e os destinos locais novos. Os três arquivos históricos L01–L03 não pertencem à matriz original nem são certificados para offline, responsividade ou acessibilidade. Os dois HTMLs foram preservados byte a byte; o painel foi convertido para WebP, 1448 × 1086, 223.034 bytes. Não foi repetida nesta etapa a matriz de navegador; revalidar antes de declarar a nova revisão integralmente testada.

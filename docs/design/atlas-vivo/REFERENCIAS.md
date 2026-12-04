@@ -49,6 +49,14 @@ Links de pesquisa, não cópias licenciadas de mídias ou código. Referências 
 - **F05 · Footer.design — [Categoria Travel](https://www.footer.design/types/travel)**
   - Comparar rodapés turísticos e escolher apenas elementos realmente úteis.
 
+## Referências locais complementares da P01 (não aprovadas)
+
+- **L01 — [Painel editorial desktop/mobile](P01_explorar-cinematografico/referencias/painel-editorial.webp):** referência visual principal para composição, fotografia dominante, tipografia editorial, contraste e hierarquia. Imagem conceitual, não comprovação de destinos ou dados.
+- **L02 — [Horizonte, Editorial e Mosaico](P01_explorar-cinematografico/referencias/viajador_p01_refinado_com_imagens.html):** três estudos históricos de composição.
+- **L03 — [Horizonte Editorial (A+B)](P01_explorar-cinematografico/referencias/viajador_p01_hibrido_recomendado.html):** hipótese prioritária de comparação, não escolha aprovada.
+
+Os dois HTMLs são referências históricas preservadas integralmente, com fontes Google e imagens Unsplash remotas, controles ilustrativos e dados fictícios. Não são sketches validados, não são offline-first e não devem ser copiados para produção. Ver [briefing P01](P01_explorar-cinematografico/BRIEFING.md).
+
 ## Sete catálogos-base
 - https://vibrant.design/
 - https://designeer.xyz/
