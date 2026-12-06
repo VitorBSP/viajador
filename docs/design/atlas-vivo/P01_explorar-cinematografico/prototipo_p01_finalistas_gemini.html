@@ -1,0 +1,1455 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 — P01 · Finalistas com Skill gemini-frontend-design
+     Síntese dos 3 favoritos do Vítor ("Editorial Flutuante", "Revista de Bordo" e "Luxury Concierge"):
+       1) Atlas Editorial (Editorial Flutuante + Revista de Bordo + faxina Gemini)
+       2) Concierge de Bordo (Luxury Concierge + Revista de Bordo + faxina Gemini — nitidez 1:1 hoje)
+     Disciplina gemini-frontend-design aplicada integralmente:
+       - Máx. 2 famílias de fonte (Fraunces + Inter com tabular-nums, zero 3ª fonte mono)
+       - Escala estrita de 3 tamanhos no corpo (--text-heading, --text-body 15px, --text-sm 13px; zero < 13px acima da dobra)
+       - Zero eyebrows ALL CAPS, zero badges decorativos sobre fotos, zero card-dentro-de-card, zero paredes de botões
+       - Zero numeração decorativa 01/02, zero pulsação ociosa, zero travessão em textos gerados
+       - Transições explícitas (180ms cubic-bezier(0.22, 1, 0.36, 1)) + prefers-reduced-motion
+     100% dados reais (uy.js / rs.js), fotos reais (img/guia/), CONTORNOS, zero emojis, zero CDN, zero SW. -->
+<html lang="pt-BR" data-pais="uy" data-finalista="1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P01 · Finalistas (Gemini Design Skill)</title>
+  <style>
+    /* =========================================================================
+       1. TOKENS & DISCIPLINA TIPOGRÁFICA (DESIGN.md + gemini-frontend-design)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-primary: #F7F5EF;
+      --bg-secondary: #EFECE3;
+      --bg-elevated: #FFFDF9;
+      --text-primary: #162032;
+      --text-secondary: #4B5968;
+      --border-sutil: #DCD6C9;
+
+      --brand-passaporte: #103269;
+      --brand-passaporte-hover: #18448C;
+      --brand-dourado: #F2C96B;
+      --territorio: #2F6E96;
+      --territorio-soft: #E7F1F7;
+      --success: #1F5B3E;
+      --success-bg: #E3F3EA;
+      --chip-active-bg: #E6EEFB;
+      --action-text: #103269;
+      --warning: #8C5300;
+      --focus: #1B4B99;
+
+      --shadow-soft: 0 12px 32px rgba(22, 32, 50, .08), 0 2px 8px rgba(22, 32, 50, .04);
+      --shadow-float: 0 18px 44px rgba(22, 32, 50, .11), 0 2px 10px rgba(22, 32, 50, .05);
+
+      /* Máximo 2 famílias de fonte; números e coordenadas usam tabular-nums */
+      --font-serif: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Disciplina estrita de 3 tamanhos no corpo (zero texto < 13px acima da dobra) */
+      --text-heading: clamp(1.5rem, 2.4vw, 2rem);
+      --text-body: 0.9375rem;   /* 15px */
+      --text-sm: 0.8125rem;     /* 13px */
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+      --grain-opacity: .028;
+    }
+
+    :root[data-pais="rs"] {
+      --territorio: #2E5D40;
+      --territorio-soft: #E4EFE8;
+    }
+
+    /* Finalista 2 (Concierge de Bordo): alabastro sereno de galeria boutique */
+    :root[data-finalista="2"]:not([data-tema="escuro"]) {
+      --bg-primary: #F8F6F1;
+      --bg-secondary: #EFECE5;
+      --bg-elevated: #FFFFFF;
+      --border-sutil: #E3DDD1;
+      --grain-opacity: .018;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --bg-primary: #0E131E;
+        --bg-secondary: #080C14;
+        --bg-elevated: #151D2C;
+        --text-primary: #F5F3EE;
+        --text-secondary: #A6B4C9;
+        --border-sutil: rgba(255, 255, 255, .12);
+        --territorio: #87BFE0;
+        --territorio-soft: #172738;
+        --success: #81D6A4;
+        --success-bg: #132C20;
+        --chip-active-bg: #1C2B47;
+        --action-text: #B7D2FF;
+        --warning: #F2C96B;
+        --focus: #8BB4FF;
+        --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+        --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+        --grain-opacity: .018;
+      }
+      :root[data-pais="rs"]:not([data-tema="claro"]) {
+        --territorio: #7BC99A;
+        --territorio-soft: #142B20;
+      }
+      :root[data-finalista="2"]:not([data-tema="claro"]) {
+        --bg-primary: #0C0E13;
+        --bg-secondary: #07080B;
+        --bg-elevated: #141821;
+      }
+    }
+
+    :root[data-tema="escuro"] {
+      color-scheme: dark;
+      --bg-primary: #0E131E;
+      --bg-secondary: #080C14;
+      --bg-elevated: #151D2C;
+      --text-primary: #F5F3EE;
+      --text-secondary: #A6B4C9;
+      --border-sutil: rgba(255, 255, 255, .12);
+      --territorio: #87BFE0;
+      --territorio-soft: #172738;
+      --success: #81D6A4;
+      --success-bg: #132C20;
+      --chip-active-bg: #1C2B47;
+      --action-text: #B7D2FF;
+      --warning: #F2C96B;
+      --focus: #8BB4FF;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+      --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+      --grain-opacity: .018;
+    }
+    :root[data-pais="rs"][data-tema="escuro"] {
+      --territorio: #7BC99A;
+      --territorio-soft: #142B20;
+    }
+    :root[data-finalista="2"][data-tema="escuro"] {
+      --bg-primary: #0C0E13;
+      --bg-secondary: #07080B;
+      --bg-elevated: #141821;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.55;
+      overflow-x: clip;
+      overflow-wrap: anywhere;
+      position: relative;
+    }
+
+    /* Granulação sutil de papel (0 assets externos) */
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    img { display: block; max-width: 100%; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--action-text); }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .sobre-escuro :focus-visible { outline-color: var(--brand-dourado); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+    /* =========================================================================
+       BARRA DE ESTÚDIO DISCRETA (apenas para comparar os 2 finalistas)
+       ========================================================================= */
+    .studio-bar {
+      position: relative; z-index: 40;
+      background: #0B111C; color: #DCE5F4;
+      border-bottom: 1px solid rgba(255, 255, 255, .1);
+      padding: 8px 16px; font-size: var(--text-sm);
+    }
+    .studio-inner {
+      max-width: 1180px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .studio-seg {
+      display: inline-flex; padding: 3px; border-radius: 999px;
+      background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14);
+    }
+    .studio-seg button {
+      min-height: 34px; padding: 4px 13px; border: 0; border-radius: 999px;
+      background: transparent; color: #DCE5F4; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+    .studio-seg button[aria-pressed="true"] { background: var(--brand-dourado); color: #101B29; }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .studio-btn {
+      min-height: 34px; padding: 4px 12px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .18); background: transparent;
+      color: #F5F3EE; font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .studio-btn:hover { background: rgba(255, 255, 255, .1); }
+    .studio-btn[aria-pressed="true"] { background: #F5F3EE; color: #101B29; border-color: #F5F3EE; }
+
+    /* =========================================================================
+       2. TOPBAR (1 linha no desktop; marca maior que os links; y=0 no Finalista 1)
+       ========================================================================= */
+    .topbar {
+      position: relative; z-index: 15;
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+    }
+    @media (min-width: 768px) { .topbar { padding: 20px 28px 16px; } }
+    .topbar-over-hero {
+      position: absolute; top: 0; left: 0; right: 0;
+      background: linear-gradient(180deg, rgba(8, 13, 22, .62) 0%, rgba(8, 13, 22, 0) 100%);
+    }
+    .topbar-inner {
+      max-width: 1160px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      text-decoration: none; color: inherit; flex: none;
+    }
+    .marca-simbolo { width: 32px; height: 32px; flex: none; }
+    .marca-sol { fill: var(--brand-dourado); }
+    .marca-raios { stroke: var(--brand-dourado); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .marca-estrada { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+    .logo-txt {
+      font-family: var(--font-serif); font-weight: 700; font-size: 1.375rem;
+      line-height: 1; letter-spacing: -.02em;
+    }
+
+    .nav-desktop { display: none; }
+    @media (min-width: 960px) {
+      .nav-desktop { display: flex; align-items: center; gap: 4px; }
+      .nav-desktop button {
+        background: none; border: 0; color: inherit; opacity: .76;
+        min-height: 40px; padding: 6px 14px; border-radius: 999px;
+        font-size: var(--text-body); font-weight: 500; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 6px; position: relative;
+        transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .nav-desktop button:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+      .nav-desktop button[aria-current="page"] { opacity: 1; font-weight: 700; }
+      .nav-desktop button[aria-current="page"]::after {
+        content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px;
+        height: 2px; border-radius: 2px; background: currentColor;
+      }
+      .sobre-escuro .nav-desktop button[aria-current="page"]::after { background: var(--brand-dourado); }
+      .nav-desktop .nav-guia { opacity: 1; font-weight: 700; }
+      .sobre-escuro .nav-desktop .nav-guia { color: var(--brand-dourado); }
+      .nav-desktop .nav-guia .ico { width: 15px; height: 15px; }
+    }
+
+    .sel-territorio {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 42px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+    .sobre-escuro .sel-territorio {
+      background: rgba(14, 19, 30, .58); border-color: rgba(255, 255, 255, .24);
+      color: #FAF6EE; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .sel-territorio select {
+      border: 0; background: transparent; color: inherit;
+      font-size: var(--text-sm); font-weight: 600; cursor: pointer; max-width: 155px;
+    }
+    .sel-territorio option { background: #151D2C; color: #F5F3EE; }
+    .bandeira { width: 20px; height: 14px; border-radius: 3px; flex: none; }
+
+    /* =========================================================================
+       3A. FINALISTA 1 · ATLAS EDITORIAL (Hero full-bleed y=0 + busca -28px)
+       ========================================================================= */
+    .hero-shell {
+      position: relative; z-index: 2;
+      background: #0B1320; color: #FAF6EE; overflow: hidden;
+    }
+    .hero-explore {
+      position: relative; min-height: 490px;
+      display: flex; align-items: flex-end;
+      padding: 96px 16px 68px;
+    }
+    @media (min-width: 768px) {
+      .hero-explore { min-height: 580px; padding: 120px 28px 88px; }
+    }
+    .hero-media {
+      position: absolute; inset: 0; z-index: 0;
+      background: linear-gradient(135deg, #102B54 0%, #1F5278 52%, #0C1420 100%);
+    }
+    :root[data-pais="rs"] .hero-media {
+      background: linear-gradient(135deg, #112A1F 0%, #27513A 52%, #0B1510 100%);
+    }
+    .hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: center 44%; }
+    .hero-explore.sem-foto .hero-media img { display: none; }
+    .hero-scrim {
+      position: absolute; inset: 0; z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(9, 14, 24, .54) 0%, rgba(9, 14, 24, .18) 38%, rgba(9, 14, 24, .90) 100%),
+        linear-gradient(90deg, rgba(9, 14, 24, .76) 0%, rgba(9, 14, 24, .28) 56%, rgba(9, 14, 24, .16) 100%);
+    }
+
+    .hero-stage {
+      position: relative; z-index: 2; width: 100%; max-width: 1160px; margin: 0 auto;
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: end;
+    }
+    @media (min-width: 860px) {
+      .hero-stage { grid-template-columns: minmax(0, 1fr) auto; gap: 40px; }
+    }
+
+    .hero-h1 {
+      margin: 0; max-width: 14ch;
+      font-family: var(--font-serif); font-weight: 400; font-style: italic;
+      font-size: clamp(2.25rem, 5.4vw, 4.125rem); line-height: 1.02; letter-spacing: -.028em;
+      color: #FAF6EE;
+    }
+    .hero-sub {
+      margin: 14px 0 0; max-width: 44ch;
+      font-size: var(--text-body); line-height: 1.55;
+      color: rgba(250, 246, 238, .86);
+    }
+
+    /* 1 único CTA principal no hero (sem parede de botões) */
+    .hero-action-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px;
+    }
+    .btn-gold {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 22px; border-radius: 999px; border: 0;
+      background: var(--brand-dourado); color: #101B29;
+      font-size: var(--text-body); font-weight: 700; cursor: pointer;
+      transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .btn-gold:hover { background: #F7D783; transform: translateY(-1px); }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 22px; border-radius: 999px; border: 0;
+      background: var(--brand-passaporte); color: #fff;
+      font-size: var(--text-body); font-weight: 600; cursor: pointer;
+      transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .btn-primary:hover { background: var(--brand-passaporte-hover); transform: translateY(-1px); }
+
+    /* Metadado cartográfico limpo (>= 13px, tabular-nums, sem caixa) */
+    .hero-caption {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px;
+      font-size: var(--text-sm); color: rgba(250, 246, 238, .80);
+    }
+    .hero-place-link {
+      background: none; border: 0; padding: 0; color: #FAF6EE; font-weight: 600;
+      text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    .hero-lic { color: var(--brand-dourado); font-size: var(--text-sm); }
+
+    /* Contorno cartográfico limpo + borda de bordo sutil (sem caixa pesada aninhada) */
+    .atlas-sig { display: none; }
+    @media (min-width: 860px) {
+      .atlas-sig {
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        width: 172px; flex: none; padding-left: 24px;
+        border-left: 1px solid rgba(250, 246, 238, .22);
+      }
+      .atlas-sig svg { width: 132px; height: 140px; overflow: visible; }
+      .mapa-path {
+        fill: rgba(242, 201, 107, .09); stroke: rgba(242, 201, 107, .82);
+        stroke-width: 1.8; stroke-dasharray: 4 3;
+      }
+      .mapa-pin { fill: var(--brand-dourado); stroke: #0E131E; stroke-width: 2; }
+      .mapa-halo { fill: rgba(242, 201, 107, .24); }
+      .atlas-sig-label { font-size: var(--text-sm); color: rgba(250, 246, 238, .82); text-align: center; }
+    }
+
+    /* =========================================================================
+       3B. FINALISTA 2 · CONCIERGE DE BORDO (Abertura arejada + galeria 1:1)
+       ========================================================================= */
+    .concierge-header {
+      position: relative; z-index: 2;
+      max-width: 1160px; margin: 0 auto;
+      padding: 20px 16px 28px;
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
+    }
+    @media (min-width: 768px) {
+      .concierge-header { padding: 28px 28px 36px; gap: 26px; }
+    }
+    .concierge-top-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: end;
+    }
+    @media (min-width: 860px) {
+      .concierge-top-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 36px; }
+    }
+    .concierge-h1 {
+      margin: 0; max-width: 15ch;
+      font-family: var(--font-serif); font-weight: 400; font-style: italic;
+      font-size: clamp(2.25rem, 5vw, 3.85rem); line-height: 1.03; letter-spacing: -.028em;
+      color: var(--text-primary);
+    }
+    .concierge-sub {
+      margin: 12px 0 0; max-width: 46ch;
+      font-size: var(--text-body); color: var(--text-secondary);
+    }
+
+    /* Galeria Boutique 3 grandes retratos (nitidez 1:1 hoje mesmo com fotos 500px) */
+    .concierge-trio {
+      display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; padding-bottom: 4px; max-width: 100%;
+    }
+    .concierge-trio::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) {
+      .concierge-trio {
+        display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 18px;
+        overflow: visible; padding-bottom: 0;
+      }
+    }
+    .trio-card {
+      position: relative; flex: 0 0 78%; scroll-snap-align: start;
+      border-radius: 24px; overflow: hidden; aspect-ratio: 4 / 5;
+      background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio));
+      color: #FAF6EE; display: flex; flex-direction: column; justify-content: flex-end;
+      box-shadow: var(--shadow-soft);
+    }
+    @media (min-width: 768px) { .trio-card { flex: initial; aspect-ratio: auto; min-height: 410px; } }
+    .trio-card img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transition: transform 420ms var(--ease);
+    }
+    .trio-card:hover img { transform: scale(1.035); }
+    .trio-card.sem-foto img { display: none; }
+    .trio-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(10, 16, 26, 0) 42%, rgba(10, 16, 26, .86) 100%);
+    }
+    .trio-body {
+      position: relative; z-index: 2; padding: 20px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    }
+    .trio-title {
+      background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+      font-family: var(--font-serif); font-weight: 700; font-size: 1.25rem; line-height: 1.18;
+      color: #FAF6EE;
+    }
+    .trio-title:hover { color: var(--brand-dourado); }
+    .trio-meta { margin: 4px 0 0; font-size: var(--text-sm); color: rgba(250, 246, 238, .82); }
+    .trio-go {
+      width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0;
+      background: rgba(250, 246, 238, .92); color: #101B29;
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .trio-go:hover { background: var(--brand-dourado); transform: translateX(2px); }
+
+    /* =========================================================================
+       4. BUSCA MODULAR + CONTROLE DE ABAS SUBLINHADAS (sem parede de botões)
+       ========================================================================= */
+    .busca-band {
+      position: relative; z-index: 12;
+      max-width: 1160px; margin: 0 auto; padding: 0 16px;
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+    }
+    .busca-band > * { min-width: 0; }
+    .busca-band.encaixada { margin-top: -28px; }
+    @media (min-width: 768px) {
+      .busca-band {
+        padding: 0 28px;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+      }
+    }
+
+    .busca-box {
+      display: flex; align-items: center; gap: 10px;
+      min-height: 50px; padding: 0 18px; border-radius: 999px;
+      background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+      box-shadow: var(--shadow-float);
+      transition: border-color var(--dur) var(--ease);
+    }
+    .busca-box:focus-within { border-color: var(--brand-passaporte); }
+    .busca-box .ico { color: var(--text-secondary); }
+    .busca-box input {
+      flex: 1; min-width: 0; border: 0; background: transparent;
+      color: var(--text-primary); font-size: var(--text-body); min-height: 44px;
+    }
+    .busca-box input::placeholder { color: var(--text-secondary); opacity: 1; }
+    .busca-box input:focus { outline: none; }
+
+    .busca-controles { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+    @media (min-width: 768px) { .busca-controles { display: contents; } }
+
+    .ctrl-pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 46px; padding: 0 16px; border-radius: 999px;
+      background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+      color: var(--text-primary); font-size: var(--text-sm); font-weight: 600;
+      box-shadow: var(--shadow-soft); cursor: pointer; white-space: nowrap;
+      transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .ctrl-pill.sel { flex: 1 1 0; min-width: 0; max-width: 100%; }
+    @media (min-width: 768px) { .ctrl-pill { min-height: 50px; } .ctrl-pill.sel { flex: initial; } }
+    .ctrl-pill:hover { border-color: var(--brand-passaporte); }
+    .ctrl-pill.ligado { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+
+    /* Barra de abas sublinhadas limpas para cidades/regiões (Luxury Concierge + Gemini rule: non-button tabs) */
+    .city-tabs-wrap {
+      grid-column: 1 / -1; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+      border-bottom: 1px solid var(--border-sutil);
+    }
+    .city-tabs-wrap::-webkit-scrollbar { display: none; }
+    .city-tabs { display: inline-flex; gap: 22px; padding: 2px 2px 0; }
+    .city-tab {
+      position: relative; background: none; border: 0; padding: 10px 0 12px;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary);
+      white-space: nowrap; cursor: pointer;
+      transition: color var(--dur) var(--ease);
+    }
+    .city-tab:hover { color: var(--text-primary); }
+    .city-tab[aria-selected="true"] { color: var(--text-primary); font-weight: 700; }
+    .city-tab[aria-selected="true"]::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+      height: 2px; background: var(--brand-passaporte);
+    }
+    :root[data-tema="escuro"] .city-tab[aria-selected="true"]::after { background: var(--brand-dourado); }
+
+    /* Barra contextual de GPS ativo (sem pulsação ociosa) */
+    .gps-context-bar {
+      grid-column: 1 / -1;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-radius: 12px;
+      background: var(--success-bg); color: var(--success);
+      font-size: var(--text-sm); font-weight: 500;
+    }
+    .gps-context-bar button {
+      background: none; border: 0; padding: 4px 8px; font-size: var(--text-sm);
+      font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer;
+    }
+
+    /* =========================================================================
+       5. SUPERFÍCIE EDITORIAL (sem eyebrows, sem badges sobre fotos, sem caixas aninhadas)
+       ========================================================================= */
+    .superficie {
+      position: relative; z-index: 2;
+      max-width: 1160px; margin: 0 auto;
+      padding: 32px 16px calc(108px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px;
+    }
+    .superficie > * { min-width: 0; }
+    @media (min-width: 768px) {
+      .superficie { padding: 44px 28px calc(108px + env(safe-area-inset-bottom)); gap: 68px; }
+    }
+    @media (min-width: 960px) { .superficie { padding-bottom: 56px; } }
+
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .sec-head h2 {
+      margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic;
+      font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.02em;
+    }
+    .sec-meta { font-size: var(--text-sm); color: var(--text-secondary); }
+
+    /* Grade de lugares: fotos limpas 100% livres de badges decorativos */
+    .lugares-grid {
+      display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; padding-bottom: 4px; max-width: 100%;
+    }
+    .lugares-grid::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) {
+      .lugares-grid {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 20px; overflow: visible; padding-bottom: 0;
+      }
+    }
+
+    .lugar-card {
+      flex: 0 0 236px; scroll-snap-align: start;
+      display: flex; flex-direction: column; gap: 11px;
+      transition: transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .lugar-card { flex: initial; } }
+    .lugar-card:hover { transform: translateY(-2px); }
+
+    .lugar-foto-wrap {
+      position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio));
+      display: grid; place-items: center; color: #DCE6F7;
+    }
+    .lugar-foto-wrap img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transition: transform 380ms var(--ease);
+    }
+    .lugar-card:hover .lugar-foto-wrap img { transform: scale(1.035); }
+    .lugar-foto-wrap.sem-foto img { display: none; }
+    .foto-fallback { display: none; flex-direction: column; align-items: center; gap: 5px; font-size: var(--text-sm); }
+    .lugar-foto-wrap.sem-foto .foto-fallback { display: flex; }
+
+    /* Único controle interativo sobre a foto: salvar (alvo 44x44) */
+    .card-save {
+      position: absolute; top: 4px; right: 4px; z-index: 3;
+      width: 44px; height: 44px; padding: 0; border: 0; background: none;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .card-save::before {
+      content: ""; position: absolute; width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(14, 19, 30, .62); border: 1px solid rgba(255, 255, 255, .24);
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .card-save .ico { position: relative; z-index: 1; width: 15px; height: 15px; color: #FAF6EE; }
+    .card-save[aria-pressed="true"]::before { background: var(--brand-dourado); border-color: var(--brand-dourado); }
+    .card-save[aria-pressed="true"] .ico { color: #101B29; fill: #101B29; }
+
+    .lugar-corpo { display: flex; flex-direction: column; gap: 3px; }
+    .lugar-titulo {
+      background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+      font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); line-height: 1.3;
+      color: var(--text-primary);
+      transition: color var(--dur) var(--ease);
+    }
+    .lugar-titulo:hover { color: var(--action-text); }
+    .lugar-sub {
+      margin: 0; font-size: var(--text-sm); color: var(--text-secondary);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .visitado-txt { color: var(--success); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .visitado-txt .ico { width: 13px; height: 13px; }
+
+    /* =========================================================================
+       6. DESTAQUE DE ROTEIRO / REVISTA DE BORDO (Split assimétrico SEM card-em-card)
+       ========================================================================= */
+    .roteiro-split {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center;
+      padding-top: 32px; border-top: 1px solid var(--border-sutil);
+    }
+    @media (min-width: 860px) {
+      .roteiro-split { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 44px; }
+    }
+    .roteiro-media {
+      position: relative; aspect-ratio: 16 / 10; border-radius: 22px; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio));
+      box-shadow: var(--shadow-soft);
+    }
+    .roteiro-media img { width: 100%; height: 100%; object-fit: cover; }
+    .roteiro-media.sem-foto img { display: none; }
+
+    .roteiro-texto { display: grid; gap: 14px; align-content: center; }
+    .roteiro-texto h2 {
+      margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic;
+      font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.02em;
+    }
+    .roteiro-texto p { margin: 0; font-size: var(--text-body); color: var(--text-secondary); max-width: 48ch; }
+
+    /* Especificações de Revista de Bordo agrupadas por linhas finas (zero caixas aninhadas) */
+    .bordo-fatos {
+      display: grid; gap: 0; border-top: 1px solid var(--border-sutil);
+      margin-top: 4px;
+    }
+    .bordo-fato {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px dashed var(--border-sutil);
+      font-size: var(--text-sm);
+    }
+    .bordo-fato span { color: var(--text-secondary); }
+    .bordo-fato strong { color: var(--text-primary); font-weight: 600; }
+
+    .bordo-mapa-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 6px;
+    }
+    .bordo-mapa-mini { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .bordo-mapa-mini svg { width: 42px; height: 46px; flex: none; overflow: visible; }
+    .bordo-mapa-mini .mapa-path { fill: var(--territorio-soft); stroke: var(--territorio); stroke-width: 2; stroke-dasharray: none; }
+    .bordo-mapa-mini .mapa-pin { fill: var(--brand-passaporte); stroke: var(--bg-primary); stroke-width: 2; }
+    :root[data-tema="escuro"] .bordo-mapa-mini .mapa-pin { fill: var(--brand-dourado); }
+
+    /* Seções do caderno como lista limpa separada por borda sutil */
+    .caderno-section {
+      padding-top: 32px; border-top: 1px solid var(--border-sutil);
+    }
+    .caderno-links {
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .caderno-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px; padding: 0 16px; border-radius: 999px;
+      background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+      font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); cursor: pointer;
+      transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+    .caderno-link:hover { border-color: var(--brand-passaporte); color: var(--action-text); }
+    .caderno-link .ico { width: 16px; height: 16px; color: var(--territorio); }
+
+    /* =========================================================================
+       7. GUIA & ÁLBUM (Calma editorial, 1 CTA, sem ruído SaaS)
+       ========================================================================= */
+    .guia-album-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+      padding-top: 32px; border-top: 1px solid var(--border-sutil);
+    }
+    @media (min-width: 820px) {
+      .guia-album-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+    }
+    .painel-guia {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 24px; border-radius: 20px;
+      background: var(--brand-passaporte); color: #FAF6EE;
+    }
+    .painel-guia h2 {
+      margin: 0; font-family: var(--font-serif); font-weight: 700;
+      font-size: 1.35rem; line-height: 1.2;
+    }
+    .painel-guia h2 .ia { color: var(--brand-dourado); }
+    .painel-guia p { margin: 4px 0 0; font-size: var(--text-sm); color: rgba(250, 246, 238, .82); }
+    .status-rede {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: var(--text-sm); font-weight: 500; color: #C6F3D7; margin-top: 8px;
+    }
+    .status-rede.offline { color: var(--brand-dourado); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .painel-album {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      padding: 24px; border-radius: 20px;
+      background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+    }
+    .painel-album h2 {
+      margin: 0; font-family: var(--font-serif); font-weight: 700;
+      font-size: 1.25rem; line-height: 1.2;
+    }
+    .painel-album p { margin: 4px 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .text-action {
+      align-self: flex-start; background: none; border: 0; padding: 6px 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: var(--text-sm); font-weight: 700; color: var(--action-text); cursor: pointer;
+      text-decoration: underline; text-underline-offset: 4px;
+    }
+
+    /* Chapter Scrubber discreto no desktop (>= 1320px, sem números 01/02 decorativos) */
+    .chapter-rail { display: none; }
+    @media (min-width: 1320px) {
+      .chapter-rail {
+        position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 20;
+        display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+      }
+      .cr-btn {
+        position: relative; display: flex; align-items: center; justify-content: flex-end;
+        background: none; border: 0; padding: 5px 0; cursor: pointer;
+      }
+      .cr-tick {
+        display: block; width: 14px; height: 2px; border-radius: 2px;
+        background: var(--text-secondary); opacity: .45;
+        transition: width var(--dur) var(--ease), opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .cr-btn:hover .cr-tick, .cr-btn:focus-visible .cr-tick, .cr-btn[aria-current="true"] .cr-tick {
+        width: 34px; opacity: 1; background: var(--brand-passaporte);
+      }
+      :root[data-tema="escuro"] .cr-btn:hover .cr-tick,
+      :root[data-tema="escuro"] .cr-btn[aria-current="true"] .cr-tick { background: var(--brand-dourado); }
+      .cr-tip {
+        position: absolute; right: 44px; white-space: nowrap;
+        padding: 5px 10px; border-radius: 8px;
+        background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+        box-shadow: var(--shadow-soft); font-size: var(--text-sm); font-weight: 600;
+        color: var(--text-primary); pointer-events: none;
+        opacity: 0; transform: translateX(4px);
+        transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+      }
+      .cr-btn:hover .cr-tip, .cr-btn:focus-visible .cr-tip { opacity: 1; transform: translateX(0); }
+    }
+
+    /* =========================================================================
+       8. RODAPÉ MOBILE MÍNIMO + RODAPÉ EDITORIAL DESKTOP (Footer.design)
+       ========================================================================= */
+    .rodape-min {
+      padding-top: 16px; border-top: 1px solid var(--border-sutil);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: var(--text-sm); color: var(--text-secondary);
+    }
+    .rodape-desk { display: none; }
+    @media (min-width: 960px) {
+      .rodape-min { display: none; }
+      .rodape-desk {
+        display: block; position: relative; z-index: 2;
+        border-top: 1px solid var(--border-sutil);
+        background: var(--bg-secondary); overflow: hidden;
+      }
+      .rodape-desk-in {
+        max-width: 1160px; margin: 0 auto; padding: 36px 28px 0;
+        display: grid; gap: 20px;
+      }
+      .rodape-desk-row {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 18px;
+        font-size: var(--text-sm); color: var(--text-secondary);
+      }
+      .rodape-desk-row strong { color: var(--text-primary); font-weight: 600; }
+      .wordmark-cut { position: relative; height: 96px; overflow: hidden; user-select: none; }
+      .wordmark-cut p {
+        margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400;
+        font-size: clamp(4.75rem, 11vw, 8.75rem); line-height: .9; letter-spacing: -.03em;
+        background: linear-gradient(180deg, rgba(22, 32, 50, .20) 0%, rgba(22, 32, 50, .02) 95%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      :root[data-tema="escuro"] .wordmark-cut p {
+        background: linear-gradient(180deg, rgba(250, 246, 238, .26) 0%, rgba(250, 246, 238, .02) 95%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+    }
+
+    .status-vazio {
+      padding: 16px; border-radius: 14px;
+      background: var(--bg-elevated); border: 1px solid var(--border-sutil);
+      font-size: var(--text-body); color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       9. BARRA INFERIOR BLINDADA (5 PILARES + GUIA ELEVADA)
+       ========================================================================= */
+    .v-bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+      padding: 4px max(4px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+      background: var(--bg-elevated); border-top: 1px solid var(--border-sutil);
+      box-shadow: 0 -2px 14px rgba(10, 20, 40, .08);
+    }
+    .v-bottom-nav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; padding: 4px 2px; border: 0; background: none;
+      color: var(--text-secondary); font-size: 11px; font-weight: 500; cursor: pointer;
+    }
+    .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+    .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
+    .v-bottom-nav button[aria-current="page"] .nav-ico { background: var(--chip-active-bg); }
+    .v-bottom-nav .nav-guia { font-weight: 700; }
+    .v-bottom-nav .nav-guia .nav-ico {
+      width: 52px; height: 52px; margin-top: -24px; border-radius: 17px;
+      background: linear-gradient(150deg, #1B4B99, #103269); color: var(--brand-dourado);
+      box-shadow: 0 0 0 4px var(--bg-elevated), 0 8px 18px rgba(16, 50, 105, .34);
+    }
+    .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
+    .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
+    @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+
+    /* Diálogos */
+    dialog {
+      width: min(460px, calc(100vw - 24px)); max-height: 85dvh;
+      border: 1px solid var(--border-sutil); border-radius: 20px; padding: 0;
+      background: var(--bg-elevated); color: var(--text-primary);
+      box-shadow: var(--shadow-float); overflow: auto;
+    }
+    dialog::backdrop { background: rgba(10, 17, 30, .60); backdrop-filter: blur(3px); }
+    .dlg-pad { padding: 22px; display: grid; gap: 14px; }
+    .dlg-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .dlg-head h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: 1.4rem; line-height: 1.18; }
+    .dlg-close {
+      min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--border-sutil);
+      background: var(--bg-primary); display: grid; place-items: center; cursor: pointer;
+    }
+    .dlg-foto { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: var(--brand-passaporte); }
+    .dlg-acoes { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 0 16px; border-radius: 999px;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary);
+      font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+    }
+    .btn-sec.ativo-ouro { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+    .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Comparador dos finalistas P01">
+    <div class="studio-inner">
+      <div class="studio-seg" role="group" aria-label="Escolher finalista P01">
+        <button type="button" data-set-finalista="1" aria-pressed="true">1 · Atlas Editorial</button>
+        <button type="button" data-set-finalista="2" aria-pressed="false">2 · Concierge de Bordo</button>
+      </div>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-sem-foto" aria-pressed="false">Sem foto</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+  <nav class="v-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-pilar="explorar" aria-current="page">
+      <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/></svg></span>
+      <span>Explorar</span>
+    </button>
+    <button type="button" data-pilar="falar">
+      <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span>
+      <span data-falar-label>Falar</span>
+    </button>
+    <button type="button" data-pilar="ia" class="nav-guia">
+      <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+      <span>Gu<span class="ia">IA</span></span>
+    </button>
+    <button type="button" data-pilar="roteiro">
+      <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/></svg></span>
+      <span>Roteiro</span>
+    </button>
+    <button type="button" data-pilar="album">
+      <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M10 7.5h5v5.5h-5z"/></svg></span>
+      <span>Álbum</span>
+    </button>
+  </nav>
+
+  <dialog id="dlg-gps" aria-labelledby="dlg-gps-titulo">
+    <div class="dlg-pad">
+      <div class="dlg-head">
+        <h2 id="dlg-gps-titulo">Ver o que dá pra ir a pé</h2>
+        <button type="button" class="dlg-close" data-fechar-dlg aria-label="Fechar">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>
+        </button>
+      </div>
+      <p style="margin:0;color:var(--text-secondary)">Sua localização fica só neste aparelho e ordena os lugares pelo que está mais perto.</p>
+      <div class="dlg-acoes">
+        <button type="button" class="btn-sec" data-fechar-dlg>Agora não</button>
+        <button type="button" class="btn-primary" id="btn-gps-sim">Simular GPS no destino</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-lugar" aria-labelledby="dlg-lugar-titulo">
+    <div class="dlg-pad" id="dlg-lugar-body"></div>
+  </dialog>
+
+  <div id="live-status" class="sr" role="status" aria-live="polite"></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const state = {
+        finalista: ["1", "2"].includes(qs.get("finalista")) ? qs.get("finalista") : "1",
+        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        cidade: "",
+        busca: "",
+        gpsSim: false,
+        semFoto: qs.get("semfoto") === "1",
+        limiteObrig: 4,
+        quero: new Set(),
+        fui: new Set(["Teatro Solís"]),
+        ultimoFoco: null,
+        ultimoFocoSel: null,
+      };
+
+      const HERO_PREF = { uy: "casapueblo", rs: "itaimbezinho" };
+      const BANNER_PREF = { uy: "rambla", rs: "vale-dos-vinhedos" };
+      const CONTORNOS = {
+        uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
+        rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+      };
+      const BANDEIRAS = {
+        uy: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#fff"/><path fill="#0b5ed7" d="M0 2h27v2H0zm0 4h27v2H0zm0 4h27v2H0zm0 4h27v2H0z"/><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2.7" fill="#e59a00"/></svg>',
+        rs: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#e59a00"/><polygon points="0,0 18,0 0,18" fill="#1b7a4a"/><polygon points="18,0 27,0 9,18 0,18" fill="#c81e2b"/></svg>',
+      };
+      const ICO = {
+        busca: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
+        gps: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+        seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        salvar: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+        check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+        livro: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"/>',
+        talheres: '<path d="M7 3.5v17M4.5 3.5v4.5a2.5 2.5 0 0 0 5 0V3.5"/><path d="M17 20.5v-17c-2 1-3.5 3.5-3.5 7v3h3.5"/>',
+        bola: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/>',
+        trofeu: '<path d="M8 20.5h8M12 16.5v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/>',
+        origem: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+        foto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-4.5-4.5L7.5 18.5"/>',
+      };
+      const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n] || ICO.pin}</svg>`;
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+      const SIM_COORDS = { uy: [-34.9058, -56.1913], rs: [-30.0318, -51.2305] };
+      function distKm(a, b) {
+        const rad = (g) => (g * Math.PI) / 180;
+        const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+        return 6371 * 2 * Math.asin(Math.sqrt(h));
+      }
+      const fmtDist = (km) => (km < 1 ? `${Math.round(km * 100) * 10} m` : `${km < 10 ? km.toFixed(1).replace(".", ",") : Math.round(km)} km`);
+      function fmtCoords(coords) {
+        if (!Array.isArray(coords) || coords.length !== 2) return "";
+        const dms = (v, pos, neg) => `${Math.floor(Math.abs(v))}°${String(Math.floor((Math.abs(v) % 1) * 60)).padStart(2, "0")}′ ${v >= 0 ? pos : neg}`;
+        return `${dms(coords[0], "N", "S")}, ${dms(coords[1], "L", "O")}`;
+      }
+
+      function mapaSvg(cod, dest) {
+        const c = CONTORNOS[cod];
+        if (!c) return "";
+        let pin = "";
+        if (dest && Array.isArray(dest.g.coords) && dest.g.coords.length === 2) {
+          const [lat, lon] = dest.g.coords;
+          const [k, x0, y0, e] = c.proj;
+          const px = Math.max(12, Math.min(c.w - 12, (lon * k - x0) * e));
+          const py = Math.max(12, Math.min(c.h - 12, (-lat - y0) * e));
+          pin = `<circle class="mapa-halo" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="14"/><circle class="mapa-pin" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6"/>`;
+        }
+        return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true"><path class="mapa-path" d="${c.d}"/>${pin}</svg>`;
+      }
+
+      function dadosAtivos() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const mapaLugar = new Map();
+        p.lugares.forEach((c) => c.itens.forEach((l) => mapaLugar.set(l.nome, { ...l, cidade: c.cidade })));
+        const imgs = (p.imagens && p.imagens.lugares) || {};
+        const pos = state.gpsSim ? SIM_COORDS[state.pais] : null;
+        const todosPontos = (p.guia || []).map((g) => {
+          const l = mapaLugar.get(g.lugar) || { nome: g.lugar, cidade: "", prioridade: "recomendado", dica: "", minutos: 60 };
+          const temImg = Boolean(imgs[g.id]) && !state.semFoto;
+          return {
+            g, l,
+            foto: temImg ? `../../../../img/guia/${g.id}.jpg` : null,
+            credito: imgs[g.id] || null,
+            km: pos && g.coords ? distKm(pos, g.coords) : null,
+          };
+        });
+        let pontos = todosPontos.slice();
+        if (state.cidade) pontos = pontos.filter((x) => x.l.cidade === state.cidade);
+        if (state.busca.trim()) {
+          const q = norm(state.busca.trim());
+          pontos = pontos.filter((x) => norm(`${x.g.lugar} ${x.l.cidade} ${x.g.resumo} ${x.l.dica}`).includes(q));
+        }
+        if (pos) pontos.sort((a, b) => a.km - b.km);
+        const cidades = p.lugares.filter((c) => (p.guia || []).some((g) => (mapaLugar.get(g.lugar) || {}).cidade === c.cidade)).map((c) => c.cidade);
+        const totalLugares = p.lugares.reduce((s, c) => s + c.itens.length, 0);
+        const totalObrig = p.lugares.reduce((s, c) => s + c.itens.filter((i) => i.prioridade === "obrigatorio").length, 0);
+        return { p, semTrad, todosPontos, pontos, cidades, totalLugares, totalObrig };
+      }
+
+      function topbarHtml(d, overHero) {
+        return `<header class="topbar ${overHero ? "topbar-over-hero" : ""}">
+          <div class="topbar-inner">
+            <a href="#conteudo-principal" class="brand" aria-label="Viajador, Explorar">
+              <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+              </svg>
+              <span class="logo-txt">Viajador</span>
+            </a>
+            <nav class="nav-desktop" aria-label="Seções principais">
+              <button type="button" data-pilar="explorar" aria-current="page">Explorar</button>
+              <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+              <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+              <button type="button" data-pilar="roteiro">Roteiro</button>
+              <button type="button" data-pilar="album">Álbum</button>
+            </nav>
+            <label class="sel-territorio">
+              ${BANDEIRAS[state.pais] || ""}
+              <span class="sr">Território ativo</span>
+              <select id="sel-pais">
+                <option value="uy"${state.pais === "uy" ? " selected" : ""}>Uruguai</option>
+                <option value="rs"${state.pais === "rs" ? " selected" : ""}>Rio Grande do Sul</option>
+              </select>
+            </label>
+          </div>
+        </header>`;
+      }
+
+      function buscaHtml(d, chips, encaixada) {
+        const rotFiltro = d.semTrad ? "Todas as regiões" : "Todas as cidades";
+        return `<section class="busca-band ${encaixada ? "encaixada" : ""}" aria-label="Busca e filtros">
+          <label class="busca-box">
+            <span class="sr">Buscar lugares e histórias</span>
+            ${ico("busca")}
+            <input id="inp-busca" type="search" value="${esc(state.busca)}" placeholder="${d.semTrad ? "Buscar: Itaimbezinho, Gramado, Gasômetro…" : "Buscar: Casapueblo, Rambla, Teatro Solís…"}" autocomplete="off">
+          </label>
+          <div class="busca-controles">
+            <button type="button" id="btn-gps" class="ctrl-pill ${state.gpsSim ? "ligado" : ""}" aria-pressed="${state.gpsSim}">
+              ${ico("gps")}<span>Perto de você</span>
+            </button>
+            <label class="sr" for="sel-cidade">Filtrar por ${d.semTrad ? "região" : "cidade"}</label>
+            <select id="sel-cidade" class="ctrl-pill sel">
+              <option value="">${rotFiltro}</option>
+              ${d.cidades.map((c) => `<option value="${esc(c)}"${c === state.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}
+            </select>
+          </div>
+          ${state.gpsSim ? `
+            <div class="gps-context-bar" role="status">
+              <span>Ordenando pela distância a partir de ${state.pais === "rs" ? "Porto Alegre" : "Montevidéu"}.</span>
+              <button type="button" id="btn-gps-off">Desativar</button>
+            </div>` : ""}
+          <div class="city-tabs-wrap">
+            <div class="city-tabs" role="tablist" aria-label="Filtrar por ${d.semTrad ? "região" : "cidade"}">
+              ${chips.map((c) => `<button type="button" role="tab" class="city-tab" data-cidade-chip="${esc(c)}" aria-selected="${state.cidade === c}">${c ? esc(c) : "Todos"}</button>`).join("")}
+            </div>
+          </div>
+        </section>`;
+      }
+
+      function pickTrio(d, destaque) {
+        const out = [];
+        const seen = new Set();
+        const pool = [destaque, ...d.pontos.filter((x) => x !== destaque && x.l.prioridade === "obrigatorio"), ...d.pontos].filter(Boolean);
+        for (const x of pool) {
+          if (out.length >= 3) break;
+          if (!seen.has(x.l.cidade)) { seen.add(x.l.cidade); out.push(x); }
+        }
+        for (const x of pool) {
+          if (out.length >= 3) break;
+          if (!out.includes(x)) out.push(x);
+        }
+        return out;
+      }
+
+      function cardLugarHtml(x) {
+        const quero = state.quero.has(x.g.lugar);
+        const fui = state.fui.has(x.g.lugar);
+        const tempoOuDist = x.km !== null ? `a ${fmtDist(x.km)}` : (x.l.minutos ? `${x.l.minutos} min` : "");
+        return `<article class="lugar-card">
+          <div class="lugar-foto-wrap ${x.foto ? "" : "sem-foto"}">
+            ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.g.lugar)}" loading="lazy">` : ""}
+            <span class="foto-fallback" aria-hidden="true">${ico("foto")}<span>Sem foto local</span></span>
+            <button type="button" class="card-save" data-quero="${esc(x.g.lugar)}" aria-pressed="${quero}" aria-label="${quero ? "Remover" : "Salvar"} ${esc(x.g.lugar)}">${ico("salvar")}</button>
+          </div>
+          <div class="lugar-corpo">
+            <button type="button" class="lugar-titulo" data-abrir="${esc(x.g.id)}">${esc(x.g.lugar)}</button>
+            <p class="lugar-sub num">
+              <span>${esc(x.l.cidade)}${tempoOuDist ? ` · ${esc(tempoOuDist)}` : ""}</span>
+              ${fui ? `<span class="visitado-txt">${ico("check")}Já fui</span>` : ""}
+            </p>
+          </div>
+        </article>`;
+      }
+
+      function render() {
+        document.documentElement.dataset.pais = state.pais;
+        document.documentElement.dataset.finalista = state.finalista;
+        if (state.tema === "sistema") delete document.documentElement.dataset.tema;
+        else document.documentElement.dataset.tema = state.tema;
+
+        document.querySelectorAll("[data-set-finalista]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.setFinalista === state.finalista));
+        });
+
+        const d = dadosAtivos();
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-sem-foto").setAttribute("aria-pressed", String(state.semFoto));
+
+        const filtrando = Boolean(state.busca.trim() || state.cidade || state.gpsSim);
+        const prefId = !filtrando ? HERO_PREF[state.pais] : null;
+        const destaque = (prefId && d.pontos.find((x) => x.g.id === prefId))
+          || d.pontos.find((x) => x.l.prioridade === "obrigatorio" && x.foto)
+          || d.pontos[0] || null;
+        const trio = pickTrio(d, destaque);
+        const bannerItem = !filtrando
+          ? (d.todosPontos.find((x) => x.g.id === BANNER_PREF[state.pais]) || d.pontos.find((x) => x !== destaque && x.l.prioridade === "obrigatorio") || destaque)
+          : null;
+        const excluidos = new Set([
+          ...(state.finalista === "2" ? trio : (destaque ? [destaque] : [])),
+          ...(bannerItem ? [bannerItem] : []),
+        ]);
+        const obrig = d.pontos.filter((x) => !excluidos.has(x) && x.l.prioridade === "obrigatorio");
+        const chips = ["", ...d.cidades.slice(0, 6)];
+        const online = navigator.onLine;
+        const noPais = state.pais === "rs" ? "no Rio Grande do Sul" : "no Uruguai";
+        const doPais = state.pais === "rs" ? "do Rio Grande do Sul" : "do Uruguai";
+        const itensCaderno = [
+          ["Lugares e comidas", "talheres"],
+          ["História", "livro"],
+          d.p.origem ? ["Origem", "origem"] : null,
+          d.p.futebol ? ["Futebol", "bola"] : null,
+          (d.p.quiz || []).length ? ["Quiz", "trofeu"] : null,
+        ].filter(Boolean);
+
+        const focoId = document.activeElement && document.activeElement.id;
+        const selStart = focoId === "inp-busca" ? document.activeElement.selectionStart : null;
+
+        const aberturaHtml = state.finalista === "1"
+          ? `
+            <div class="hero-shell sobre-escuro" id="sec-topo">
+              ${topbarHtml(d, true)}
+              <section class="hero-explore ${destaque && destaque.foto ? "" : "sem-foto"}" aria-labelledby="hero-titulo">
+                <div class="hero-media">
+                  ${destaque && destaque.foto ? `<img src="${esc(destaque.foto)}" alt="${esc(destaque.g.lugar)}" fetchpriority="high">` : ""}
+                </div>
+                <div class="hero-scrim"></div>
+                <div class="hero-stage">
+                  <div>
+                    <h1 id="hero-titulo" class="hero-h1">${destaque ? esc(filtrando ? destaque.g.lugar : `O próximo capítulo ${noPais}.`) : `Explore ${esc(d.p.nome)}.`}</h1>
+                    <p class="hero-sub">${destaque ? esc(filtrando ? destaque.g.resumo : "Lugares, rotas e histórias offline.") : "Nenhum lugar encontrado."}</p>
+                    ${destaque ? `
+                      <div class="hero-action-row">
+                        <button type="button" class="btn-gold" data-scroll-destinos>Explorar destinos ${ico("seta")}</button>
+                      </div>
+                      <div class="hero-caption">
+                        ${ico("pin")}
+                        <button type="button" class="hero-place-link" data-abrir="${esc(destaque.g.id)}">${esc(destaque.g.lugar.split(" (")[0])}</button>
+                        <span>· ${esc(destaque.l.cidade)}</span>
+                      </div>` : ""}
+                  </div>
+                  ${destaque ? `<div class="atlas-sig" aria-hidden="true">${mapaSvg(state.pais, destaque)}<span class="atlas-sig-label">${esc(destaque.l.cidade)}</span></div>` : ""}
+                </div>
+              </section>
+            </div>
+            ${buscaHtml(d, chips, true)}`
+          : `
+            <div id="sec-topo">${topbarHtml(d, false)}</div>
+            <section class="concierge-header" aria-labelledby="hero-titulo">
+              <div class="concierge-top-grid">
+                <div>
+                  <h1 id="hero-titulo" class="concierge-h1">${filtrando && destaque ? esc(destaque.g.lugar) : `Descubra ${state.pais === "rs" ? "o Rio Grande do Sul" : "o Uruguai"}.`}</h1>
+                  <p class="concierge-sub">${filtrando && destaque ? esc(destaque.g.resumo) : "Lugares, rotas e histórias offline."}</p>
+                </div>
+              </div>
+              ${trio.length ? `
+                <div class="concierge-trio">
+                  ${trio.map((x) => `
+                    <article class="trio-card sobre-escuro ${x.foto ? "" : "sem-foto"}">
+                      ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.g.lugar)}" fetchpriority="high">` : ""}
+                      <div class="trio-scrim"></div>
+                      <div class="trio-body">
+                        <div>
+                          <button type="button" class="trio-title" data-abrir="${esc(x.g.id)}">${esc(x.g.lugar.split(" (")[0])}</button>
+                          <p class="trio-meta num">${esc(x.l.cidade)}${x.km !== null ? ` · a ${fmtDist(x.km)}` : ""}</p>
+                        </div>
+                        <button type="button" class="trio-go" data-abrir="${esc(x.g.id)}" aria-label="Abrir ${esc(x.g.lugar)}">${ico("seta")}</button>
+                      </div>
+                    </article>`).join("")}
+                </div>` : ""}
+            </section>
+            ${buscaHtml(d, chips, false)}`;
+
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${aberturaHtml}
+
+          <nav class="chapter-rail" aria-label="Seções desta página">
+            <button type="button" class="cr-btn" data-jump="#sec-topo" aria-current="true"><span class="cr-tip">Início</span><span class="cr-tick"></span></button>
+            <button type="button" class="cr-btn" data-jump="#sec-destinos"><span class="cr-tip">Destinos</span><span class="cr-tick"></span></button>
+            <button type="button" class="cr-btn" data-jump="#sec-roteiro"><span class="cr-tip">Roteiro</span><span class="cr-tick"></span></button>
+            <button type="button" class="cr-btn" data-jump="#sec-caderno"><span class="cr-tip">Caderno</span><span class="cr-tick"></span></button>
+            <button type="button" class="cr-btn" data-jump="#sec-guia"><span class="cr-tip">GuIA e Álbum</span><span class="cr-tick"></span></button>
+          </nav>
+
+          <div class="superficie">
+            <section id="sec-destinos" aria-labelledby="h-destinos">
+              <div class="sec-head">
+                <h2 id="h-destinos">${state.gpsSim ? "Perto de você" : "Destinos imperdíveis"}</h2>
+                <span class="sec-meta num">${obrig.length} ${obrig.length === 1 ? "lugar" : "lugares"}</span>
+              </div>
+              ${obrig.length
+                ? `<div class="lugares-grid">${obrig.slice(0, state.limiteObrig).map(cardLugarHtml).join("")}</div>
+                   ${obrig.length > state.limiteObrig ? `<div style="margin-top:20px"><button type="button" class="text-action num" id="btn-mais-obrig">Mostrar mais ${obrig.length - state.limiteObrig}</button></div>` : ""}`
+                : `<p class="status-vazio">Nenhum lugar neste filtro. Limpe a busca para ver todo o catálogo.</p>`}
+            </section>
+
+            ${bannerItem ? `
+              <section class="roteiro-split" id="sec-roteiro" aria-labelledby="h-roteiro">
+                <div class="roteiro-media ${bannerItem.foto ? "" : "sem-foto"}">
+                  ${bannerItem.foto ? `<img src="${esc(bannerItem.foto)}" alt="${esc(bannerItem.g.lugar)}" loading="lazy">` : ""}
+                </div>
+                <div class="roteiro-texto">
+                  <h2 id="h-roteiro">${esc(bannerItem.g.lugar)}</h2>
+                  <p>${esc(bannerItem.g.resumo)}</p>
+                  <div class="bordo-fatos num">
+                    <div class="bordo-fato"><span>Catálogo</span><strong>${d.totalObrig} obrigatórios · ${d.totalLugares} lugares</strong></div>
+                    <div class="bordo-fato"><span>Roteiro</span><strong>${d.cidades.length} ${d.semTrad ? "regiões" : "cidades"} · teto 25% estrada</strong></div>
+                  </div>
+                  <div class="bordo-mapa-row">
+                    <button type="button" class="btn-primary" data-abrir="${esc(bannerItem.g.id)}">Abrir história ${ico("seta")}</button>
+                    <div class="bordo-mapa-mini" aria-hidden="true">${mapaSvg(state.pais, bannerItem)}<span>${esc(bannerItem.l.cidade)}</span></div>
+                  </div>
+                </div>
+              </section>` : ""}
+
+            <section class="caderno-section" id="sec-caderno" aria-labelledby="h-caderno">
+              <div class="sec-head">
+                <h2 id="h-caderno">Caderno ${doPais}</h2>
+              </div>
+              <nav class="caderno-links" aria-label="Seções do caderno">${itensCaderno.map(([nome, ic]) =>
+                `<button type="button" class="caderno-link" data-aviso="Seção ${esc(nome)} (${esc(d.p.nome)}) preservada.">${ico(ic)}<span>${esc(nome)}</span></button>`
+              ).join("")}</nav>
+            </section>
+
+            <section class="guia-album-grid" id="sec-guia" aria-label="GuIA e Álbum">
+              <div class="painel-guia sobre-escuro">
+                <div>
+                  <h2>Pergunte ao Gu<span class="ia">IA</span></h2>
+                  <p>Dúvidas rápidas sobre lugares e comidas.</p>
+                  <div class="status-rede ${online ? "" : "offline"}"><span class="status-dot" aria-hidden="true"></span><span>${online ? "Online" : "Offline · requer rede"}</span></div>
+                </div>
+                <button type="button" class="btn-gold" data-aviso="${online ? "No app real, abre #/ia." : "Sem internet: o GuIA requer rede; o catálogo segue offline."}">Abrir GuIA</button>
+              </div>
+              <div class="painel-album">
+                <div>
+                  <h2>Por onde andei</h2>
+                  <p class="num">${state.fui.size} de ${d.totalLugares} lugares marcados</p>
+                </div>
+                <button type="button" class="text-action" data-aviso="No app real, abre #/album.">Abrir álbum ${ico("seta")}</button>
+              </div>
+            </section>
+
+            <footer class="rodape-min">
+              <span>Viajador por Duck AI</span>
+              <span>Offline</span>
+            </footer>
+          </div>
+
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · guia curado ${doPais} pronto para uso offline</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+
+        if (focoId === "inp-busca") {
+          const inp = document.getElementById("inp-busca");
+          if (inp) { inp.focus(); if (selStart !== null) inp.setSelectionRange(selStart, selStart); }
+        }
+      }
+
+      function avisar(m) { document.getElementById("live-status").textContent = m; }
+
+      function abrirLugar(id, origem) {
+        const d = dadosAtivos();
+        const item = d.todosPontos.find((x) => x.g.id === id);
+        if (!item) return;
+        state.ultimoFoco = origem;
+        state.ultimoFocoSel = origem && origem.dataset && origem.dataset.abrir
+          ? `[data-abrir="${CSS.escape(origem.dataset.abrir)}"]`
+          : (origem && origem.id ? `#${CSS.escape(origem.id)}` : null);
+        const quero = state.quero.has(item.g.lugar);
+        const fui = state.fui.has(item.g.lugar);
+        document.getElementById("dlg-lugar-body").innerHTML = `
+          <div class="dlg-head">
+            <div>
+              <p class="num" style="margin:0 0 4px;font-size:var(--text-sm);color:var(--text-secondary)">${esc(item.l.cidade)}${item.g.coords ? ` · ${esc(fmtCoords(item.g.coords))}` : ""}</p>
+              <h2 id="dlg-lugar-titulo">${esc(item.g.lugar)}</h2>
+            </div>
+            <button type="button" class="dlg-close" data-fechar-dlg aria-label="Fechar">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>
+            </button>
+          </div>
+          ${item.foto ? `<img class="dlg-foto" src="${esc(item.foto)}" alt="${esc(item.g.lugar)}">` : `<div class="status-vazio">Sem fotografia local disponível.</div>`}
+          ${item.foto && item.credito ? `<p style="margin:0;font-size:var(--text-sm);color:var(--text-secondary)">Foto: ${esc(item.credito.autor || "Wikimedia")} · <a href="${esc(item.credito.pagina)}" target="_blank" rel="noopener">${esc(item.credito.licenca)}</a></p>` : ""}
+          <p style="margin:0;font-weight:500">${esc(item.g.resumo)}</p>
+          <p style="margin:0;color:var(--text-secondary)">${esc((item.g.historia || [])[0] || "")}</p>
+          <p style="margin:0;font-size:var(--text-sm)"><strong>Repare:</strong> ${esc(item.g.reparar)}</p>
+          <div class="dlg-acoes">
+            <button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero="${esc(item.g.lugar)}" data-dlg-id="${esc(item.g.id)}" aria-pressed="${quero}">${ico("salvar")}${quero ? "Salvo" : "Quero ir"}</button>
+            <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""}" data-fui="${esc(item.g.lugar)}" data-dlg-id="${esc(item.g.id)}" aria-pressed="${fui}">${ico("check")}${fui ? "Já fui" : "Marcar Já fui"}</button>
+          </div>`;
+        const dlg = document.getElementById("dlg-lugar");
+        if (!dlg.open) dlg.showModal();
+      }
+
+      function restaurarFoco() {
+        requestAnimationFrame(() => {
+          if (state.ultimoFoco && state.ultimoFoco.isConnected) { state.ultimoFoco.focus(); return; }
+          if (state.ultimoFocoSel) { const a = document.querySelector(state.ultimoFocoSel); if (a) a.focus(); }
+        });
+      }
+      function fecharDialogs() {
+        ["dlg-gps", "dlg-lugar"].forEach((id) => { const d = document.getElementById(id); if (d && d.open) d.close(); });
+        restaurarFoco();
+      }
+
+      document.addEventListener("click", (e) => {
+        const fBtn = e.target.closest("[data-set-finalista]");
+        if (fBtn) { state.finalista = fBtn.dataset.setFinalista; render(); return; }
+        if (e.target.id === "btn-tema") {
+          state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema";
+          render(); return;
+        }
+        if (e.target.id === "btn-sem-foto") { state.semFoto = !state.semFoto; render(); return; }
+        if (e.target.closest("[data-fechar-dlg]")) { fecharDialogs(); return; }
+
+        const scrollMode = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        const jump = e.target.closest("[data-jump]");
+        if (jump) {
+          const el = document.querySelector(jump.dataset.jump);
+          if (el) el.scrollIntoView({ behavior: scrollMode, block: "start" });
+          document.querySelectorAll(".cr-btn").forEach((b) => b.setAttribute("aria-current", String(b === jump)));
+          return;
+        }
+        if (e.target.closest("[data-scroll-destinos]")) {
+          const sec = document.getElementById("sec-destinos");
+          if (sec) sec.scrollIntoView({ behavior: scrollMode, block: "start" });
+          return;
+        }
+        const chip = e.target.closest("[data-cidade-chip]");
+        if (chip) { state.cidade = chip.dataset.cidadeChip; state.limiteObrig = 4; render(); return; }
+        if (e.target.closest("#btn-gps-off")) { state.gpsSim = false; render(); return; }
+        if (e.target.closest("#btn-gps")) {
+          if (state.gpsSim) { state.gpsSim = false; render(); }
+          else { state.ultimoFoco = e.target.closest("#btn-gps"); state.ultimoFocoSel = "#btn-gps"; document.getElementById("dlg-gps").showModal(); }
+          return;
+        }
+        if (e.target.id === "btn-gps-sim") { state.gpsSim = true; fecharDialogs(); render(); return; }
+        if (e.target.id === "btn-mais-obrig") { state.limiteObrig += 8; render(); return; }
+
+        const qBtn = e.target.closest("[data-quero]");
+        if (qBtn) {
+          const nome = qBtn.dataset.quero;
+          if (state.quero.has(nome)) state.quero.delete(nome); else state.quero.add(nome);
+          render();
+          if (qBtn.dataset.dlgId) abrirLugar(qBtn.dataset.dlgId, state.ultimoFoco);
+          return;
+        }
+        const fuiBtn = e.target.closest("[data-fui]");
+        if (fuiBtn) {
+          const nome = fuiBtn.dataset.fui;
+          if (state.fui.has(nome)) state.fui.delete(nome); else state.fui.add(nome);
+          render();
+          if (fuiBtn.dataset.dlgId) abrirLugar(fuiBtn.dataset.dlgId, state.ultimoFoco);
+          return;
+        }
+        const aBtn = e.target.closest("[data-abrir]");
+        if (aBtn) { abrirLugar(aBtn.dataset.abrir, aBtn); return; }
+        const avBtn = e.target.closest("[data-aviso]");
+        if (avBtn) { avisar(avBtn.dataset.aviso); return; }
+        const pBtn = e.target.closest("[data-pilar]");
+        if (pBtn) { avisar(`Pilar ${pBtn.dataset.pilar} selecionado.`); }
+      });
+
+      document.addEventListener("change", (e) => {
+        if (e.target.id === "sel-pais") { state.pais = e.target.value; state.cidade = ""; state.busca = ""; state.limiteObrig = 4; render(); }
+        if (e.target.id === "sel-cidade") { state.cidade = e.target.value; state.limiteObrig = 4; render(); }
+      });
+      document.addEventListener("input", (e) => {
+        if (e.target.id === "inp-busca") { state.busca = e.target.value; state.limiteObrig = 4; render(); }
+      });
+      document.addEventListener("error", (e) => {
+        const img = e.target;
+        if (img && img.tagName === "IMG") {
+          const wrap = img.closest(".hero-explore, .trio-card, .lugar-foto-wrap, .roteiro-media");
+          if (wrap) wrap.classList.add("sem-foto");
+        }
+      }, true);
+      ["dlg-gps", "dlg-lugar"].forEach((id) => {
+        const d = document.getElementById(id);
+        d.addEventListener("close", restaurarFoco);
+        d.addEventListener("click", (e) => { if (e.target === d) fecharDialogs(); });
+      });
+      window.addEventListener("online", render);
+      window.addEventListener("offline", render);
+
+      render();
+    })();
+  </script>
+</body>
+</html>

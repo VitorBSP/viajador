@@ -41,3 +41,67 @@ Não foram realizados testes de acessibilidade completos, inspeção visual huma
 ## Revisão complementar — referências P01 e higiene
 
 Os resultados de navegador acima são históricos e correspondem aos 31 arquivos da primeira revisão. Nesta revisão foram substituídos os rodapés dos 12 sketches e adicionadas ações de briefing/exemplo ao índice; foram conferidas estaticamente as 12 substituições, os 12 pares de ações e os destinos locais novos. Os três arquivos históricos L01–L03 não pertencem à matriz original nem são certificados para offline, responsividade ou acessibilidade. Os dois HTMLs foram preservados byte a byte; o painel foi convertido para WebP, 1448 × 1086, 223.034 bytes. Não foi repetida nesta etapa a matriz de navegador; revalidar antes de declarar a nova revisão integralmente testada.
+
+## Fase 2 — Protótipo isolado P01 (`prototipo.html`)
+
+Data: 04/12/2026. Navegador: **Chromium headless 159.0.8154.6** + Playwright, servido via HTTP local isolado em `127.0.0.1` (porta efêmera, sem Service Worker registrado), altura `900 px` na matriz e `844 px` nos testes mobile. Arquivo validado: `docs/design/atlas-vivo/P01_explorar-cinematografico/prototipo.html` lendo dados reais (`data/uy.js`, `data/rs.js`) e fotografias reais (`img/guia/*.jpg`) com atribuições Wikimedia Commons.
+
+### Matriz de viewport e tema (Alt A, B e C)
+
+Cada célula testa **claro e escuro** (`3 alternativas × 6 larguras × 2 temas = 36/36 aprovados`): `document.documentElement.scrollWidth <= window.innerWidth`, zero `console.error` e zero `pageerror`, zero requisições externas (`external_requests == 0`), zero SW registrados, exatamente `1` aba ativa (`aria-current="page"`) em cada navegação, botão central **GuIA** elevado no mobile (`< 960 px`), cabeçalho sem corte horizontal, rodapé sem sobreposição com a barra inferior e imagem real carregada (`naturalWidth > 0`).
+
+| Alternativa | 320 px | 360 px | 390 px | 768 px | 1024 px | 1440 px |
+|---|---|---|---|---|---|---|
+| A · Painel L01 (fiel à referência L01, claro/escuro) | OK | OK | OK | OK | OK | OK |
+| B · Caderno Wildsam (editorial livro de bolso, claro/escuro) | OK | OK | OK | OK | OK | OK |
+| C · Luxury Concierge (Dribbble 11202187, claro/escuro) | OK | OK | OK | OK | OK | OK |
+
+- **Território RS (`pais=rs`):** `6/6 OK` (Alt A, B e C em `390 px` e `1440 px`, claro) — confirma troca real para `Rio Grande do Sul` (`Cânion Itaimbezinho` no hero + contorno real de RS + `Vale dos Vinhedos` no banner), fotos reais de RS e rótulo `Vocabulário` no lugar de `Falar`.
+
+### Interações, acessibilidade, fallback e offline (Alt A, B e C)
+
+- **Interações e teclado (`3/3 OK`):** busca real (`#inp-busca` filtrando `Casapueblo` mantendo foco no campo), filtro por cidade (`#sel-cidade`, chips mobile na Alt A e abas sublinhadas na Alt C), paginação real do trilho na Alt A (`#btn-rail-next`), troca de território `UY ↔ RS`, diálogo GPS (`#dlg-gps`) com fechamento via `Escape` e foco restaurado em `#btn-gps`, simulação de distância por GPS, diálogo de detalhe de lugar (`#dlg-lugar`) com `Quero ir`, `Já fui`, contagem atualizada na faixa do álbum (`1 de 63`), fechamento via `Escape` com foco restaurado no botão de origem, e navegação por `Tab` / `Shift+Tab` sem armadilha de foco.
+- **Fallback sem foto (`3/3 OK`):** simulado via interceptação HTTP `404` real em `**/*.jpg` e via `?semfoto=1`; classe `.sem-foto` aplicada automaticamente no evento `error` em hero, prancha Wildsam, galeria Luxury, cards poster, banner panorâmico e vitrine; título, resumo, coordenadas e ações (`>= 44 px`) seguem visíveis e acessíveis, zero `pageerror` e zero overflow.
+- **Modo offline (`3/3 OK`):** `context.set_offline(True)` + evento `offline`; indicador explícito na faixa da GuIA muda para `"Offline · requer rede"`, enquanto busca e catálogo local continuam 100% utilizáveis sem requisições externas.
+- **`prefers-reduced-motion: reduce` (`3/3 OK`):** transições desabilitadas (`transitionDuration` efetivo `0s`/`0.001s`), acesso imediato ao conteúdo.
+
+### Inspeção visual e limitação medida nas fotos reais (500 px)
+
+Todas as 140 fotos reais em `img/guia/` têm largura máxima `<= 500 px` (nenhuma `>= 1000 px`). Fator de ampliação horizontal medido em `Casapueblo (Punta Ballena)` (`natural 500 × 332 px`):
+
+| Alternativa | Mobile (`390 px`) | Desktop (`1440 px`) | Observação visual |
+|---|---|---|---|
+| A · Painel L01 | `390 × 594 px` (`0,78×` larg.) | `1440 × 498 px` (`2,88×` larg.) | Fiel à referência `L01`; nítida no mobile e pede `2–4` capas HD (`1600 px` WebP) para ficar cristalina no desktop `1440 px`. |
+| B · Caderno Wildsam | `336 × 252 px` (`0,67×`) | `506 × 380 px` (`1,01×`) | Nitidez `1:1` no desktop hoje mesmo sem trocar fotos; melhor leitura sob sol forte, com `Nota de Campo` real e índice `01–05`. |
+| C · Luxury Concierge | `301 × 370 px` (`0,60×`) | `491 × 420 px` (`0,98×`) | Nitidez `1:1` (`0,98×`) no desktop hoje mesmo; galeria arredondada (`26 px`) mostrando 3 cidades reais distintas simultaneamente em claro ou escuro obsidiana. |
+
+## Fase 2 — Protótipo isolado P01 Editorial Flutuante (`prototipo_editorial_flutuante.html`)
+
+Data: 04/12/2026. Navegador: **Chromium headless 159.0.8154.6** + Playwright, servido via HTTP local isolado em `127.0.0.1` (sem Service Worker, zero requisições externas), derivado do blueprint editorial de referência com topbar transparente flutuante sobre o hero, busca modular encaixada (`-28 px`), papel editorial `#F7F5EF` / `#0E131E`, carrossel horizontal no mobile → grade 4 colunas no desktop, banner assimétrico `1fr 2fr` e barra inferior elevada da **GuIA** preservada.
+
+- **Matriz viewport × tema (`12/12 OK`):** `320, 360, 390, 768, 1024, 1440 px` em **claro e escuro** — zero overflow horizontal, zero `console.error`/`pageerror`, zero imagens quebradas (`naturalWidth > 0`), `1` aba ativa por navegação, rodapé livre da barra inferior em todas as larguras (incluindo `768 px` tablet após ajuste de `padding-bottom` até o breakpoint `960 px`).
+- **Território RS (`2/2 OK`, `390 px` e `1440 px`):** troca real para `Rio Grande do Sul` (`Cânion Itaimbezinho` + contorno `CONTORNOS.rs` + chips de regiões reais + `Vocabulário` no lugar de `Falar`).
+- **Interações, teclado, fallback e offline (`OK`):** busca real (`Teatro Solís`), filtro por chip de cidade (`Montevidéu`), diálogo GPS (`#dlg-gps`) com simulação ativa, diálogo de lugar (`#dlg-lugar`) fechando com `Escape` e restaurando foco no botão de origem, salvar no hero, fallback HTTP `404` (`.sem-foto` aplicado no hero e nos cards), evento `offline` atualizando selo da GuIA (`Offline · requer rede`) e `prefers-reduced-motion: reduce` zerando transições (`transitionDuration: 0s`, `animationName: none`).
+- **Prévia autocontida (`file://`):** bundle `p01_editorial_flutuante.html` (`2,35 MB`, `140` fotos WebP + `data/uy.js` e `data/rs.js` inlined) validado em UY e RS sem erros nem imagens quebradas.
+
+## Fase 2 — Protótipo isolado P01 · 3 Opções de Craft (`prototipo_opcoes_craft.html`)
+
+Data: 04/12/2026. Navegador: **Chromium headless 159.0.8154.6** + Playwright, servido via HTTP local isolado em `127.0.0.1` (sem Service Worker, zero requisições externas), evoluindo o **Editorial Flutuante** em 3 opções com os achados dos 7 sites avaliados (`Designeer`, `Ruixen UI`, `Footer.design`, `Vibrant`, `CTA.gallery`): **A · Papel Vivo**, **B · Revista de Bordo** e **C · Cinema Noturno**.
+
+- **Matriz viewport × tema (`36/36 OK`):** `A, B, C × 320, 360, 390, 768, 1024, 1440 px × claro/escuro` — zero overflow horizontal, zero `console.error`/`pageerror`, zero imagens quebradas (`naturalWidth > 0`), `1` aba ativa por navegação, pílula deslizante `Magnetic Tabs` calculada (`width > 10 px`) e rodapé livre da barra elevada da GuIA em todas as larguras (`padding-bottom: 108 px` até `960 px`, quando entra o rodapé tipográfico editorial desktop).
+- **RS, interações, fallback e offline (`OK`):** troca para `Rio Grande do Sul` (`no Rio Grande do Sul` + `Vocabulário`), pílula ao vivo de GPS (`live-gps-island`) ligando/desligando via diálogo `#dlg-gps`, diálogo `#dlg-lugar` fechando com `Escape` e restaurando foco, fallback HTTP `404` (`.sem-foto`), `offline` atualizando `Badge Morph` (`Offline · requer rede`), `prefers-reduced-motion: reduce` (`transitionDuration: 0s`) e bundle autocontido `file://` (`p01_opcoes_craft.html`, `2,37 MB`, 140 fotos WebP) validado em UY e RS sem erros.
+
+## Fase 2 — Protótipo isolado P01 · Finalistas com Skill `gemini-frontend-design` (`prototipo_p01_finalistas_gemini.html`)
+
+Data: 06/12/2026. Navegador: **Chromium headless 159.0.8154.6** + Playwright, servido via HTTP local isolado em `127.0.0.1` (sem Service Worker, zero requisições externas), sintetizando os 3 favoritos selecionados pelo dono do produto (**Editorial Flutuante**, **Revista de Bordo** e **Luxury Concierge**) em 2 finalistas sob a disciplina estrita de `gemini-frontend-design`: **Finalista 1 · Atlas Editorial** e **Finalista 2 · Concierge de Bordo**.
+
+- **Matriz viewport × tema (`24/24 OK`):** `2 finalistas × 320, 360, 390, 768, 1024, 1440 px × claro/escuro` — zero overflow horizontal, zero `console.error`/`pageerror`, zero imagens quebradas (`naturalWidth > 0`), `1` aba ativa por navegação, rodapé livre da barra elevada da GuIA em todas as larguras e **zero texto visível `< 13 px` acima da dobra** (`tinyAboveFold == 0`).
+- **Auditoria `gemini-frontend-design` (`OK`):** máximo 2 famílias de fonte (`Fraunces` + `Inter` com `tabular-nums`, zero `monospace`), escala estrita de 3 tamanhos no corpo, zero eyebrows `ALL CAPS`, zero badges decorativos sobre fotos, zero caixas aninhadas (split aberto na seção de roteiro), zero `transition: all`, zero travessão em textos gerados e inspeção visual direta em desktop (`1440 px` claro/escuro/RS) e mobile (`390 × 844 px`).
+- **RS, interações, fallback e offline (`OK`):** troca para `Rio Grande do Sul` (`Descubra o melhor no Rio Grande do Sul.` + `Vocabulário`), diálogo GPS + barra contextual de distância, diálogo `#dlg-lugar` fechando com `Escape` e restaurando foco, fallback HTTP `404` (`.sem-foto`), `offline` (`Sem internet no momento`), `prefers-reduced-motion: reduce` (`transitionDuration: 0s`) e bundle autocontido `file://` (`p01_finalistas_gemini.html`, `2,36 MB`, 140 fotos WebP) validado em UY e RS sem erros.
+
+### Limites desta validação
+
+- Validação executada em Chromium headless no Linux; não testada ainda em Safari/iOS real, Firefox, leitor de tela (VoiceOver/TalkBack) nem contraste automatizado por pixel em todas as combinações de foto do catálogo.
+- Nenhuma integração em produção foi realizada; `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `data/` e `.github/workflows/pages.yml` permanecem intactos.
+
+

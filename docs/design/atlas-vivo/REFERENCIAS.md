@@ -57,7 +57,7 @@ Links de pesquisa, não cópias licenciadas de mídias ou código. Referências 
 
 Os dois HTMLs são referências históricas preservadas integralmente, com fontes Google e imagens Unsplash remotas, controles ilustrativos e dados fictícios. Não são sketches validados, não são offline-first e não devem ser copiados para produção. Ver [briefing P01](P01_explorar-cinematografico/BRIEFING.md).
 
-## Sete catálogos-base
+## Catálogos-base (lista geral)
 - https://vibrant.design/
 - https://designeer.xyz/
 - https://ruixen.com/
@@ -65,3 +65,8 @@ Os dois HTMLs são referências históricas preservadas integralmente, com fonte
 - https://styles.refero.design/
 - https://www.footer.design/
 - https://www.inspora.design/
+- https://21st.dev/ *(React/Tailwind/shadcn — no Viajador usar apenas para busca de ícones SVG e inspiração leve de interação como `CardStack`, `AI Voice Input` e `Limelight Nav`, sem importar stack React/Tailwind nem shaders WebGL pesados; alta utilidade em projetos React/Astro da Duck AI)*
+
+## Skills e guias de direção visual
+- [gemini-frontend-design (`SKILL.md`)](https://github.com/google-gemini/demolab/blob/main/skills/gemini-frontend-design/SKILL.md) — guia oficial Apache-2.0 focado em eliminar tiques de UI de IA (máx. 2 famílias de fonte + `tabular-nums`, disciplina de 3 tamanhos no corpo, zero eyebrows `ALL CAPS` decorativos, zero badges não interativos sobre fotos, zero card-dentro-de-card, abertura coerente com o formato da tela e auditoria visual obrigatória). Respeitar sempre a paleta intencional do Viajador (`DESIGN.md`).
+
