@@ -128,3 +128,17 @@ Mesmo ambiente da P02.
 - `speechSynthesis` não foi testado com voz real (headless não tem vozes); o caminho sem voz avisa `Seu navegador não tem voz.`
 - Nenhum arquivo de produção alterado.
 
+## Fase 2 · Onda 1 · 3 opções de P02 e P05 (`?opcao=a|b|c`)
+
+Mesmo ambiente (Chromium headless 158.0.8127.36, Playwright 1.63.0, HTTP local).
+
+- **Matriz (`144/144 OK`):** 2 protótipos × 3 opções × 6 viewports × claro/escuro × UY/RS, com o mesmo critério da Onda 1 (página e estado aberto).
+- **Interações (`47/47 OK`):** as 28 da Onda 1 (opção A) e mais 19 das opções B e C:
+  - P02-B: abre com as 2 capas e foco no destino atual; seta escolhe RS; `Escape` cancela e devolve o foco; toque na capa e confirmar trocam.
+  - P02-C: seta troca na hora com foco mantido e aviso; `Desfazer` volta com foco no controle; "Trocar destino" leva ao controle.
+  - P05-B: abre na altura do meio; alça expande (`aria-expanded`); arrastar para baixo fecha e devolve o foco; arrastar para cima expande; `Escape` fecha; no PC vira painel lateral de altura total.
+  - P05-C: abre como página com foco no título e 4 seções; `Voltar` do navegador, `Escape` e o botão `Lugares` voltam à lista com foco e rolagem; `Já fui` funciona; índice acompanha a leitura; RS sem espanhol.
+- **404, offline e movimento reduzido:** testados na opção A; B e C usam o mesmo HTML de ficha e as mesmas regras globais.
+- **Pacotes autocontidos:** `viajador-P02-opcoes.html` e `viajador-P05-opcoes.html` (cerca de `4,3 MB` cada, dados e 140 fotos WebP embutidos) abertos via `file://` em modo avião nas 3 opções: zero erro, zero requisição externa, zero imagem quebrada.
+- **Limite:** o arraste da gaveta foi testado com mouse no Chromium; falta toque real em iOS/Android.
+

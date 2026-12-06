@@ -191,7 +191,7 @@
       position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
       background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); display: grid; place-items: center; color: #DCE6F7;
     }
-    .lugar-foto-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 380ms var(--ease); }
+    .lugar-foto-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur) var(--ease); }
     .lugar-card:hover .lugar-foto-wrap img { transform: scale(1.035); }
     .lugar-foto-wrap.sem-foto img { display: none; }
     .foto-fallback { display: none; flex-direction: column; align-items: center; gap: 5px; font-size: var(--text-sm); }
@@ -231,7 +231,7 @@
       width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
       border: 0; border-radius: 0; background: var(--bg-primary); color: var(--text-primary); overflow: hidden;
       opacity: 1; transform: none;
-      transition: opacity var(--dur) var(--ease), transform 260ms var(--ease);
+      transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
     }
     @starting-style { dialog.ficha[open] { opacity: 0; transform: translateY(24px); } }
     dialog.ficha::backdrop { background: rgba(10, 17, 30, .60); backdrop-filter: blur(3px); }
@@ -322,7 +322,7 @@
     .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
     .btn-sec .ico { width: 17px; height: 17px; }
     /* Checkmark que se desenha ao marcar Já fui (P09) */
-    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease); }
+    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur) var(--ease); }
     .btn-sec[aria-pressed="false"] .check-desenho { opacity: .55; }
     @starting-style { .btn-sec.acabou-marcar .check-desenho path { stroke-dashoffset: 20; } }
 
@@ -360,7 +360,7 @@
     .painel:focus-visible { outline-offset: 6px; border-radius: 4px; }
     .painel p { margin: 0; max-width: 64ch; }
     .historia p + p { margin-top: 2px; }
-    .citacao { margin: 0; padding-left: 16px; border-left: 2px solid var(--territorio); font-family: var(--font-serif); font-style: italic; font-size: 1.1875rem; line-height: 1.4; max-width: 46ch; }
+    .citacao { margin: 0; font-family: var(--font-serif); font-style: italic; font-size: 1.1875rem; line-height: 1.45; max-width: 46ch; }
     .rot-suave { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
     .dica { display: flex; gap: 10px; align-items: flex-start; padding-top: 12px; border-top: 1px dashed var(--border-sutil); }
     .dica .ico { margin-top: 3px; color: var(--territorio); }
@@ -391,6 +391,94 @@
     .status-rede.offline { color: var(--warning); }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
+
+    /* Onda viva enquanto a voz lê (R07 Visualizer Button, em CSS puro) */
+    .onda { display: inline-flex; align-items: center; gap: 2px; height: 16px; }
+    .onda i { width: 3px; height: 14px; border-radius: 2px; background: currentColor; transform-origin: center; animation: onda 900ms var(--ease) infinite alternate; }
+    .onda i:nth-child(2) { animation-delay: -300ms; } .onda i:nth-child(3) { animation-delay: -600ms; } .onda i:nth-child(4) { animation-delay: -150ms; }
+    @keyframes onda { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .onda i { transform: scaleY(.7); } }
+
+    /* =========================================================================
+       OPÇÕES DE TESTE (barra de estúdio, ?opcao=a|b|c)
+       ========================================================================= */
+    /* Uma coluna (gaveta e celular): foto, nome, resumo, ações; ficha técnica depois */
+    .ficha-grade.linear { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .ficha-grade.linear .ficha-col-a, .ficha-grade.linear .ficha-col-b { display: contents; }
+    .ficha-grade.linear .ficha-foto { order: 1; }
+    .ficha-grade.linear .credito { order: 2; margin-top: -6px; }
+    .ficha-grade.linear .ficha-cab { order: 3; padding-top: 4px; }
+    .ficha-grade.linear .ficha-resumo { order: 4; }
+    .ficha-grade.linear .ficha-marcado { order: 5; }
+    .ficha-grade.linear .acoes { order: 6; }
+    .ficha-grade.linear .acoes-util { order: 7; }
+    .ficha-grade.linear .mapa-inline { order: 8; }
+    .ficha-grade.linear .bordo-fatos { order: 9; }
+    .ficha-grade.linear .abas { order: 10; }
+    .ficha-grade.linear .painel { order: 11; }
+
+    /* B · Gaveta (R03 Bottom Drawers + regras de gesto de Emil Kowalski): 2 alturas no celular, painel lateral no PC */
+    .gaveta-alca { display: none; }
+    @media (max-width: 767px) {
+      :root[data-opcao="b"] dialog.ficha { height: 94dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; transform: translateY(var(--y, 0px)); }
+      @starting-style { :root[data-opcao="b"] dialog.ficha[open] { opacity: 1; transform: translateY(100%); } }
+      :root[data-opcao="b"] dialog.ficha.arrastando { transition: none; }
+      :root[data-opcao="b"] dialog.ficha[data-snap="meio"] .ficha-rolagem { overflow: hidden; }
+      :root[data-opcao="b"] dialog.ficha[data-snap="meio"] { touch-action: none; }
+      :root[data-opcao="b"] dialog.ficha[data-snap="meio"]::backdrop { background: rgba(10, 17, 30, .28); backdrop-filter: none; }
+      :root[data-opcao="b"] .gaveta-alca {
+        display: grid; place-items: center; width: 100%; height: 22px; padding: 0; border: 0; background: var(--bg-primary); cursor: grab; touch-action: none;
+      }
+      :root[data-opcao="b"] .gaveta-alca span { width: 40px; height: 4px; border-radius: 4px; background: var(--border-sutil); }
+      :root[data-opcao="b"] .ficha-barra-topo { padding-top: 2px; touch-action: none; }
+    }
+    @media (min-width: 768px) {
+      :root[data-opcao="b"] dialog.ficha { width: min(520px, 92vw); height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 22px 0 0 22px; border-right: 0; }
+      @starting-style { :root[data-opcao="b"] dialog.ficha[open] { opacity: 0; transform: translateX(32px); } }
+      :root[data-opcao="b"] .ficha-rolagem { height: 100%; max-height: none; }
+      :root[data-opcao="b"] dialog.ficha::backdrop { background: rgba(10, 17, 30, .32); backdrop-filter: none; }
+    }
+
+    /* C · Página editorial (sem modal): leitura longa com seções e índice "Nesta página" no PC */
+    .lugar-pag { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 4px 16px calc(108px + env(safe-area-inset-bottom)); }
+    @media (min-width: 768px) { .lugar-pag { padding: 8px 28px calc(108px + env(safe-area-inset-bottom)); } }
+    @media (min-width: 960px) { .lugar-pag { padding-bottom: 56px; } }
+    .lugar-pag-topo { margin: 0 -8px 8px; }
+    .lugar-pag-grade { display: grid; gap: 14px; }
+    .lugar-pag-lado, .lugar-pag-texto { display: grid; gap: 14px; min-width: 0; align-content: start; }
+    .lugar-pag h1.ficha-h { font-size: clamp(1.75rem, 3.6vw, 2.75rem); }
+    .lugar-pag h1.ficha-h:focus { outline: none; }
+    .lugar-pag h1.ficha-h:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+    .lugar-sec { display: grid; gap: 12px; padding-top: 20px; scroll-margin-top: 16px; }
+    .lugar-sec h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.02em; }
+    .lugar-sec p { margin: 0; max-width: 64ch; }
+    .indice { display: none; }
+    @media (max-width: 959px) {
+      .lugar-pag-lado, .lugar-pag-texto { display: contents; }
+      .lugar-pag .ficha-foto { order: 1; }
+      .lugar-pag .credito { order: 2; margin-top: -6px; }
+      .lugar-pag .ficha-cab { order: 3; padding-top: 6px; }
+      .lugar-pag .ficha-resumo { order: 4; }
+      .lugar-pag .ficha-marcado { order: 5; }
+      .lugar-pag .acoes { order: 6; }
+      .lugar-pag .acoes-util { order: 7; }
+      .lugar-pag .mapa-inline { order: 8; }
+      .lugar-pag .bordo-fatos { order: 9; }
+      .lugar-pag .lugar-sec { order: 10; }
+    }
+    @media (max-width: 767px) { .lugar-pag .ficha-foto { margin: 0 -16px; border-radius: 0; } }
+    @media (min-width: 960px) {
+      .lugar-pag-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 48px; align-items: start; }
+      .lugar-pag-lado { position: sticky; top: 20px; }
+      .indice { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; border-left: 1px solid var(--border-sutil); }
+      .indice a {
+        display: block; padding: 6px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: var(--text-sm); color: var(--text-secondary); text-decoration: none;
+        transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      }
+      .indice a:hover { color: var(--text-primary); }
+      .indice a[aria-current="true"] { color: var(--text-primary); font-weight: 700; border-left-color: var(--aba-linha); }
+    }
+
     /* =========================================================================
        4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
        ========================================================================= */
@@ -403,6 +491,7 @@
     .v-bottom-nav button {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      white-space: nowrap; overflow-wrap: normal; letter-spacing: -.01em;
     }
     .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
     .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
@@ -423,6 +512,7 @@
     <div class="studio-inner">
       <span>P05 · Ficha editorial · Concierge de Bordo</span>
       <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · Ficha</button>
         <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
         <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
         <button type="button" class="studio-btn" id="btn-sem-foto" aria-pressed="false">Sem foto</button>
@@ -464,7 +554,10 @@
         quero: new Set(),
         fui: new Map(),
         origemSel: null,
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        snap: "meio",
       };
+      const OPCOES = { a: "Ficha", b: "Gaveta", c: "Página" };
 
       const CONTORNOS = {
         uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
@@ -542,12 +635,8 @@
           </article>`;
       }
 
-      function renderPagina() {
-        const d = dados();
-        if (state.cidade && !d.cidades.includes(state.cidade)) state.cidade = "";
-        const lista = d.pontos.filter((x) => !state.cidade || x.l.cidade === state.cidade);
-        const rotFiltro = d.semTrad ? "região" : "cidade";
-        document.getElementById("conteudo-principal").innerHTML = `
+      function topbarHtml(d) {
+        return `
           <header class="topbar">
             <div class="topbar-inner">
               <a href="#conteudo-principal" class="brand" aria-label="Viajador, Explorar">
@@ -567,7 +656,28 @@
               </nav>
               <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
             </div>
-          </header>
+          </header>`;
+      }
+      function rodapeDeskHtml() {
+        return `
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · guia curado pronto para uso offline</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      function renderPagina() {
+        const d = dados();
+        if (state.cidade && !d.cidades.includes(state.cidade)) state.cidade = "";
+        const lista = d.pontos.filter((x) => !state.cidade || x.l.cidade === state.cidade);
+        const rotFiltro = d.semTrad ? "região" : "cidade";
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${topbarHtml(d)}
           <div class="pagina">
             <div>
               <h1 class="pag-h1">Lugares com história</h1>
@@ -583,25 +693,16 @@
             </section>
             <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Offline</span></footer>
           </div>
-          <footer class="rodape-desk" aria-label="Créditos e assinatura">
-            <div class="rodape-desk-in">
-              <div class="rodape-desk-row">
-                <span><strong>Viajador por Duck AI</strong> · guia curado pronto para uso offline</span>
-                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
-              </div>
-              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
-            </div>
-          </footer>`;
+          ${rodapeDeskHtml()}`;
       }
 
       // ---------- Ficha ----------
-      function painelHtml(x, d) {
-        if (state.aba === "repare") {
-          return `<p class="rot-suave">Repare</p>
-            <blockquote class="citacao"><p>${esc(x.g.reparar)}</p></blockquote>
+      function painelHtml(x, d, aba = state.aba) {
+        if (aba === "repare") {
+          return `<blockquote class="citacao"><p>${esc(x.g.reparar)}</p></blockquote>
             ${x.l.dica ? `<div class="dica">${ico("dica")}<p><strong>Dica:</strong> ${esc(x.l.dica)}</p></div>` : ""}`;
         }
-        if (state.aba === "frases") {
+        if (aba === "frases") {
           const frases = x.l.frases || [];
           if (!frases.length) return `<p class="rot-suave">Sem ${d.semTrad ? "palavras" : "frases"} para este lugar.</p>`;
           // RS: vocabulário em português, sem pronúncia nem botão de ouvir. UY: espanhol, pronúncia e ouvir.
@@ -616,7 +717,7 @@
                 ${d.semTrad ? "" : `<button type="button" class="btn-icone" data-falar-frase="${i}" aria-label="Ouvir: ${esc(f.es)}">${ico("ouvir")}</button>`}
               </li>`).join("")}</ul>`;
         }
-        if (state.aba === "fontes") {
+        if (aba === "fontes") {
           return `<ol class="fontes">${(x.g.fontes || []).map((f) => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a></li>`).join("")}</ol>
             <p class="rot-suave num">Conferido em ${esc(fmtRevisado(x.g.revisado))}. Horários e acesso podem mudar.</p>
             ${navigator.onLine ? "" : `<p class="aviso-rede">${ico("offline")}<span>Sem internet agora: as fontes abrem quando a conexão voltar. A ficha continua aqui.</span></p>`}`;
@@ -636,11 +737,12 @@
         const abas = [["historia", "História"], ["repare", "Repare"], ["frases", d.semTrad ? "Palavras" : "Frases"], ["fontes", "Fontes"]];
         const coords = fmtCoords(x.g.coords);
         return `
+          ${state.opcao === "b" ? `<button type="button" class="gaveta-alca" data-alca aria-expanded="${state.snap === "cheio"}" aria-label="${state.snap === "cheio" ? "Recolher a ficha" : "Expandir a ficha"}"><span></span></button>` : ""}
           <div class="ficha-barra-topo">
             <button type="button" class="btn-voltar" data-fechar aria-label="Voltar para a lista">${ico("voltar")}<span>Voltar</span></button>
             <p class="barra-titulo" aria-hidden="true">${esc(x.g.lugar)}</p>
           </div>
-          <div class="ficha-grade">
+          <div class="ficha-grade ${state.opcao === "b" ? "linear" : ""}">
             <div class="ficha-col-a">
               <figure class="ficha-foto ${x.foto ? "" : "sem-foto"}" id="ficha-foto">
                 ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.g.lugar)}">` : ""}
@@ -665,7 +767,7 @@
                 <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>
               </div>
               <div class="acoes-util">
-                <button type="button" class="text-action" data-ouvir aria-pressed="${state.falando}">${ico(state.falando ? "parar" : "ouvir")}${state.falando ? "Parar a leitura" : "Ouvir a história"}</button>
+                <button type="button" class="text-action" data-ouvir aria-pressed="${state.falando}">${state.falando ? '<span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ico("ouvir")}${state.falando ? "Parar a leitura" : "Ouvir a história"}</button>
                 <button type="button" class="text-action" data-mapa aria-expanded="${state.mapa}" aria-controls="mapa-inline">${ico("pin")}${state.mapa ? "Esconder o mapa" : "Ver no mapa"}</button>
               </div>
               <div class="mapa-inline" id="mapa-inline" ${state.mapa ? "" : "hidden"}>
@@ -680,7 +782,84 @@
           </div>`;
       }
 
+      // C · Página editorial: mesma informação, sem modal, seções em sequência
+      function paginaLugarHtml(x, d) {
+        const quero = state.quero.has(x.g.lugar);
+        const fui = state.fui.get(x.g.lugar);
+        const obrig = x.l.prioridade === "obrigatorio";
+        const coords = fmtCoords(x.g.coords);
+        const secs = [["historia", "História"], ["repare", "Repare"], ["frases", d.semTrad ? "Palavras" : "Frases"], ["fontes", "Fontes"]];
+        return `${topbarHtml(d)}
+          <article class="lugar-pag" aria-labelledby="ficha-titulo">
+            <div class="lugar-pag-topo"><button type="button" class="btn-voltar" data-voltar>${ico("voltar")}<span>Lugares</span></button></div>
+            <div class="lugar-pag-grade">
+              <div class="lugar-pag-lado">
+                <figure class="ficha-foto ${x.foto ? "" : "sem-foto"}" id="ficha-foto">
+                  ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.g.lugar)}">` : ""}
+                  <span class="foto-vazia">${contornoComPino(state.pais, x.g.coords)}<span>Sem foto local deste lugar</span></span>
+                </figure>
+                ${x.foto && x.credito ? `<p class="credito" id="ficha-credito">Foto: ${esc(x.credito.autor || "Wikimedia Commons")} · <a href="${esc(x.credito.pagina)}" target="_blank" rel="noopener">${esc(x.credito.licenca)}, Wikimedia Commons</a></p>` : ""}
+                <dl class="bordo-fatos num">
+                  ${x.l.minutos ? `<div class="bordo-fato"><dt>Tempo de visita</dt><dd>${fmtTempo(x.l.minutos)}</dd></div>` : ""}
+                  <div class="bordo-fato"><dt>No roteiro</dt><dd>${obrig ? "Obrigatório" : "Recomendado"}</dd></div>
+                  ${x.g.revisado ? `<div class="bordo-fato"><dt>Conferido em</dt><dd>${esc(fmtRevisado(x.g.revisado))}</dd></div>` : ""}
+                </dl>
+                <nav aria-label="Nesta página"><ul class="indice">${secs.map(([id, rot]) => `<li><a href="#sec-${id}" data-indice="${id}" ${id === "historia" ? 'aria-current="true"' : ""}>${rot}</a></li>`).join("")}</ul></nav>
+              </div>
+              <div class="lugar-pag-texto">
+                <div class="ficha-cab">
+                  <h1 class="ficha-h" id="ficha-titulo" tabindex="-1" ${d.semTrad ? "" : 'lang="es"'}>${esc(x.g.lugar)}</h1>
+                  <p class="ficha-local num">${esc(x.l.cidade)}${coords ? ` · ${coords}` : ""}</p>
+                </div>
+                <p class="ficha-resumo">${esc(x.g.resumo)}</p>
+                ${fui ? `<p class="ficha-marcado num">${ico("check")}Você marcou em ${fmtData(fui)}</p>` : ""}
+                <div class="acoes">
+                  ${fui ? "" : `<button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero aria-pressed="${quero}">${ico("salvar")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
+                  <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>
+                </div>
+                <div class="acoes-util">
+                  <button type="button" class="text-action" data-ouvir aria-pressed="${state.falando}">${state.falando ? '<span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ico("ouvir")}${state.falando ? "Parar a leitura" : "Ouvir a história"}</button>
+                  <button type="button" class="text-action" data-mapa aria-expanded="${state.mapa}" aria-controls="mapa-inline">${ico("pin")}${state.mapa ? "Esconder o mapa" : "Ver no mapa"}</button>
+                </div>
+                <div class="mapa-inline" id="mapa-inline" ${state.mapa ? "" : "hidden"}>
+                  ${contornoComPino(state.pais, x.g.coords)}
+                  <p class="num"><strong>${esc(x.l.cidade)}</strong>${coords}<br>Mapa do guia, funciona sem internet.</p>
+                </div>
+                ${secs.map(([id, rot]) => `<section class="lugar-sec" id="sec-${id}" aria-labelledby="h-sec-${id}"><h2 id="h-sec-${id}">${rot}</h2>${painelHtml(x, d, id)}</section>`).join("")}
+              </div>
+            </div>
+          </article>
+          <footer class="rodape-min" style="max-width:1160px;margin:0 auto;padding:16px 16px calc(108px + env(safe-area-inset-bottom))"><span>Viajador por Duck AI</span><span>Offline</span></footer>
+          ${rodapeDeskHtml()}`;
+      }
+
+      let espiao = null;
+      function vigiarIndice() {
+        if (espiao) espiao.disconnect();
+        if (!("IntersectionObserver" in window)) return;
+        espiao = new IntersectionObserver((ents) => {
+          ents.forEach((en) => {
+            if (!en.isIntersecting) return;
+            const id = en.target.id.replace("sec-", "");
+            document.querySelectorAll("[data-indice]").forEach((a) => { if (a.dataset.indice === id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+          });
+        }, { rootMargin: "-20% 0px -65% 0px" });
+        document.querySelectorAll(".lugar-sec").forEach((sec) => espiao.observe(sec));
+      }
+
       function renderFicha(focarSel) {
+        if (state.opcao === "c") {
+          if (!state.aberto) return;
+          const d = dados();
+          const x = d.pontos.find((p) => p.g.id === state.aberto);
+          if (!x) return;
+          const y = window.scrollY;
+          document.getElementById("conteudo-principal").innerHTML = paginaLugarHtml(x, d);
+          window.scrollTo(0, y);
+          vigiarIndice();
+          if (focarSel) { const el = document.querySelector(focarSel); if (el) el.focus({ preventScroll: true }); }
+          return;
+        }
         if (!state.aberto) return;
         const d = dados();
         const x = d.pontos.find((p) => p.g.id === state.aberto);
@@ -692,17 +871,27 @@
         if (focarSel) { const el = rol.querySelector(focarSel); if (el) el.focus({ preventScroll: true }); }
       }
 
-      function abrirFicha(id, origem) {
+      function abrirFicha(id, origem, semHistorico) {
         state.aberto = id;
         state.aba = "historia";
         state.mapa = false;
         state.origemSel = origem && origem.dataset && origem.dataset.abrir ? `[data-abrir="${CSS.escape(origem.dataset.abrir)}"]` : null;
         state.scrollPagina = window.scrollY;
+        if (state.opcao === "c") {
+          const url = new URL(location.href); url.searchParams.set("lugar", id);
+          if (semHistorico) history.replaceState({ p05: "lugar" }, "", url); else history.pushState({ p05: "lugar" }, "", url);
+          renderFicha();
+          window.scrollTo(0, 0);
+          const h = document.getElementById("ficha-titulo"); if (h) h.focus({ preventScroll: true });
+          return;
+        }
+        state.snap = "meio";
         const rol = document.getElementById("ficha-rolagem");
         rol.scrollTop = 0;
         rol.classList.remove("rolou");
         renderFicha();
         const dlg = document.getElementById("dlg-ficha");
+        if (gavetaAtiva()) aplicarSnap("meio", true);
         if (!dlg.open) dlg.showModal();
         const voltar = rol.querySelector("[data-fechar]");
         if (voltar) voltar.focus({ preventScroll: true });
@@ -713,6 +902,35 @@
         if ("speechSynthesis" in window) speechSynthesis.cancel();
         state.falando = false;
       }
+
+      function voltarDaPagina() {
+        pararLeitura();
+        state.aberto = null;
+        if (espiao) espiao.disconnect();
+        const url = new URL(location.href); url.searchParams.delete("lugar"); history.replaceState(null, "", url);
+        renderPagina();
+        window.scrollTo(0, state.scrollPagina || 0);
+        requestAnimationFrame(() => {
+          const alvo = state.origemSel && document.querySelector(state.origemSel);
+          if (alvo) alvo.focus({ preventScroll: true });
+          else { const m = document.getElementById("conteudo-principal"); if (m) m.focus({ preventScroll: true }); }
+        });
+      }
+
+      // ---------- B · Gaveta: alturas, arraste 1:1, fecha por distância ou velocidade ----------
+      const gavetaAtiva = () => state.opcao === "b" && innerWidth < 768;
+      function aplicarSnap(nome, antesDeAbrir) {
+        const dlg = document.getElementById("dlg-ficha");
+        state.snap = nome;
+        dlg.dataset.snap = nome;
+        const H = antesDeAbrir ? innerHeight * 0.94 : dlg.getBoundingClientRect().height;
+        const y = nome === "meio" ? Math.max(0, H - innerHeight * 0.6) : 0;
+        dlg.style.setProperty("--y", `${y}px`);
+        const alca = dlg.querySelector("[data-alca]");
+        if (alca) { alca.setAttribute("aria-expanded", String(nome === "cheio")); alca.setAttribute("aria-label", nome === "cheio" ? "Recolher a ficha" : "Expandir a ficha"); }
+        if (nome === "meio") document.getElementById("ficha-rolagem").scrollTop = 0;
+      }
+      let arraste = null, ignorarClique = false;
 
       function aoFechar() {
         pararLeitura();
@@ -761,11 +979,12 @@
         document.title = `Viajador · ${d.p.nome}`;
         document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
         document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        root.dataset.opcao = state.opcao;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
         document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
         document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
         document.getElementById("btn-sem-foto").setAttribute("aria-pressed", String(state.semFoto));
-        renderPagina();
-        renderFicha();
+        if (state.opcao === "c" && state.aberto) renderFicha(); else { renderPagina(); renderFicha(); }
       }
 
       // ---------- Eventos ----------
@@ -774,6 +993,16 @@
         const t = e.target;
         if (t.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; renderTudo(); return; }
         if (t.id === "btn-sem-foto") { state.semFoto = !state.semFoto; renderTudo(); return; }
+        if (t.id === "btn-opcao") {
+          if (dlg.open) dlg.close();
+          if (state.aberto && state.opcao === "c") { state.aberto = null; }
+          state.opcao = { a: "b", b: "c", c: "a" }[state.opcao];
+          const u = new URL(location.href); u.searchParams.set("opcao", state.opcao); u.searchParams.delete("lugar"); history.replaceState(null, "", u);
+          dlg.style.removeProperty("--y"); delete dlg.dataset.snap;
+          renderTudo(); return;
+        }
+        if (t.closest("[data-voltar]")) { if (history.state && history.state.p05 === "lugar") history.back(); else voltarDaPagina(); return; }
+        if (t.closest("[data-alca]")) { if (ignorarClique) return; aplicarSnap(state.snap === "cheio" ? "meio" : "cheio"); return; }
         if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.cidade = ""; const u = new URL(location.href); u.searchParams.set("pais", state.pais); history.replaceState(null, "", u); renderTudo(); return; }
         const cid = t.closest("[data-cidade]");
         if (cid) { state.cidade = cid.dataset.cidade; renderPagina(); const b = document.querySelector(`[data-cidade="${CSS.escape(state.cidade)}"]`); if (b) b.focus(); return; }
@@ -828,6 +1057,52 @@
         renderFicha(`#aba-${state.aba}`);
       });
       dlg.addEventListener("close", aoFechar);
+      window.addEventListener("popstate", () => { if (state.opcao === "c" && state.aberto) voltarDaPagina(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.opcao === "c" && state.aberto && !dlg.open) { e.preventDefault(); if (history.state && history.state.p05 === "lugar") history.back(); else voltarDaPagina(); }
+      });
+      // Gaveta: o dedo manda (1:1, sem transição durante o arraste); ao soltar, decide pela distância OU pela velocidade
+      dlg.addEventListener("pointerdown", (e) => {
+        if (!gavetaAtiva() || e.button > 0) return;
+        const naAlca = e.target.closest("[data-alca], .ficha-barra-topo");
+        if (naAlca && e.target.closest("[data-fechar]")) return;
+        if (!naAlca && (state.snap !== "meio" || e.target.closest("button, a, [role=tab]"))) return;
+        const y0 = parseFloat(dlg.style.getPropertyValue("--y")) || 0;
+        arraste = { inicio: e.clientY, base: y0, H: dlg.getBoundingClientRect().height, pts: [{ y: e.clientY, t: e.timeStamp }], movido: false, id: e.pointerId };
+        ignorarClique = false;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!arraste || e.pointerId !== arraste.id) return;
+        const dy = e.clientY - arraste.inicio;
+        if (!arraste.movido) {
+          if (Math.abs(dy) < 6) return;
+          arraste.movido = true; dlg.classList.add("arrastando");
+        }
+        let y = arraste.base + dy;
+        if (y < 0) y *= 0.2; // resistência no topo
+        dlg.style.setProperty("--y", `${y}px`);
+        arraste.pts.push({ y: e.clientY, t: e.timeStamp });
+        if (arraste.pts.length > 6) arraste.pts.shift();
+      });
+      const soltar = (e) => {
+        if (!arraste || e.pointerId !== arraste.id) return;
+        const a = arraste; arraste = null;
+        dlg.classList.remove("arrastando");
+        if (!a.movido) return;
+        ignorarClique = true; setTimeout(() => { ignorarClique = false; }, 0);
+        const p0 = a.pts[0], p1 = a.pts[a.pts.length - 1];
+        const v = (p1.y - p0.y) / Math.max(1, p1.t - p0.t); // px/ms, + para baixo
+        const y = parseFloat(dlg.style.getPropertyValue("--y")) || 0;
+        const meioY = Math.max(0, a.H - innerHeight * 0.6);
+        if (y > meioY + (a.H - meioY) * 0.3 || (v > 0.6 && y > meioY - 8)) { dlg.close(); return; }
+        if (v > 0.5) { aplicarSnap("meio"); return; }
+        if (v < -0.5) { aplicarSnap("cheio"); return; }
+        aplicarSnap(y < meioY / 2 ? "cheio" : "meio");
+      };
+      window.addEventListener("pointerup", soltar);
+      window.addEventListener("pointercancel", soltar);
+      dlg.addEventListener("wheel", (e) => { if (gavetaAtiva() && state.snap === "meio" && e.deltaY > 0) { e.preventDefault(); aplicarSnap("cheio"); } }, { passive: false });
+      window.addEventListener("resize", () => { if (dlg.open && state.opcao === "b") { if (gavetaAtiva()) aplicarSnap(state.snap); else dlg.style.removeProperty("--y"); } });
       dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
       document.getElementById("ficha-rolagem").addEventListener("scroll", (e) => {
         e.currentTarget.classList.toggle("rolou", e.currentTarget.scrollTop > 180);
@@ -845,7 +1120,7 @@
 
       renderTudo();
       const inicial = qs.get("lugar");
-      if (inicial && dados().pontos.some((x) => x.g.id === inicial)) abrirFicha(inicial, null);
+      if (inicial && dados().pontos.some((x) => x.g.id === inicial)) abrirFicha(inicial, null, true);
     })();
   </script>
 </body>

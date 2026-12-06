@@ -276,7 +276,7 @@
       padding: 0; border: 1px solid var(--border-sutil); border-radius: 24px;
       background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-float); overflow: hidden;
       opacity: 1; transform: none;
-      transition: opacity var(--dur) var(--ease), transform 260ms var(--ease);
+      transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
     }
     @starting-style { dialog.atlas[open] { opacity: 0; transform: translateY(12px); } }
     dialog.atlas::backdrop { background: rgba(10, 17, 30, .60); backdrop-filter: blur(3px); }
@@ -310,9 +310,9 @@
     }
 
     /* Mapa único com os dois territórios na posição geográfica real */
-    .atlas-mapa { margin: 0; display: grid; gap: 6px; transform-origin: top center; transition: transform 320ms var(--ease), opacity 320ms var(--ease); }
+    .atlas-mapa { margin: 0; display: grid; gap: 6px; overflow: hidden; border-radius: 16px; transform-origin: top center; transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     @starting-style { dialog.atlas[open] .atlas-mapa { transform: scaleY(.94); opacity: 0; } }
-    .atlas-mapa svg { width: 100%; height: auto; max-height: 26dvh; overflow: visible; }
+    .atlas-mapa svg { width: 100%; height: auto; max-height: 26dvh; overflow: hidden; }
     @media (max-width: 767px) { .atlas-mapa figcaption, .terr-nome { display: none; } }
     @media (min-width: 768px) { .atlas-mapa svg { max-height: 440px; } }
     .atlas-mapa figcaption { font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
@@ -380,6 +380,79 @@
     .atlas-nota .ico { width: 16px; height: 16px; margin-top: 2px; }
     .atlas-nota.offline { color: var(--warning); }
 
+
+    /* =========================================================================
+       OPÇÕES DE TESTE (barra de estúdio, ?opcao=a|b|c)
+       ========================================================================= */
+    /* A · Atlas: o mapa "voa" até o destino escolhido (R02 Region Globe), o outro recua */
+    .atlas-cam { transform-box: view-box; transition: transform var(--dur) var(--ease); }
+    .terr:not(.escolhido) { opacity: .5; }
+    .atlas-legenda-viva { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
+    .atlas-legenda-viva strong { color: var(--text-primary); font-weight: 600; }
+    @media (max-width: 767px) { .atlas-legenda-viva { display: none; } }
+
+    /* B · Duas capas: a foto do lugar é a escolha (S03 foto protagonista + Hallmark "a foto que é o lugar") */
+    .atlas-corpo.so-capas { grid-template-columns: minmax(0, 1fr); }
+    .atlas-corpo.so-capas .atlas-mapa { display: none; }
+    .capas { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (min-width: 768px) { .capas { gap: 22px; } }
+    .capas legend { grid-column: 1 / -1; padding: 0; margin-bottom: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .capa { position: relative; display: grid; gap: 10px; align-content: start; cursor: pointer; min-width: 0; }
+    .capa input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .capa-foto {
+      position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-passaporte), var(--c));
+      outline: 2px solid transparent; outline-offset: 3px;
+      transition: outline-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .capa-foto { aspect-ratio: 4 / 3; } }
+    .capa:hover .capa-foto { transform: translateY(-2px); }
+    .capa:active .capa-foto { transform: scale(.98); }
+    .capa-foto img { width: 100%; height: 100%; object-fit: cover; }
+    .capa-foto .capa-vazia { display: none; position: absolute; inset: 0; place-items: center; }
+    .capa-foto .capa-vazia svg { width: 58%; height: auto; overflow: visible; }
+    .capa-foto .capa-vazia path { fill: rgba(242, 201, 107, .12); stroke: rgba(242, 201, 107, .85); stroke-width: 1.6; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+    .capa-foto.sem-foto img { display: none; }
+    .capa-foto.sem-foto .capa-vazia { display: grid; }
+    .capa:has(input:checked) .capa-foto { outline-color: var(--sel-bg); }
+    .capa:has(input:focus-visible) .capa-foto { outline: 3px solid var(--focus); }
+    .capa[data-cod="uy"] { --c: var(--mapa-uy); }
+    .capa[data-cod="rs"] { --c: var(--mapa-rs); }
+    .capa-txt { display: grid; gap: 2px; min-width: 0; }
+    .capa-nome { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .capa-nome strong { font-family: var(--font-serif); font-weight: 700; font-size: 1.1875rem; line-height: 1.2; }
+    .capa .destino-marca { position: static; flex: none; margin-top: 2px; }
+    .capa:has(input:checked) .destino-marca { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+    .capa-fatos { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .capa-credito { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    @media (max-width: 767px) { .capa-credito { display: none; } }
+
+    /* C · Troca direta: controle segmentado no topo, troca na hora e "Desfazer" (sem janela) */
+    .seg-territorio { display: inline-flex; padding: 3px; margin: 0; border: 1px solid var(--border-sutil); border-radius: 999px; background: var(--bg-elevated); min-width: 0; }
+    .seg-territorio legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .seg-opcao { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+      font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary);
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+    .seg-opcao input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .seg-opcao:hover { color: var(--text-primary); }
+    .seg-opcao:has(input:checked) { background: var(--sel-bg); color: var(--sel-fg); }
+    .seg-opcao:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .seg-opcao .nome-curto { display: none; }
+    @media (max-width: 767px) { .seg-opcao .nome-longo { display: none; } .seg-opcao .nome-curto { display: inline; } }
+    main.trocando { animation: troca var(--dur) var(--ease); }
+    @keyframes troca { from { opacity: .35; } to { opacity: 1; } }
+    .aviso-troca {
+      position: fixed; z-index: 35; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      width: min(440px, calc(100vw - 32px)); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 8px 8px 18px; border-radius: 999px; background: #101B29; color: #F5F3EE; box-shadow: var(--shadow-float);
+      font-size: var(--text-sm); font-weight: 500; overflow-wrap: normal;
+      transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @starting-style { .aviso-troca { opacity: 0; transform: translate(-50%, 8px); } }
+    .aviso-troca[hidden] { display: none; }
+    @media (min-width: 960px) { .aviso-troca { bottom: 28px; } }
+    .aviso-troca button { flex: none; white-space: nowrap; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--brand-dourado); color: #101B29; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+
     /* =========================================================================
        5. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
        ========================================================================= */
@@ -393,6 +466,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
       color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      white-space: nowrap; overflow-wrap: normal; letter-spacing: -.01em;
     }
     .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
     .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
@@ -413,6 +487,7 @@
     <div class="studio-inner">
       <span>P02 · Seletor territorial · Concierge de Bordo</span>
       <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · Atlas</button>
         <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
         <button type="button" class="studio-btn" id="btn-sem-foto" aria-pressed="false">Sem foto</button>
       </div>
@@ -452,6 +527,7 @@
     </form>
   </dialog>
 
+  <div class="aviso-troca" id="aviso-troca" role="status" hidden><span id="aviso-troca-txt"></span><button type="button" id="btn-desfazer">Desfazer</button></div>
   <div id="live-status" class="sr" role="status" aria-live="polite"></div>
 
   <script src="../../../../data/uy.js"></script>
@@ -466,7 +542,9 @@
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         semFoto: qs.get("semfoto") === "1",
         escolha: null,
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
       };
+      const OPCOES = { a: "Atlas", b: "Duas capas", c: "Troca direta" };
 
       // Contornos reais (mesmos paths da P01). proj = [k, x0, y0, e]: x = (lon*k - x0)*e ; y = (-lat - y0)*e
       const CONTORNOS = {
@@ -551,8 +629,21 @@
             </g>
             <text class="terr-nome ${cod === escolhido ? "escolhido" : ""}" x="${(cx + (cod === "rs" ? -6 : -8)).toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle">${esc(r.nome)}</text>`;
         }).join("");
-        return `<svg viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-labelledby="atlas-mapa-legenda">${grupos}</svg>
-          <figcaption id="atlas-mapa-legenda">Contornos reais. Cada ponto é um lugar com história no guia.</figcaption>`;
+        return `<svg viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-labelledby="atlas-mapa-legenda"><g class="atlas-cam" id="atlas-cam" style="${camera(escolhido)}">${grupos}</g></svg>
+          <p class="atlas-legenda-viva num" id="atlas-legenda-viva" aria-hidden="true">${legendaViva(escolhido)}</p>
+          <figcaption id="atlas-mapa-legenda" class="sr">Contornos reais. Cada ponto é um lugar com história no guia.</figcaption>`;
+      }
+
+      // Aproxima um pouco do destino escolhido, sem esconder o outro (os dois cabem no quadro)
+      function camera(cod) {
+        const [cx, cy] = centro(cod);
+        const s = 1.06;
+        const tx = (VB_W / 2 - cx) * 0.1, ty = (VB_H / 2 - cy) * 0.1;
+        return `transform: translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s}); transform-origin: ${cx.toFixed(0)}px ${cy.toFixed(0)}px;`;
+      }
+      function legendaViva(cod) {
+        const r = resumo(cod);
+        return `<strong>${esc(r.nome)}</strong> · ${plural(r.historias, "lugar com história", "lugares com história")} · ${plural(r.cidades.length, r.rotCidades === "regiões" ? "região" : "cidade", r.rotCidades)}`;
       }
 
       function contornoMini(cod) {
@@ -580,6 +671,33 @@
         }).join("");
       }
 
+      function fotoCapa(cod) {
+        const p = paises[cod];
+        const imgs = (p.imagens && p.imagens.lugares) || {};
+        const id = HERO_PREF[cod];
+        const g = (p.guia || []).find((x) => x.id === id);
+        return imgs[id] && g && !state.semFoto ? { src: `../../../../img/guia/${id}.jpg`, lugar: g.lugar, autor: imgs[id].autor } : null;
+      }
+      function capasHtml(escolhido) {
+        return `<legend>Destinos disponíveis</legend>` + CODS.map((cod) => {
+          const r = resumo(cod);
+          const f = fotoCapa(cod);
+          return `<label class="capa" data-cod="${cod}">
+              <input type="radio" name="destino" value="${cod}" ${cod === escolhido ? "checked" : ""} aria-describedby="capa-${cod}-fatos">
+              <span class="capa-foto ${f ? "" : "sem-foto"}">
+                ${f ? `<img src="${esc(f.src)}" alt="">` : ""}
+                <span class="capa-vazia" aria-hidden="true">${contornoMini(cod)}</span>
+              </span>
+              <span class="capa-txt">
+                <span class="capa-nome"><strong>${esc(r.nome)}</strong><span class="destino-marca" aria-hidden="true">${ico("check")}</span></span>
+                <span class="capa-fatos num" id="capa-${cod}-fatos">${plural(r.historias, "lugar", "lugares")} · ${plural(r.cidades.length, r.rotCidades === "regiões" ? "região" : "cidade", r.rotCidades)}</span>
+                ${cod === state.pais ? `<span class="destino-estado">${ico("check")}Destino atual</span>` : ""}
+                ${f ? `<span class="capa-credito">${esc(f.lugar.split(" (")[0])}. Foto: ${esc(f.autor || "Wikimedia Commons")}</span>` : ""}
+              </span>
+            </label>`;
+        }).join("");
+      }
+
       function rodapeAtlas(escolhido) {
         const r = resumo(escolhido);
         const mesmo = escolhido === state.pais;
@@ -595,8 +713,12 @@
       function abrirAtlas(origem) {
         state.escolha = state.pais;
         state.origem = origem || document.getElementById("btn-territorio");
-        document.getElementById("atlas-mapa").innerHTML = atlasSvg(state.escolha);
-        document.getElementById("atlas-lista").innerHTML = listaHtml(state.escolha);
+        const corpo = document.querySelector(".atlas-corpo");
+        const lista = document.getElementById("atlas-lista");
+        corpo.classList.toggle("so-capas", state.opcao === "b");
+        lista.className = state.opcao === "b" ? "capas" : "atlas-lista";
+        document.getElementById("atlas-mapa").innerHTML = state.opcao === "b" ? "" : atlasSvg(state.escolha);
+        lista.innerHTML = state.opcao === "b" ? capasHtml(state.escolha) : listaHtml(state.escolha);
         rodapeAtlas(state.escolha);
         const dlg = document.getElementById("dlg-atlas");
         dlg.showModal();
@@ -609,6 +731,10 @@
         state.escolha = cod;
         document.querySelectorAll(".terr").forEach((g) => g.classList.toggle("escolhido", g.dataset.terr === cod));
         document.querySelectorAll(".terr-nome").forEach((t, i) => t.classList.toggle("escolhido", CODS[i] === cod));
+        const cam = document.getElementById("atlas-cam");
+        if (cam) cam.setAttribute("style", camera(cod));
+        const leg = document.getElementById("atlas-legenda-viva");
+        if (leg) leg.innerHTML = legendaViva(cod);
         const radio = document.querySelector(`input[name="destino"][value="${cod}"]`);
         if (radio && !radio.checked) radio.checked = true;
         rodapeAtlas(cod);
@@ -654,10 +780,34 @@
         return { r, trio };
       }
 
+      function segmentadoHtml() {
+        return `<fieldset class="seg-territorio" id="seg-territorio"><legend>Destino da viagem</legend>${CODS.map((cod) => `
+            <label class="seg-opcao"><input type="radio" name="territorio" value="${cod}" ${cod === state.pais ? "checked" : ""}>${BANDEIRAS[cod]}<span class="nome-longo">${esc(paises[cod].nome)}</span><span class="nome-curto" aria-hidden="true">${CURTO[cod]}</span></label>`).join("")}</fieldset>`;
+      }
+      let timerAviso = null;
+      function trocarDireto(novo, anterior, desfeito) {
+        if (!paises[novo] || novo === state.pais) return;
+        state.pais = novo;
+        const url = new URL(location.href); url.searchParams.set("pais", novo); history.replaceState(null, "", url);
+        render();
+        const main = document.getElementById("conteudo-principal");
+        main.classList.remove("trocando"); void main.offsetWidth; main.classList.add("trocando");
+        const radio = document.querySelector(`input[name="territorio"][value="${novo}"]`);
+        if (radio) radio.focus();
+        const aviso = document.getElementById("aviso-troca");
+        clearTimeout(timerAviso);
+        if (desfeito) { aviso.hidden = true; state.anterior = null; document.getElementById("live-status").textContent = `De volta ${paises[novo].artigo === "o" ? "ao" : "à"} ${paises[novo].nome}.`; return; }
+        state.anterior = anterior;
+        document.getElementById("aviso-troca-txt").textContent = `Agora ${paises[novo].artigo === "o" ? "no" : "na"} ${paises[novo].nome}.`;
+        aviso.hidden = false;
+        timerAviso = setTimeout(() => { if (!aviso.contains(document.activeElement)) aviso.hidden = true; }, 8000);
+      }
+
       function render() {
         const root = document.documentElement;
         root.dataset.pais = state.pais;
         if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
         document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
         document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
         document.getElementById("btn-sem-foto").setAttribute("aria-pressed", String(state.semFoto));
@@ -685,11 +835,11 @@
                 <button type="button" data-pilar="roteiro">Roteiro</button>
                 <button type="button" data-pilar="album">Álbum</button>
               </nav>
-              <button type="button" class="sel-territorio" id="btn-territorio" aria-haspopup="dialog" aria-label="Destino: ${esc(r.nome)}. Trocar destino">
+              ${state.opcao === "c" ? segmentadoHtml() : `<button type="button" class="sel-territorio" id="btn-territorio" aria-haspopup="dialog" aria-label="Destino: ${esc(r.nome)}. Trocar destino">
                 ${BANDEIRAS[state.pais] || ""}
                 <span class="nome-longo">${esc(r.nome)}</span><span class="nome-curto">${CURTO[state.pais]}</span>
                 ${ico("chevron")}
-              </button>
+              </button>`}
             </div>
           </header>
 
@@ -744,8 +894,18 @@
       document.addEventListener("click", (e) => {
         if (e.target.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; render(); return; }
         if (e.target.id === "btn-sem-foto") { state.semFoto = !state.semFoto; render(); return; }
+        if (e.target.id === "btn-opcao") {
+          state.opcao = { a: "b", b: "c", c: "a" }[state.opcao];
+          const u = new URL(location.href); u.searchParams.set("opcao", state.opcao); history.replaceState(null, "", u);
+          document.getElementById("aviso-troca").hidden = true;
+          render(); return;
+        }
+        if (e.target.id === "btn-desfazer") { if (state.anterior) trocarDireto(state.anterior, null, true); return; }
         const sel = e.target.closest("#btn-territorio, [data-abrir-atlas]");
-        if (sel) { abrirAtlas(sel); return; }
+        if (sel) {
+          if (state.opcao === "c") { const r = document.querySelector('input[name="territorio"]:checked'); if (r) r.focus(); return; }
+          abrirAtlas(sel); return;
+        }
         if (e.target.closest("[data-fechar]")) { dlg.close("cancelar"); return; }
         const terr = e.target.closest("[data-terr]");
         if (terr) { escolher(terr.dataset.terr); return; }
@@ -754,6 +914,7 @@
       });
       document.addEventListener("change", (e) => {
         if (e.target.name === "destino") escolher(e.target.value);
+        if (e.target.name === "territorio") trocarDireto(e.target.value, state.pais);
       });
       dlg.addEventListener("close", () => {
         if (dlg.returnValue === "confirmar") confirmar();
@@ -763,7 +924,7 @@
       dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close("cancelar"); });
       document.addEventListener("error", (e) => {
         const img = e.target;
-        if (img && img.tagName === "IMG") { const w = img.closest(".trio-card"); if (w) w.classList.add("sem-foto"); }
+        if (img && img.tagName === "IMG") { const w = img.closest(".trio-card, .capa-foto"); if (w) w.classList.add("sem-foto"); }
       }, true);
       const rede = () => { if (dlg.open) rodapeAtlas(state.escolha); };
       window.addEventListener("online", rede);
