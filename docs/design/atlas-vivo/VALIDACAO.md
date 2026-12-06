@@ -104,4 +104,27 @@ Data: 06/12/2026. Navegador: **Chromium headless 159.0.8154.6** + Playwright, se
 - Validação executada em Chromium headless no Linux; não testada ainda em Safari/iOS real, Firefox, leitor de tela (VoiceOver/TalkBack) nem contraste automatizado por pixel em todas as combinações de foto do catálogo.
 - Nenhuma integração em produção foi realizada; `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `data/` e `.github/workflows/pages.yml` permanecem intactos.
 
+## Fase 2 · Onda 1 · P02 Seletor territorial (`P02_atlas-interativo/prototipo.html`)
+
+Data: 06/12/2026. Navegador: **Chromium headless 158.0.8127.36** + Playwright 1.63.0, servido por `python3 -m http.server` em `127.0.0.1` (sem Service Worker, zero requisições externas). Dados de `data/uy.js` e `data/rs.js`, fotos de `img/guia/`, contornos de `CONTORNOS`.
+
+- **Matriz (`24/24 OK`):** `320, 360, 390, 768, 1024, 1440 px` × claro/escuro × UY/RS, medida com a página e com o seletor aberto: zero overflow horizontal, zero `console.error`/`pageerror`, zero requisição externa, zero Service Worker, `1` pilar ativo, rodapé livre da barra inferior, zero texto `< 13 px` acima da dobra (fora a barra inferior, isenta), zero `transition: all`, zero travessão, zero emoji, zero `text-transform: uppercase`.
+- **Interações (`13/13 OK`):** `Enter` abre; `Escape` fecha, mantém o Uruguai e devolve o foco ao seletor; seta troca o rádio para RS e o botão vira `Trocar para Rio Grande do Sul`; confirmar troca o território, atualiza `?pais=rs` e devolve o foco; RS mostra `Vocabulário` e nunca `Falar`; toque (sem arrastar) volta para UY; offline: nota de aviso e troca funcionando; HTTP `404` em `*.jpg`: todos os cartões no fallback; `prefers-reduced-motion`: transição zerada.
+- **Inspeção visual:** `1440` claro UY e escuro RS (modal de 2 colunas), `390 × 844` e `320` escuro (sheet com os 2 destinos e o CTA visíveis na primeira tela).
+
+## Fase 2 · Onda 1 · P05 Ficha editorial (`P05_detalhes-editoriais/prototipo.html`)
+
+Mesmo ambiente da P02.
+
+- **Matriz (`24/24 OK`):** mesmos 6 viewports × claro/escuro × UY/RS, medida com a grade e com a ficha aberta, com os mesmos critérios. O teste de travessão ignora os nomes de lugar vindos do dado real (ver `DECISOES.md`).
+- **Interações (`15/15 OK`):** `Enter` abre a ficha com foco no `Voltar` e atualiza `?lugar=`; `Escape` e `Voltar` fecham, devolvem o foco ao cartão de origem e preservam a rolagem da lista; abas com seta, `Home` e `End`; Fontes com `Conferido em mm/aaaa`; UY com frase em `lang="es"`, pronúncia e `Ouvir`; `Quero ir` com `aria-pressed`; `Já fui` grava `Você marcou em dd/mm/aaaa`, esconde `Quero ir` e mantém o foco; `Ver no mapa` abre o contorno offline com `aria-expanded`; offline: `Offline · requer rede` na linha da GuIA e aviso nas Fontes; RS: aba `Palavras` sem `lang="es"`, sem `Ouvir`/`Mostrar`, sem pronúncia; HTTP `404`: contorno + pino e crédito escondido; `prefers-reduced-motion`: transição zerada.
+- **Inspeção visual:** `1440` claro UY e escuro RS, `768` claro, `390 × 844` com foto, sem foto (`Colonia`) e após marcar `Já fui` com o mapa aberto.
+
+### Limites da Onda 1
+
+- Só Chromium headless no Linux. Falta Safari/iOS real, Firefox e leitor de tela (VoiceOver/TalkBack).
+- `Fraunces` e `Inter` não estão no repositório e o protótipo não usa CDN: as capturas usam os fallbacks (`Georgia`/`system-ui`).
+- Fotos de `img/guia/` têm até `500 px` de largura: a foto `16:10` da ficha fica um pouco ampliada em `768 px` (cerca de `660 px` de largura). Fica nítida no celular e no PC (`~520 px`).
+- `speechSynthesis` não foi testado com voz real (headless não tem vozes); o caminho sem voz avisa `Seu navegador não tem voz.`
+- Nenhum arquivo de produção alterado.
 

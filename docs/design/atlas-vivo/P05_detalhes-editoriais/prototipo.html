@@ -1,0 +1,852 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 · P05 · Ficha Editorial de Detalhes, direção Concierge de Bordo (P01 Finalista 2).
+     - Abre a partir da grade de lugares (mesmo cartão da P01) e por link direto (?lugar=id).
+     - Celular: página inteira em sheet. PC (>= 960 px): duas colunas, foto e ficha técnica fixas à esquerda.
+     - Conteúdo 100% real (data/uy.js, data/rs.js): foto 16:10 de img/guia/{id}.jpg com crédito Wikimedia completo,
+       cidade · coordenadas (tabular-nums), resumo, abas reais do app (História, Repare, Frases/Palavras, Fontes),
+       Quero ir / Já fui (com a data do dia, como no app), Ouvir (speechSynthesis em pt-BR) e Ver no mapa (contorno real, offline).
+     - Fallback .sem-foto no erro HTTP 404 e nos lugares que já não têm foto no catálogo.
+     - Estado só em memória (não grava o localStorage do app). Zero CDN, zero Service Worker, zero emojis na UI. -->
+<html lang="pt-BR" data-pais="uy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P05 · Ficha editorial</title>
+  <style>
+    /* =========================================================================
+       1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-primary: #F8F6F1;
+      --bg-secondary: #EFECE5;
+      --bg-elevated: #FFFFFF;
+      --text-primary: #162032;
+      --text-secondary: #4B5968;
+      --border-sutil: #E3DDD1;
+
+      --brand-passaporte: #103269;
+      --brand-passaporte-hover: #18448C;
+      --brand-dourado: #F2C96B;
+      --territorio: #2F6E96;
+      --territorio-soft: #E7F1F7;
+      --success: #1F5B3E;
+      --success-bg: #E3F3EA;
+      --chip-active-bg: #E6EEFB;
+      --action-text: #103269;
+      --warning: #8C5300;
+      --focus: #1B4B99;
+
+      --shadow-soft: 0 12px 32px rgba(22, 32, 50, .08), 0 2px 8px rgba(22, 32, 50, .04);
+      --shadow-float: 0 18px 44px rgba(22, 32, 50, .11), 0 2px 10px rgba(22, 32, 50, .05);
+
+      --font-serif: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --text-heading: clamp(1.5rem, 2.4vw, 2rem);
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+      --grain-opacity: .018;
+
+      --aba-linha: var(--brand-passaporte);
+    }
+    :root[data-pais="rs"] { --territorio: #2E5D40; --territorio-soft: #E4EFE8; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --bg-primary: #0C0E13;
+        --bg-secondary: #07080B;
+        --bg-elevated: #141821;
+        --text-primary: #F5F3EE;
+        --text-secondary: #A6B4C9;
+        --border-sutil: rgba(255, 255, 255, .12);
+        --territorio: #87BFE0;
+        --territorio-soft: #172738;
+        --success: #81D6A4;
+        --success-bg: #132C20;
+        --chip-active-bg: #1C2B47;
+        --action-text: #B7D2FF;
+        --warning: #F2C96B;
+        --focus: #8BB4FF;
+        --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+        --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+        --aba-linha: var(--brand-dourado);
+      }
+      :root[data-pais="rs"]:not([data-tema="claro"]) { --territorio: #7BC99A; --territorio-soft: #142B20; }
+    }
+    :root[data-tema="escuro"] {
+      color-scheme: dark;
+      --bg-primary: #0C0E13;
+      --bg-secondary: #07080B;
+      --bg-elevated: #141821;
+      --text-primary: #F5F3EE;
+      --text-secondary: #A6B4C9;
+      --border-sutil: rgba(255, 255, 255, .12);
+      --territorio: #87BFE0;
+      --territorio-soft: #172738;
+      --success: #81D6A4;
+      --success-bg: #132C20;
+      --chip-active-bg: #1C2B47;
+      --action-text: #B7D2FF;
+      --warning: #F2C96B;
+      --focus: #8BB4FF;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+      --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+      --aba-linha: var(--brand-dourado);
+    }
+    :root[data-pais="rs"][data-tema="escuro"] { --territorio: #7BC99A; --territorio-soft: #142B20; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0; position: relative;
+      background: var(--bg-primary); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55;
+      overflow-x: clip; overflow-wrap: anywhere;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+    img { display: block; max-width: 100%; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--action-text); }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Barra de estúdio (só para revisar o protótipo) */
+    .studio-bar { position: relative; z-index: 40; background: #0B111C; color: #DCE5F4; border-bottom: 1px solid rgba(255, 255, 255, .1); padding: 8px 16px; font-size: var(--text-sm); }
+    .studio-inner { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .studio-btn {
+      min-height: 34px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #F5F3EE; font-size: var(--text-sm); font-weight: 500;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .studio-btn:hover { background: rgba(255, 255, 255, .1); }
+    .studio-btn[aria-pressed="true"] { background: #F5F3EE; color: #101B29; border-color: #F5F3EE; }
+
+    /* =========================================================================
+       2. TOPBAR E GRADE DE LUGARES (mesmo vocabulário visual da P01)
+       ========================================================================= */
+    .topbar { position: relative; z-index: 15; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+    @media (min-width: 768px) { .topbar { padding: 20px 28px 16px; } }
+    .topbar-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex: none; }
+    .marca-simbolo { width: 32px; height: 32px; flex: none; }
+    .marca-sol { fill: var(--brand-dourado); }
+    .marca-raios { stroke: var(--brand-dourado); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .marca-estrada { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+    .logo-txt { font-family: var(--font-serif); font-weight: 700; font-size: 1.375rem; line-height: 1; letter-spacing: -.02em; }
+    .nav-desktop { display: none; }
+    @media (min-width: 960px) {
+      .nav-desktop { display: flex; align-items: center; gap: 4px; }
+      .nav-desktop button {
+        position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+        border: 0; border-radius: 999px; background: none; color: inherit; opacity: .76; font-size: var(--text-body); font-weight: 500; cursor: pointer;
+        transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .nav-desktop button:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+      .nav-desktop button[aria-current="page"] { opacity: 1; font-weight: 700; }
+      .nav-desktop button[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: currentColor; }
+      .nav-desktop .nav-guia { opacity: 1; font-weight: 700; }
+      .nav-desktop .nav-guia .ico { width: 15px; height: 15px; }
+    }
+    .territorio-rot { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); font-size: var(--text-sm); font-weight: 600; }
+    .bandeira { width: 20px; height: 14px; border-radius: 3px; flex: none; }
+
+    .pagina { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 16px 16px calc(108px + env(safe-area-inset-bottom)); display: grid; gap: 20px; }
+    @media (min-width: 768px) { .pagina { padding: 24px 28px calc(108px + env(safe-area-inset-bottom)); } }
+    @media (min-width: 960px) { .pagina { padding-bottom: 56px; } }
+    .pagina > * { min-width: 0; }
+    .pag-h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.04; letter-spacing: -.028em; }
+    .pag-sub { margin: 8px 0 0; color: var(--text-secondary); }
+
+    .city-tabs-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .city-tabs-wrap::-webkit-scrollbar { display: none; }
+    .city-tabs { display: inline-flex; gap: 22px; padding: 2px 2px 0; }
+    .city-tab {
+      position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease);
+    }
+    .city-tab:hover { color: var(--text-primary); }
+    .city-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .city-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+
+    .lugares-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 14px; }
+    @media (min-width: 768px) { .lugares-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 28px 20px; } }
+    .lugar-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: transform var(--dur) var(--ease); }
+    .lugar-card:hover { transform: translateY(-2px); }
+    .lugar-foto-wrap {
+      position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); display: grid; place-items: center; color: #DCE6F7;
+    }
+    .lugar-foto-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 380ms var(--ease); }
+    .lugar-card:hover .lugar-foto-wrap img { transform: scale(1.035); }
+    .lugar-foto-wrap.sem-foto img { display: none; }
+    .foto-fallback { display: none; flex-direction: column; align-items: center; gap: 5px; font-size: var(--text-sm); }
+    .lugar-foto-wrap.sem-foto .foto-fallback { display: flex; }
+    .lugar-titulo {
+      padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+      font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); line-height: 1.3; color: var(--text-primary);
+      transition: color var(--dur) var(--ease);
+    }
+    .lugar-titulo::after { content: ""; position: absolute; inset: 0; }
+    .lugar-card { position: relative; }
+    .lugar-titulo:hover { color: var(--action-text); }
+    .lugar-sub { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 6px; }
+    .visitado-txt { color: var(--success); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .visitado-txt .ico { width: 14px; height: 14px; }
+
+    .rodape-min { padding-top: 16px; border-top: 1px solid var(--border-sutil); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .rodape-desk { display: none; }
+    @media (min-width: 960px) {
+      .rodape-min { display: none; }
+      .rodape-desk { display: block; position: relative; z-index: 2; border-top: 1px solid var(--border-sutil); background: var(--bg-secondary); overflow: hidden; }
+      .rodape-desk-in { max-width: 1160px; margin: 0 auto; padding: 36px 28px 0; display: grid; gap: 20px; }
+      .rodape-desk-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; font-size: var(--text-sm); color: var(--text-secondary); }
+      .rodape-desk-row strong { color: var(--text-primary); font-weight: 600; }
+      .wordmark-cut { height: 96px; overflow: hidden; user-select: none; }
+      .wordmark-cut p {
+        margin: 0; font-family: var(--font-serif); font-style: italic; font-size: clamp(4.75rem, 11vw, 8.75rem); line-height: .9; letter-spacing: -.03em;
+        background: linear-gradient(180deg, rgba(22, 32, 50, .20) 0%, rgba(22, 32, 50, .02) 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      :root[data-tema="escuro"] .wordmark-cut p { background: linear-gradient(180deg, rgba(250, 246, 238, .26) 0%, rgba(250, 246, 238, .02) 95%); -webkit-background-clip: text; background-clip: text; }
+    }
+
+    /* =========================================================================
+       3. FICHA EDITORIAL (dialog): página inteira no celular, duas colunas no PC
+       ========================================================================= */
+    dialog.ficha {
+      width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+      border: 0; border-radius: 0; background: var(--bg-primary); color: var(--text-primary); overflow: hidden;
+      opacity: 1; transform: none;
+      transition: opacity var(--dur) var(--ease), transform 260ms var(--ease);
+    }
+    @starting-style { dialog.ficha[open] { opacity: 0; transform: translateY(24px); } }
+    dialog.ficha::backdrop { background: rgba(10, 17, 30, .60); backdrop-filter: blur(3px); }
+    @media (min-width: 768px) {
+      dialog.ficha {
+        width: min(760px, calc(100vw - 48px)); height: fit-content; max-height: calc(100dvh - 48px); margin: auto;
+        border: 1px solid var(--border-sutil); border-radius: 24px; background: var(--bg-elevated); box-shadow: var(--shadow-float);
+      }
+    }
+    @media (min-width: 960px) { dialog.ficha { width: min(1120px, calc(100vw - 64px)); } }
+
+    .ficha-rolagem { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+    @media (min-width: 768px) { .ficha-rolagem { height: auto; max-height: calc(100dvh - 50px); } }
+    .ficha-barra-topo {
+      position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--bg-primary); border-bottom: 1px solid transparent;
+      transition: border-color var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .ficha-barra-topo { background: var(--bg-elevated); padding: 12px 16px 8px 20px; } }
+    .ficha-rolagem.rolou .ficha-barra-topo { border-bottom-color: var(--border-sutil); }
+    .btn-voltar {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border: 0; border-radius: 999px;
+      background: none; color: var(--text-primary); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+      transition: background-color var(--dur) var(--ease);
+    }
+    .btn-voltar:hover { background: var(--bg-secondary); }
+    .barra-titulo { flex: 1; min-width: 0; margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity var(--dur) var(--ease); }
+    .ficha-rolagem.rolou .barra-titulo { opacity: 1; }
+
+    .ficha-grade { display: grid; gap: 20px; padding: 4px 16px calc(32px + env(safe-area-inset-bottom)); }
+    @media (min-width: 768px) { .ficha-grade { padding: 4px 28px 32px; } }
+    @media (min-width: 960px) {
+      .ficha-grade { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: start; padding: 8px 32px 36px; }
+      .ficha-col-a { position: sticky; top: 72px; }
+    }
+    .ficha-col-a, .ficha-col-b { display: grid; gap: 14px; min-width: 0; align-content: start; }
+    /* Celular e tablet: uma coluna só, com o nome logo abaixo da foto e a ficha técnica depois das ações */
+    @media (max-width: 959px) {
+      .ficha-grade { gap: 14px; }
+      .ficha-col-a, .ficha-col-b { display: contents; }
+      .ficha-foto { order: 1; }
+      .credito { order: 2; margin-top: -6px; }
+      .ficha-cab { order: 3; padding-top: 4px; }
+      .ficha-resumo { order: 4; }
+      .ficha-marcado { order: 5; }
+      .acoes { order: 6; }
+      .acoes-util { order: 7; }
+      .mapa-inline { order: 8; }
+      .bordo-fatos { order: 9; }
+      .abas { order: 10; }
+      .painel { order: 11; }
+    }
+
+    /* Foto limpa 16:10 (nenhum selo por cima) e fallback com o contorno real do território */
+    .ficha-foto { position: relative; margin: 0; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); }
+    .ficha-foto img { width: 100%; height: 100%; object-fit: cover; }
+    .ficha-foto .foto-vazia { display: none; position: absolute; inset: 0; place-items: center; align-content: center; gap: 8px; color: #E6EDF8; font-size: var(--text-sm); text-align: center; padding: 16px; }
+    .ficha-foto .foto-vazia svg { width: 96px; height: 96px; overflow: visible; }
+    .ficha-foto .foto-vazia path { fill: rgba(242, 201, 107, .10); stroke: rgba(242, 201, 107, .85); stroke-width: 1.6; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+    .ficha-foto .foto-vazia .halo { fill: var(--brand-dourado); stroke: none; opacity: .22; }
+    .ficha-foto .foto-vazia .pin { fill: var(--brand-dourado); stroke: #0E131E; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .ficha-foto.sem-foto img { display: none; }
+    .ficha-foto.sem-foto .foto-vazia { display: grid; }
+    .credito { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+    /* Ficha técnica no estilo Revista de Bordo (linhas finas tracejadas, sem caixa) */
+    .bordo-fatos { display: grid; border-top: 1px solid var(--border-sutil); margin: 0; }
+    .bordo-fato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--border-sutil); font-size: var(--text-sm); }
+    .bordo-fato dt { color: var(--text-secondary); }
+    .bordo-fato dd { margin: 0; font-weight: 600; text-align: right; }
+
+    .ficha-h { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+    .ficha-local { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .ficha-resumo { margin: 0; font-weight: 500; max-width: 60ch; }
+    .ficha-marcado { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--success); }
+    .ficha-marcado .ico { width: 15px; height: 15px; }
+
+    .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .btn-sec { background: var(--bg-primary); } }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-sec:active { transform: scale(.97); }
+    .btn-sec.ativo-ouro { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+    .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .btn-sec .ico { width: 17px; height: 17px; }
+    /* Checkmark que se desenha ao marcar Já fui (P09) */
+    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease); }
+    .btn-sec[aria-pressed="false"] .check-desenho { opacity: .55; }
+    @starting-style { .btn-sec.acabou-marcar .check-desenho path { stroke-dashoffset: 20; } }
+
+    .acoes-util { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    .text-action {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+      color: var(--action-text); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;
+    }
+    .text-action .ico { width: 17px; height: 17px; }
+    .text-action[aria-pressed="true"] { color: var(--success); }
+
+    .mapa-inline { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border-sutil); border-bottom: 1px solid var(--border-sutil); }
+    .mapa-inline[hidden] { display: none; }
+    .mapa-inline svg { width: 96px; height: 100px; overflow: visible; }
+    .mapa-inline path { fill: var(--territorio-soft); stroke: var(--territorio); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+    .mapa-inline .halo { fill: var(--territorio); opacity: .18; }
+    .mapa-inline .pin { fill: var(--brand-passaporte); stroke: var(--bg-elevated); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    :root[data-tema="escuro"] .mapa-inline .pin { fill: var(--brand-dourado); }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .mapa-inline .pin { fill: var(--brand-dourado); } }
+    .mapa-inline p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .mapa-inline strong { display: block; color: var(--text-primary); font-weight: 600; }
+
+    /* Abas sublinhadas (mesmas da P01), com setas do teclado */
+    .abas { display: flex; gap: 22px; border-bottom: 1px solid var(--border-sutil); overflow-x: auto; scrollbar-width: none; }
+    .abas::-webkit-scrollbar { display: none; }
+    .aba {
+      position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease);
+    }
+    .aba:hover { color: var(--text-primary); }
+    .aba[aria-selected="true"] { color: var(--text-primary); font-weight: 700; }
+    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transform-origin: left; transition: transform var(--dur) var(--ease); }
+    .aba[aria-selected="true"]::after { transform: scaleX(1); }
+    .painel { display: grid; gap: 14px; padding-top: 4px; }
+    .painel:focus-visible { outline-offset: 6px; border-radius: 4px; }
+    .painel p { margin: 0; max-width: 64ch; }
+    .historia p + p { margin-top: 2px; }
+    .citacao { margin: 0; padding-left: 16px; border-left: 2px solid var(--territorio); font-family: var(--font-serif); font-style: italic; font-size: 1.1875rem; line-height: 1.4; max-width: 46ch; }
+    .rot-suave { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .dica { display: flex; gap: 10px; align-items: flex-start; padding-top: 12px; border-top: 1px dashed var(--border-sutil); }
+    .dica .ico { margin-top: 3px; color: var(--territorio); }
+
+    .frases { display: grid; margin: 0; padding: 0; list-style: none; }
+    .frase { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 12px 0; border-bottom: 1px dashed var(--border-sutil); }
+    .frase:first-child { padding-top: 4px; }
+    .frase-txt { display: grid; gap: 2px; min-width: 0; }
+    .frase-txt strong { font-weight: 600; }
+    .frase-txt span { font-size: var(--text-sm); color: var(--text-secondary); }
+    .frase-txt .pron { color: var(--text-primary); }
+    .btn-icone {
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-sutil); background: var(--bg-elevated);
+      display: grid; place-items: center; cursor: pointer; color: var(--action-text);
+      transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+    .btn-icone:hover { border-color: var(--brand-passaporte); }
+
+    .fontes { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: var(--text-sm); }
+    .fontes a { font-weight: 600; }
+    .aviso-rede { display: flex; gap: 8px; align-items: flex-start; font-size: var(--text-sm); color: var(--warning); }
+    .aviso-rede .ico { width: 16px; height: 16px; margin-top: 2px; }
+
+    .guia-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-top: 14px; border-top: 1px solid var(--border-sutil); }
+    .guia-linha p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .guia-linha .ia { color: var(--warning); font-weight: 700; }
+    .status-rede { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--success); }
+    .status-rede.offline { color: var(--warning); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* =========================================================================
+       4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
+       ========================================================================= */
+    .v-bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+      padding: 4px max(4px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+      background: var(--bg-elevated); border-top: 1px solid var(--border-sutil); box-shadow: 0 -2px 14px rgba(10, 20, 40, .08);
+    }
+    .v-bottom-nav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+    }
+    .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+    .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
+    .v-bottom-nav button[aria-current="page"] .nav-ico { background: var(--chip-active-bg); }
+    .v-bottom-nav .nav-guia { font-weight: 700; }
+    .v-bottom-nav .nav-guia .nav-ico {
+      width: 52px; height: 52px; margin-top: -24px; border-radius: 17px;
+      background: linear-gradient(150deg, #1B4B99, #103269); color: var(--brand-dourado);
+      box-shadow: 0 0 0 4px var(--bg-elevated), 0 8px 18px rgba(16, 50, 105, .34);
+    }
+    .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
+    .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
+    @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Controles do protótipo P05">
+    <div class="studio-inner">
+      <span>P05 · Ficha editorial · Concierge de Bordo</span>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-sem-foto" aria-pressed="false">Sem foto</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+  <nav class="v-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-pilar="explorar" aria-current="page"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/></svg></span><span>Explorar</span></button>
+    <button type="button" data-pilar="falar"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span><span data-falar-label>Falar</span></button>
+    <button type="button" data-pilar="ia" class="nav-guia"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span>Gu<span class="ia">IA</span></span></button>
+    <button type="button" data-pilar="roteiro"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/></svg></span><span>Roteiro</span></button>
+    <button type="button" data-pilar="album"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M10 7.5h5v5.5h-5z"/></svg></span><span>Álbum</span></button>
+  </nav>
+
+  <dialog class="ficha" id="dlg-ficha" aria-labelledby="ficha-titulo">
+    <div class="ficha-rolagem" id="ficha-rolagem"></div>
+  </dialog>
+
+  <div id="live-status" class="sr" role="status" aria-live="polite"></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const state = {
+        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        semFoto: qs.get("semfoto") === "1",
+        cidade: "",
+        aberto: null,
+        aba: "historia",
+        mapa: false,
+        falando: false,
+        quero: new Set(),
+        fui: new Map(),
+        origemSel: null,
+      };
+
+      const CONTORNOS = {
+        uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
+        rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+      };
+      const BANDEIRAS = {
+        uy: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#fff"/><path fill="#0b5ed7" d="M0 2h27v2H0zm0 4h27v2H0zm0 4h27v2H0zm0 4h27v2H0z"/><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2.7" fill="#e59a00"/></svg>',
+        rs: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#e59a00"/><polygon points="0,0 18,0 0,18" fill="#1b7a4a"/><polygon points="18,0 27,0 9,18 0,18" fill="#c81e2b"/></svg>',
+      };
+      const ICO = {
+        voltar: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+        salvar: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+        check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
+        ouvir: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+        parar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+        pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+        dica: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+        foto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-4.5-4.5L7.5 18.5"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+        offline: '<path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.8M2 9.5a15 15 0 0 1 4.3-2.6M22 9.5A15 15 0 0 0 10.7 5.1"/><circle cx="12" cy="19.5" r="1"/>',
+      };
+      const ico = (n, cls) => `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const ABAS_ORDEM = ["historia", "repare", "frases", "fontes"];
+
+      function dados() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const mapaLugar = new Map();
+        p.lugares.forEach((c) => c.itens.forEach((l) => mapaLugar.set(l.nome, { ...l, cidade: c.cidade })));
+        const imgs = (p.imagens && p.imagens.lugares) || {};
+        const pontos = (p.guia || []).map((g) => ({
+          g, l: mapaLugar.get(g.lugar) || { cidade: "", prioridade: "", dica: "", frases: [] },
+          foto: imgs[g.id] && !state.semFoto ? `../../../../img/guia/${g.id}.jpg` : null,
+          credito: imgs[g.id] || null,
+        }));
+        const cidades = p.lugares.filter((c) => pontos.some((x) => x.l.cidade === c.cidade)).map((c) => c.cidade);
+        return { p, semTrad, pontos, cidades };
+      }
+
+      // Formatos (iguais aos do app real quando existem)
+      const fmtTempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`);
+      function fmtCoords(c) {
+        if (!Array.isArray(c) || c.length !== 2) return "";
+        const dms = (v, pos, neg) => `${Math.floor(Math.abs(v))}°${String(Math.floor((Math.abs(v) % 1) * 60)).padStart(2, "0")}′ ${v >= 0 ? pos : neg}`;
+        return `${dms(c[0], "N", "S")}, ${dms(c[1], "L", "O")}`;
+      }
+      const fmtData = (iso) => iso.split("-").reverse().join("/");
+      const fmtRevisado = (r) => (r ? r.split("-").reverse().join("/") : "");
+
+      function contornoComPino(cod, coords, classePin) {
+        const c = CONTORNOS[cod];
+        if (!c) return "";
+        let pin = "";
+        if (Array.isArray(coords) && coords.length === 2) {
+          const [k, x0, y0, e] = c.proj;
+          const px = Math.max(16, Math.min(c.w - 16, (coords[1] * k - x0) * e));
+          const py = Math.max(16, Math.min(c.h - 16, (-coords[0] - y0) * e));
+          pin = `<circle class="halo" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="34"/><circle class="${classePin || "pin"}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="15"/>`;
+        }
+        return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true"><path d="${c.d}"/>${pin}</svg>`;
+      }
+
+      // ---------- Página: grade de lugares ----------
+      function cardHtml(x) {
+        const fui = state.fui.has(x.g.lugar);
+        const tempo = x.l.minutos ? fmtTempo(x.l.minutos) : "";
+        return `<article class="lugar-card">
+            <div class="lugar-foto-wrap ${x.foto ? "" : "sem-foto"}">
+              ${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : ""}
+              <span class="foto-fallback" aria-hidden="true">${ico("foto")}<span>Sem foto local</span></span>
+            </div>
+            <button type="button" class="lugar-titulo" data-abrir="${esc(x.g.id)}">${esc(x.g.lugar)}</button>
+            <p class="lugar-sub num"><span>${esc(x.l.cidade)}${tempo ? ` · ${tempo}` : ""}</span>${fui ? `<span class="visitado-txt">${ico("check")}Já fui</span>` : ""}</p>
+          </article>`;
+      }
+
+      function renderPagina() {
+        const d = dados();
+        if (state.cidade && !d.cidades.includes(state.cidade)) state.cidade = "";
+        const lista = d.pontos.filter((x) => !state.cidade || x.l.cidade === state.cidade);
+        const rotFiltro = d.semTrad ? "região" : "cidade";
+        document.getElementById("conteudo-principal").innerHTML = `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="#conteudo-principal" class="brand" aria-label="Viajador, Explorar">
+                <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                  <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                  <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                  <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+                </svg>
+                <span class="logo-txt">Viajador</span>
+              </a>
+              <nav class="nav-desktop" aria-label="Seções principais">
+                <button type="button" data-pilar="explorar" aria-current="page">Explorar</button>
+                <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+                <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+                <button type="button" data-pilar="roteiro">Roteiro</button>
+                <button type="button" data-pilar="album">Álbum</button>
+              </nav>
+              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+            </div>
+          </header>
+          <div class="pagina">
+            <div>
+              <h1 class="pag-h1">Lugares com história</h1>
+              <p class="pag-sub num">${d.pontos.length} lugares ${d.p.artigo === "o" ? "no" : "na"} ${esc(d.p.nome)}. Toque num deles para abrir a ficha.</p>
+            </div>
+            <div class="city-tabs-wrap">
+              <div class="city-tabs" role="group" aria-label="Filtrar por ${rotFiltro}">
+                ${["", ...d.cidades].map((c) => `<button type="button" class="city-tab" data-cidade="${esc(c)}" aria-pressed="${state.cidade === c}">${c ? esc(c) : "Todos"}</button>`).join("")}
+              </div>
+            </div>
+            <section aria-label="Lugares">
+              <div class="lugares-grid">${lista.map(cardHtml).join("")}</div>
+            </section>
+            <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Offline</span></footer>
+          </div>
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · guia curado pronto para uso offline</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      // ---------- Ficha ----------
+      function painelHtml(x, d) {
+        if (state.aba === "repare") {
+          return `<p class="rot-suave">Repare</p>
+            <blockquote class="citacao"><p>${esc(x.g.reparar)}</p></blockquote>
+            ${x.l.dica ? `<div class="dica">${ico("dica")}<p><strong>Dica:</strong> ${esc(x.l.dica)}</p></div>` : ""}`;
+        }
+        if (state.aba === "frases") {
+          const frases = x.l.frases || [];
+          if (!frases.length) return `<p class="rot-suave">Sem ${d.semTrad ? "palavras" : "frases"} para este lugar.</p>`;
+          // RS: vocabulário em português, sem pronúncia nem botão de ouvir. UY: espanhol, pronúncia e ouvir.
+          return `<ul class="frases">${frases.map((f, i) => `
+              <li class="frase">
+                <span class="frase-txt">
+                  <strong ${d.semTrad ? "" : 'lang="es"'}>${esc(f.es)}</strong>
+                  ${!d.semTrad && f.pr ? `<span class="pron">${esc(f.pr)}</span>` : ""}
+                  <span>${esc(f.pt)}</span>
+                  ${f.dica ? `<span>${esc(f.dica)}</span>` : ""}
+                </span>
+                ${d.semTrad ? "" : `<button type="button" class="btn-icone" data-falar-frase="${i}" aria-label="Ouvir: ${esc(f.es)}">${ico("ouvir")}</button>`}
+              </li>`).join("")}</ul>`;
+        }
+        if (state.aba === "fontes") {
+          return `<ol class="fontes">${(x.g.fontes || []).map((f) => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a></li>`).join("")}</ol>
+            <p class="rot-suave num">Conferido em ${esc(fmtRevisado(x.g.revisado))}. Horários e acesso podem mudar.</p>
+            ${navigator.onLine ? "" : `<p class="aviso-rede">${ico("offline")}<span>Sem internet agora: as fontes abrem quando a conexão voltar. A ficha continua aqui.</span></p>`}`;
+        }
+        const online = navigator.onLine;
+        return `<div class="historia">${(x.g.historia || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+          <div class="guia-linha">
+            <p>Quer saber mais? Pergunte ao Gu<span class="ia">IA</span> sobre este lugar.</p>
+            <span class="status-rede ${online ? "" : "offline"}"><span class="status-dot" aria-hidden="true"></span>${online ? "Online" : "Offline · requer rede"}</span>
+          </div>`;
+      }
+
+      function fichaHtml(x, d) {
+        const quero = state.quero.has(x.g.lugar);
+        const fui = state.fui.get(x.g.lugar);
+        const obrig = x.l.prioridade === "obrigatorio";
+        const abas = [["historia", "História"], ["repare", "Repare"], ["frases", d.semTrad ? "Palavras" : "Frases"], ["fontes", "Fontes"]];
+        const coords = fmtCoords(x.g.coords);
+        return `
+          <div class="ficha-barra-topo">
+            <button type="button" class="btn-voltar" data-fechar aria-label="Voltar para a lista">${ico("voltar")}<span>Voltar</span></button>
+            <p class="barra-titulo" aria-hidden="true">${esc(x.g.lugar)}</p>
+          </div>
+          <div class="ficha-grade">
+            <div class="ficha-col-a">
+              <figure class="ficha-foto ${x.foto ? "" : "sem-foto"}" id="ficha-foto">
+                ${x.foto ? `<img src="${esc(x.foto)}" alt="${esc(x.g.lugar)}">` : ""}
+                <span class="foto-vazia">${contornoComPino(state.pais, x.g.coords)}<span>Sem foto local deste lugar</span></span>
+              </figure>
+              ${x.foto && x.credito ? `<p class="credito" id="ficha-credito">Foto: ${esc(x.credito.autor || "Wikimedia Commons")} · <a href="${esc(x.credito.pagina)}" target="_blank" rel="noopener">${esc(x.credito.licenca)}, Wikimedia Commons</a></p>` : ""}
+              <dl class="bordo-fatos num">
+                ${x.l.minutos ? `<div class="bordo-fato"><dt>Tempo de visita</dt><dd>${fmtTempo(x.l.minutos)}</dd></div>` : ""}
+                <div class="bordo-fato"><dt>No roteiro</dt><dd>${obrig ? "Obrigatório" : "Recomendado"}</dd></div>
+                ${x.g.revisado ? `<div class="bordo-fato"><dt>Conferido em</dt><dd>${esc(fmtRevisado(x.g.revisado))}</dd></div>` : ""}
+              </dl>
+            </div>
+            <div class="ficha-col-b">
+              <div class="ficha-cab">
+                <h2 class="ficha-h" id="ficha-titulo" ${d.semTrad ? "" : 'lang="es"'}>${esc(x.g.lugar)}</h2>
+                <p class="ficha-local num">${esc(x.l.cidade)}${coords ? ` · ${coords}` : ""}</p>
+              </div>
+              <p class="ficha-resumo">${esc(x.g.resumo)}</p>
+              ${fui ? `<p class="ficha-marcado num">${ico("check")}Você marcou em ${fmtData(fui)}</p>` : ""}
+              <div class="acoes">
+                ${fui ? "" : `<button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero aria-pressed="${quero}">${ico("salvar")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
+                <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>
+              </div>
+              <div class="acoes-util">
+                <button type="button" class="text-action" data-ouvir aria-pressed="${state.falando}">${ico(state.falando ? "parar" : "ouvir")}${state.falando ? "Parar a leitura" : "Ouvir a história"}</button>
+                <button type="button" class="text-action" data-mapa aria-expanded="${state.mapa}" aria-controls="mapa-inline">${ico("pin")}${state.mapa ? "Esconder o mapa" : "Ver no mapa"}</button>
+              </div>
+              <div class="mapa-inline" id="mapa-inline" ${state.mapa ? "" : "hidden"}>
+                ${contornoComPino(state.pais, x.g.coords)}
+                <p class="num"><strong>${esc(x.l.cidade)}</strong>${coords}<br>Mapa do guia, funciona sem internet.</p>
+              </div>
+              <div class="abas" role="tablist" aria-label="Sobre ${esc(x.g.lugar)}">
+                ${abas.map(([id, rot]) => `<button type="button" role="tab" class="aba" id="aba-${id}" aria-controls="painel-ficha" aria-selected="${state.aba === id}" tabindex="${state.aba === id ? 0 : -1}" data-aba="${id}">${rot}</button>`).join("")}
+              </div>
+              <div class="painel" id="painel-ficha" role="tabpanel" aria-labelledby="aba-${state.aba}" tabindex="0">${painelHtml(x, d)}</div>
+            </div>
+          </div>`;
+      }
+
+      function renderFicha(focarSel) {
+        if (!state.aberto) return;
+        const d = dados();
+        const x = d.pontos.find((p) => p.g.id === state.aberto);
+        if (!x) return;
+        const rol = document.getElementById("ficha-rolagem");
+        const topo = rol.scrollTop;
+        rol.innerHTML = fichaHtml(x, d);
+        rol.scrollTop = topo;
+        if (focarSel) { const el = rol.querySelector(focarSel); if (el) el.focus({ preventScroll: true }); }
+      }
+
+      function abrirFicha(id, origem) {
+        state.aberto = id;
+        state.aba = "historia";
+        state.mapa = false;
+        state.origemSel = origem && origem.dataset && origem.dataset.abrir ? `[data-abrir="${CSS.escape(origem.dataset.abrir)}"]` : null;
+        state.scrollPagina = window.scrollY;
+        const rol = document.getElementById("ficha-rolagem");
+        rol.scrollTop = 0;
+        rol.classList.remove("rolou");
+        renderFicha();
+        const dlg = document.getElementById("dlg-ficha");
+        if (!dlg.open) dlg.showModal();
+        const voltar = rol.querySelector("[data-fechar]");
+        if (voltar) voltar.focus({ preventScroll: true });
+        const url = new URL(location.href); url.searchParams.set("lugar", id); history.replaceState(null, "", url);
+      }
+
+      function pararLeitura() {
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
+        state.falando = false;
+      }
+
+      function aoFechar() {
+        pararLeitura();
+        state.aberto = null;
+        const url = new URL(location.href); url.searchParams.delete("lugar"); history.replaceState(null, "", url);
+        renderPagina();
+        // Volta para onde a pessoa estava, com o foco no lugar que abriu a ficha
+        window.scrollTo(0, state.scrollPagina || 0);
+        requestAnimationFrame(() => {
+          const alvo = state.origemSel && document.querySelector(state.origemSel);
+          if (alvo) alvo.focus({ preventScroll: true });
+        });
+      }
+
+      function narrar(paragrafos) {
+        if (!("speechSynthesis" in window)) { avisar("Seu navegador não tem voz."); return; }
+        speechSynthesis.cancel();
+        const vozPt = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("pt"));
+        paragrafos.forEach((p, i) => {
+          const u = new SpeechSynthesisUtterance(p);
+          u.lang = vozPt ? vozPt.lang : "pt-BR";
+          if (vozPt) u.voice = vozPt;
+          if (i === paragrafos.length - 1) u.onend = () => { if (state.falando) { state.falando = false; renderFicha("[data-ouvir]"); } };
+          speechSynthesis.speak(u);
+        });
+        state.falando = true;
+      }
+      function falarEs(texto) {
+        if (!("speechSynthesis" in window)) { avisar("Seu navegador não tem voz."); return; }
+        speechSynthesis.cancel();
+        const lingua = paises[state.pais].voz || ["es"];
+        const voz = speechSynthesis.getVoices().find((v) => lingua.some((l) => v.lang.replace("_", "-").toLowerCase().startsWith(l.toLowerCase())));
+        const u = new SpeechSynthesisUtterance(texto.replace(/[¿¡…]/g, ""));
+        u.lang = voz ? voz.lang : lingua[0];
+        if (voz) u.voice = voz;
+        u.rate = 0.85;
+        speechSynthesis.speak(u);
+      }
+      function avisar(m) { document.getElementById("live-status").textContent = m; }
+
+      function renderTudo() {
+        const root = document.documentElement;
+        root.dataset.pais = state.pais;
+        if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        const d = dados();
+        document.title = `Viajador · ${d.p.nome}`;
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-sem-foto").setAttribute("aria-pressed", String(state.semFoto));
+        renderPagina();
+        renderFicha();
+      }
+
+      // ---------- Eventos ----------
+      const dlg = document.getElementById("dlg-ficha");
+      document.addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; renderTudo(); return; }
+        if (t.id === "btn-sem-foto") { state.semFoto = !state.semFoto; renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.cidade = ""; const u = new URL(location.href); u.searchParams.set("pais", state.pais); history.replaceState(null, "", u); renderTudo(); return; }
+        const cid = t.closest("[data-cidade]");
+        if (cid) { state.cidade = cid.dataset.cidade; renderPagina(); const b = document.querySelector(`[data-cidade="${CSS.escape(state.cidade)}"]`); if (b) b.focus(); return; }
+        const abrir = t.closest("[data-abrir]");
+        if (abrir) { abrirFicha(abrir.dataset.abrir, abrir); return; }
+        if (t.closest("[data-fechar]")) { dlg.close(); return; }
+        const aba = t.closest("[data-aba]");
+        if (aba) { state.aba = aba.dataset.aba; renderFicha(`#aba-${state.aba}`); return; }
+        if (!state.aberto) {
+          const pilar = t.closest("[data-pilar]");
+          if (pilar) avisar(`Pilar ${pilar.dataset.pilar} selecionado.`);
+          return;
+        }
+        const x = dados().pontos.find((p) => p.g.id === state.aberto);
+        if (t.closest("[data-quero]")) {
+          if (state.quero.has(x.g.lugar)) state.quero.delete(x.g.lugar); else state.quero.add(x.g.lugar);
+          renderFicha("[data-quero]");
+          avisar(state.quero.has(x.g.lugar) ? "Adicionado ao Quero ir." : "Removido do Quero ir.");
+          return;
+        }
+        if (t.closest("[data-fui]")) {
+          // Como no app: Já fui guarda a data do dia e tira o lugar do Quero ir
+          if (state.fui.has(x.g.lugar)) state.fui.delete(x.g.lugar);
+          else { state.fui.set(x.g.lugar, new Date().toISOString().slice(0, 10)); state.quero.delete(x.g.lugar); state.animarCheck = true; }
+          renderFicha("[data-fui]");
+          state.animarCheck = false;
+          avisar(state.fui.has(x.g.lugar) ? "Marcado como visitado." : "Visita desmarcada.");
+          return;
+        }
+        if (t.closest("[data-ouvir]")) {
+          if (state.falando) pararLeitura(); else narrar(x.g.historia || []);
+          renderFicha("[data-ouvir]");
+          return;
+        }
+        if (t.closest("[data-mapa]")) { state.mapa = !state.mapa; renderFicha("[data-mapa]"); return; }
+        const fr = t.closest("[data-falar-frase]");
+        if (fr) { const f = (x.l.frases || [])[Number(fr.dataset.falarFrase)]; if (f) falarEs(f.es); }
+      });
+      // Abas: setas, Home e End (padrão WAI-ARIA)
+      document.addEventListener("keydown", (e) => {
+        const aba = e.target.closest && e.target.closest('[role="tab"]');
+        if (!aba) return;
+        const i = ABAS_ORDEM.indexOf(aba.dataset.aba);
+        let n = null;
+        if (e.key === "ArrowRight") n = (i + 1) % ABAS_ORDEM.length;
+        if (e.key === "ArrowLeft") n = (i - 1 + ABAS_ORDEM.length) % ABAS_ORDEM.length;
+        if (e.key === "Home") n = 0;
+        if (e.key === "End") n = ABAS_ORDEM.length - 1;
+        if (n === null) return;
+        e.preventDefault();
+        state.aba = ABAS_ORDEM[n];
+        renderFicha(`#aba-${state.aba}`);
+      });
+      dlg.addEventListener("close", aoFechar);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      document.getElementById("ficha-rolagem").addEventListener("scroll", (e) => {
+        e.currentTarget.classList.toggle("rolou", e.currentTarget.scrollTop > 180);
+      });
+      document.addEventListener("error", (e) => {
+        const img = e.target;
+        if (!img || img.tagName !== "IMG") return;
+        const wrap = img.closest(".lugar-foto-wrap, .ficha-foto");
+        if (wrap) wrap.classList.add("sem-foto");
+        if (wrap && wrap.id === "ficha-foto") { const c = document.getElementById("ficha-credito"); if (c) c.hidden = true; }
+      }, true);
+      const rede = () => renderFicha();
+      window.addEventListener("online", rede);
+      window.addEventListener("offline", rede);
+
+      renderTudo();
+      const inicial = qs.get("lugar");
+      if (inicial && dados().pontos.some((x) => x.g.id === inicial)) abrirFicha(inicial, null);
+    })();
+  </script>
+</body>
+</html>
