@@ -4,7 +4,11 @@
      - Conteúdo 100% real (data/uy.js, data/rs.js): uma página por cidade (UY) ou região (RS), na ordem do dado; figurinha com a foto
        de img/guia/{id}.jpg quando existe; níveis Turista, Viajante e Explorador e a contagem copiados literalmente de app.js
        (NIVEIS_ALBUM, contaAlbum) pelo montar.py; comemoração local de `parabens`, igual ao giria() do app.
-     - Já fui com carimbo (P09) e Desfazer; carimbo de página quando um nível fecha. Compartilhar só por ação explícita, só texto.
+     - Escolha da Onda 2: A · Passaporte, juntando o álbum de hoje (figurinha que cola com reflexo, mapa que se pinta com a bandeira,
+       página que vira, confete) com a linguagem do Concierge. No PC, passaporte aberto em duas páginas, sem capa.
+     - Já fui com carimbo grande na cor do território e Desfazer; carimbo de página quando um nível fecha, com confete.
+     - Compartilhar só por ação explícita: gera um cartão PNG com o mapa e o progresso (Web Share com arquivo ou download).
+     - GPS só sugere ("Você está perto de..."): simulado no estúdio; o real só se a permissão já estiver concedida. Marcar continua à mão.
      - Marcas: exemplo, do aparelho (só LÊ viajador:ja-fui:{pais}), vazio ou completo. Estado só em memória.
        Zero CDN, zero Service Worker, zero emojis na UI, nada escrito sobre as fotos. -->
 <html lang="pt-BR" data-pais="uy">
@@ -262,7 +266,7 @@
     .barra-rot strong { color: var(--text-primary); font-weight: 700; }
     .barra-num { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
     .trilho { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--border-sutil); overflow: hidden; }
-    .trilho span { display: block; height: 100%; border-radius: inherit; background: var(--success); transform-origin: left; transition: transform var(--dur) var(--ease); }
+    .trilho span { display: block; height: 100%; border-radius: inherit; background: var(--territorio); transform-origin: left; transition: transform var(--dur) var(--ease); }
     .barras { display: grid; gap: 12px; }
     .acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -285,34 +289,44 @@
     .fig.vaga .fig-nome { color: var(--text-secondary); font-weight: 500; }
     .fig-tipo { font-size: var(--text-sm); color: var(--text-secondary); display: inline-flex; align-items: center; gap: 4px; }
     .fig-tipo .ico { width: 14px; height: 14px; color: var(--brand-dourado); fill: var(--brand-dourado); }
-    .carimbo { justify-self: start; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid var(--success); border-radius: 6px; color: var(--success); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; transform: rotate(-3deg); }
-    .carimbo .ico { width: 14px; height: 14px; stroke-width: 2.6; }
-    .carimbo.batendo { animation: carimbar var(--dur) var(--ease) both; }
-    @keyframes carimbar { from { transform: rotate(-12deg) scale(1.6); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
+    /* Carimbo do Já fui: maior, em tinta da cor do território, batido com a mesma animação do álbum de hoje */
+    .carimbo { justify-self: start; margin: 0; white-space: nowrap; display: inline-grid; justify-items: center; padding: 3px 12px 4px; border: 3px double var(--territorio); border-radius: 10px; color: var(--territorio); line-height: 1.2; transform: rotate(-4deg); }
+    .carimbo strong { font-family: var(--font-serif); font-style: italic; font-weight: 600; font-size: var(--text-body); }
+    .carimbo span { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .carimbo.batendo { animation: carimbar .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+    @keyframes carimbar { 0% { transform: rotate(-4deg) scale(2.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(.92); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+    @keyframes carimbar-selo { 0% { transform: rotate(var(--gira)) scale(2.6); opacity: 0; } 70% { transform: rotate(var(--gira)) scale(.92); opacity: 1; } 100% { transform: rotate(var(--gira)) scale(1); opacity: 1; } }
     .fig .btn-sec { width: 100%; }
-    /* Já fui com o destaque escolhido no P05-A (P09): fundo cheio de sucesso e check maior */
-    .btn-sec.ativo-verde { background: var(--success); border-color: var(--success); color: #FFFFFF; }
-    :root[data-tema="escuro"] .btn-sec.ativo-verde { color: #0C0E13; }
-    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-sec.ativo-verde { color: #0C0E13; } }
-    .btn-sec.ativo-verde .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+    /* Já fui marcado: fundo cheio na cor do território (no lugar do verde) e check maior */
+    .btn-sec.ativo-fui { background: var(--territorio); border-color: var(--territorio); color: #FFFFFF; }
+    :root[data-tema="escuro"] .btn-sec.ativo-fui { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-sec.ativo-fui { color: #0C0E13; } }
+    .btn-sec.ativo-fui .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+    .btn-sec[aria-busy="true"] { opacity: .6; cursor: progress; }
+    .btn-texto { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--action-text); font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background-color var(--dur) var(--ease); }
+    .btn-texto:hover { background: var(--bg-secondary); }
+
+    /* GPS: só sugestão, marcar continua à mão */
+    .perto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 12px 12px 14px; border-radius: 16px; background: var(--territorio-soft); border: 1px solid color-mix(in srgb, var(--territorio) 30%, transparent); }
+    .perto-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--territorio); color: #FFFFFF; }
+    :root[data-tema="escuro"] .perto-ico { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .perto-ico { color: #0C0E13; } }
+    .perto-ico .ico { width: 20px; height: 20px; }
+    .perto p { margin: 0; display: grid; gap: 2px; }
+    .perto p strong { font-weight: 600; line-height: 1.3; }
+    .perto p > span { font-size: var(--text-sm); color: var(--text-secondary); }
+    .perto-acoes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 
     /* Página do álbum */
     .pagina-album { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--border-sutil); min-width: 0; scroll-margin-top: 16px; }
-    [data-opcao="a"] .pagina-album { padding: 18px 16px; border: 0; border-radius: 6px 22px 22px 6px; background: var(--bg-elevated); box-shadow: var(--shadow-soft); }
-    @media (min-width: 768px) { [data-opcao="a"] .pagina-album { padding: 24px; } }
-    [data-opcao="a"] .fig { padding: 0; border: 0; background: none; border-radius: 0; }
-    [data-opcao="a"] .fig.vaga .fig-foto { outline: 1.5px dashed var(--border-sutil); outline-offset: -1.5px; }
     .pag-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
     .pag-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); letter-spacing: -.02em; }
     .pag-topo span { font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
     .selos { display: flex; flex-wrap: wrap; gap: 12px; }
-    .selo-pagina { display: grid; justify-items: center; align-content: center; gap: 0; width: 112px; height: 112px; border-radius: 50%; border: 3px double var(--brand-passaporte); color: var(--brand-passaporte); text-align: center; transform: rotate(var(--gira, -6deg)); }
-    :root:not([data-tema="claro"]) .selo-pagina { border-color: var(--brand-dourado); color: var(--brand-dourado); }
-    @media (prefers-color-scheme: light) { :root:not([data-tema="escuro"]) .selo-pagina { border-color: var(--brand-passaporte); color: var(--brand-passaporte); } }
-    :root[data-tema="claro"] .selo-pagina { border-color: var(--brand-passaporte); color: var(--brand-passaporte); }
+    .selo-pagina { margin: 0; display: grid; justify-items: center; align-content: center; gap: 0; width: 116px; height: 116px; padding: 8px; border-radius: 50%; border: 3px double var(--territorio); color: var(--territorio); text-align: center; line-height: 1.2; transform: rotate(var(--gira, -6deg)); }
     .selo-pagina strong { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--text-body); }
     .selo-pagina span { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-    .selo-pagina.batendo { animation: carimbar var(--dur) var(--ease) both; }
+    .selo-pagina.batendo { animation: carimbar-selo .55s cubic-bezier(.3, 1.5, .5, 1) both; }
     .pag-nav { display: flex; justify-content: space-between; gap: 8px; }
     .vazio { padding: 22px 18px; border-radius: 18px; border: 1px dashed var(--border-sutil); display: grid; gap: 10px; justify-items: start; }
     .vazio h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); }
@@ -326,8 +340,8 @@
     .indice .conta { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
     .slots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
     .slots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text-secondary); }
-    .slots i.on { background: var(--success); border-color: var(--success); }
-    .indice .completa strong::after { content: " · completa"; font-weight: 500; color: var(--success); font-size: var(--text-sm); }
+    .slots i.on { background: var(--territorio); border-color: var(--territorio); }
+    .indice .completa strong::after { content: " · completa"; font-weight: 500; color: var(--territorio); font-size: var(--text-sm); }
     .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
     .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
@@ -335,21 +349,136 @@
     @media (min-width: 960px) { .toast { bottom: 24px; } }
 
     /* =========================================================================
-       A · PASSAPORTE (capa azul com selo dourado, páginas em papel)
+       A · PASSAPORTE (escolhida): o álbum de hoje com a linguagem do Concierge.
+       Figurinha que cola, reflexo, holográfico, página que vira e mapa que se pinta vêm de styles.css (v1.50),
+       com as durações originais do app (exceção registrada em DECISOES.md).
        ========================================================================= */
-    .passaporte { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; align-items: end; padding: 22px 20px; min-height: 220px; border-radius: 10px 22px 22px 10px; background: linear-gradient(160deg, #18448C, #103269 60%, #0B2350); color: #F5F3EE; box-shadow: var(--shadow-float), inset 6px 0 0 rgba(0, 0, 0, .18); overflow: hidden; }
-    .passaporte .contorno { position: absolute; right: -24px; top: -10px; width: 62%; max-width: 260px; height: auto; opacity: .9; }
-    .passaporte .contorno path { fill: none; stroke: var(--brand-dourado); stroke-width: 2.4; }
-    .passaporte .contorno .dentro { fill: rgba(242, 201, 107, .16); stroke: none; }
-    .passaporte .texto { grid-row: 2; position: relative; display: grid; gap: 6px; }
-    .passaporte h1 { margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.02; letter-spacing: -.02em; color: var(--brand-dourado); }
-    .passaporte p { margin: 0; font-size: var(--text-sm); color: #DCE5F4; }
-    .selo-ouro { grid-row: 1; justify-self: start; position: relative; display: grid; place-items: center; text-align: center; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--brand-dourado); color: var(--brand-dourado); }
-    .selo-ouro strong { display: block; font-size: var(--text-heading); line-height: 1; font-variant-numeric: tabular-nums; }
-    .selo-ouro span { display: block; font-size: var(--text-sm); }
+    /* Papel pautado da página (a figurinha é um objeto colado nele, não um card de interface) */
+    .papel { background: repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--territorio) 7%, transparent) 27px 28px), var(--bg-elevated); }
+
+    /* Capa (celular): o mapa se enche com a bandeira conforme as figurinhas coladas */
+    .passaporte { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 26px 20px 24px; border-radius: 10px 22px 22px 10px; color: #F5F3EE;
+      background: radial-gradient(circle at 15% 20%, rgba(255, 255, 255, .10) 0 2px, transparent 3px) 0 0 / 34px 34px, linear-gradient(160deg, #18448C, #103269 60%, #0B2350);
+      box-shadow: var(--shadow-float), inset 14px 0 14px -10px rgba(0, 0, 0, .35); }
+    .passaporte h1 { margin: 4px 0 0; font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.02; letter-spacing: -.02em; color: var(--brand-dourado); }
+    .capa-sub { margin: 0; font-size: var(--text-sm); color: #DCE5F4; }
+    .capa-pct { margin: 0; font-size: var(--text-sm); color: #DCE5F4; }
+    .capa-pct strong { font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); color: var(--brand-dourado); font-variant-numeric: tabular-nums; }
+    .btn-capa { margin-top: 8px; min-height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--brand-dourado); color: #101B29; font-size: var(--text-body); font-weight: 700; cursor: pointer; transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .btn-capa:hover { background: #F7D98F; }
+    .btn-capa:active { transform: scale(.97); }
+    .selo-ouro { position: absolute; top: 14px; right: 14px; margin: 0; display: grid; place-content: center; text-align: center; width: 72px; height: 72px; border-radius: 50%; background: var(--brand-dourado); color: #101B29; line-height: 1.05; transform: rotate(10deg); box-shadow: 0 0 0 4px rgba(255, 255, 255, .22), 0 4px 10px rgba(0, 0, 0, .3); }
+    .selo-ouro strong { font-family: var(--font-serif); font-size: var(--text-heading); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .selo-ouro span { font-size: var(--text-sm); font-weight: 600; }
+    .mapa-album { display: block; width: min(200px, 54vw); height: auto; overflow: visible; }
+    .mapa-sombra { fill: rgba(0, 0, 0, .35); transform: translate(4px, 6px); }
+    .mapa-fundo { fill: #FFFFFF; opacity: .22; }
+    .mapa-borda { fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linejoin: round; }
+    .mapa-nivel { transform-box: fill-box; transform-origin: 50% 100%; }
+    .mapa-nivel.enche { animation: encher 1.4s cubic-bezier(.3, .8, .3, 1) .2s both; }
+    @keyframes encher { from { transform: scaleY(var(--de, 0)); } to { transform: scaleY(1); } }
+    .pino { cursor: pointer; }
+    .pino circle { fill: color-mix(in srgb, var(--brand-dourado) calc(var(--p) * 1%), #FFFFFF); stroke: #0B2350; stroke-width: 3; transform-box: fill-box; transform-origin: center; transition: transform var(--dur) var(--ease); }
+    .pino.completo circle { fill: var(--brand-dourado); }
+    .pino path { fill: none; stroke: #0B2350; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .pino:hover circle { transform: scale(1.3); }
+
+    /* Página: vira para a frente ou para trás, e acompanha o dedo ao deslizar */
+    .folhear { position: relative; min-width: 0; }
+    .folha-dica { position: absolute; top: 120px; z-index: 0; display: flex; align-items: center; gap: 4px; max-width: 40%; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); opacity: 0; pointer-events: none; }
+    .folha-dica.ant { left: 0; }
+    .folha-dica.prox { right: 0; text-align: right; }
+    .folha-dica .ico { flex: none; width: 18px; height: 18px; }
+    [data-opcao="a"] .pagina-album { position: relative; z-index: 1; padding: 18px 16px 20px; border: 0; border-radius: 6px 20px 20px 6px; box-shadow: inset 12px 0 14px -12px rgba(0, 0, 0, .28), var(--shadow-soft); transform-origin: left center; touch-action: pan-y; }
+    @media (min-width: 768px) { [data-opcao="a"] .pagina-album { padding: 24px 24px 24px 28px; } }
+    .pagina-album.vira-frente { animation: virar-frente .5s cubic-bezier(.2, .7, .3, 1); }
+    .pagina-album.vira-tras { animation: virar-tras .5s cubic-bezier(.2, .7, .3, 1); transform-origin: right center; }
+    .pagina-album.solta { transition: transform var(--dur) var(--ease); }
+    @keyframes virar-frente { from { transform: perspective(1400px) rotateY(-28deg) translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes virar-tras { from { transform: perspective(1400px) rotateY(28deg) translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* Figurinhas do álbum de hoje */
+    .album-figs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+    @media (min-width: 600px) { .album-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1280px) { .album-figs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .figurinha { display: grid; gap: 10px; align-content: start; min-width: 0; }
+    .fig-cartao { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; }
+    /* Vaga: só o contorno, em cinza, esperando a figurinha */
+    .figurinha.vaga .fig-cartao { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 4px; padding: 10px 8px; text-align: center; border: 2px dashed color-mix(in srgb, var(--text-primary) 26%, transparent); color: var(--text-secondary); }
+    .fig-cod { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+    .fig-silhueta { width: 70%; }
+    .fig-silhueta svg { display: block; width: 100%; height: auto; }
+    .fig-silhueta path { fill: color-mix(in srgb, var(--text-primary) 5%, transparent); stroke: color-mix(in srgb, var(--text-primary) 34%, transparent); stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 12 9; }
+    .fig-silhueta circle { fill: color-mix(in srgb, var(--text-primary) 40%, transparent); }
+    .figurinha.vaga .fig-cartao strong { font-size: var(--text-sm); font-weight: 600; line-height: 1.25; color: var(--text-primary); opacity: .8; overflow-wrap: anywhere; }
+    .figurinha.perto-aqui .fig-cartao { border-color: var(--territorio); border-style: solid; }
+    .figurinha.perto-aqui .fig-silhueta path { stroke: var(--territorio); }
+    .figurinha.perto-aqui .fig-silhueta circle { fill: var(--territorio); }
+    .perto-fig { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 600; color: var(--territorio); }
+    .perto-fig .ico { width: 16px; height: 16px; }
+    /* Colada: cartão branco, faixa na cor da figurinha, inclinada à mão */
+    .figurinha.colada .fig-cartao { display: flex; flex-direction: column; overflow: hidden; padding: 6px; background: #FFFFFF;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 6px 14px rgba(20, 30, 50, .18);
+      transform: perspective(700px) rotate(var(--gira)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform .25s ease, box-shadow .25s ease; }
+    .figurinha.colada .fig-cartao.inclinada { transition: none; transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.04); box-shadow: 0 16px 30px rgba(20, 30, 50, .28); z-index: 1; }
+    .fig-arte { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 6px 6px 0 0; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--cor) 55%, #FFFFFF), var(--cor)); }
+    .fig-arte img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .fig-arte svg { width: 62%; height: auto; }
+    .fig-arte svg path { fill: rgba(255, 255, 255, .12); stroke: #FFFFFF; stroke-width: 6; stroke-linejoin: round; }
+    .fig-arte svg circle { fill: var(--brand-dourado); }
+    /* A cor da figurinha vem escurecida para o nome em branco passar do AA (4,5:1) em qualquer matiz (igual ao app) */
+    .fig-faixa { display: grid; gap: 1px; padding: 6px 6px 4px; border-radius: 0 0 6px 6px; background: color-mix(in srgb, var(--cor) 60%, #000); color: #FFFFFF; text-align: center; }
+    .fig-faixa strong { font-size: var(--text-sm); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+    .fig-faixa small { font-size: var(--text-sm); opacity: .88; font-variant-numeric: tabular-nums; }
+    .fig-brilho { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .25s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .55), transparent 55%); mix-blend-mode: soft-light; }
+    .fig-cartao.inclinada .fig-brilho { opacity: 1; }
+    /* Especial (obrigatório): brilho holográfico e borda dourada */
+    .figurinha.especial .fig-cartao { box-shadow: 0 0 0 2px var(--brand-dourado), 0 6px 14px rgba(20, 30, 50, .2); }
+    .figurinha.especial .fig-cartao::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: linear-gradient(115deg, transparent 20%, rgba(255, 0, 128, .25) 35%, rgba(255, 230, 0, .3) 45%, rgba(0, 220, 255, .3) 55%, rgba(140, 0, 255, .25) 65%, transparent 80%) 0 0 / 300% 300%;
+      mix-blend-mode: color-dodge; opacity: .55; animation: holo 5s linear infinite; }
+    /* Colar: a figurinha cai, assenta na página e um reflexo atravessa */
+    .figurinha.nova .fig-cartao { animation: colar .75s cubic-bezier(.2, .9, .3, 1.25) both; }
+    .figurinha.nova .fig-brilho { opacity: 1; mix-blend-mode: normal; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .8) 50%, transparent 65%) 0 0 / 250% 100%; animation: varrer .9s ease .55s both; }
+    @keyframes colar {
+      0% { transform: perspective(700px) translateY(-46px) rotate(-14deg) scale(1.3); opacity: 0; box-shadow: 0 30px 40px rgba(20, 30, 50, .35); }
+      55% { opacity: 1; transform: perspective(700px) translateY(4px) rotate(var(--gira)) scale(.95); }
+      75% { transform: perspective(700px) rotate(var(--gira)) scale(1.03); }
+      100% { transform: perspective(700px) rotate(var(--gira)) scale(1); }
+    }
+    @keyframes varrer { from { background-position: 120% 0; } to { background-position: -120% 0; opacity: 0; } }
+    @keyframes holo { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
+    .fig-pe { display: grid; gap: 8px; justify-items: start; }
+    .fig-pe .btn-sec { width: 100%; }
+
+    /* Confete de página completa (o mesmo do app, nas cores do território) */
+    .confete { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+    .confete i { position: absolute; top: -20px; left: var(--x); width: 9px; height: 14px; border-radius: 2px; background: var(--cor); animation: cair 2.2s cubic-bezier(.25, .6, .4, 1) var(--atraso) forwards; }
+    @keyframes cair { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--deriva), 105vh) rotate(var(--giro)); opacity: .9; } }
+
+    /* PC: o passaporte aberto em duas páginas, sem capa. Lista à esquerda, figurinhas à direita. */
+    .livro { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .esq-topo { display: grid; gap: 4px; }
+    .esq-mapa { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
+    .esq-mapa .mapa-album { width: 150px; }
+    .esq-mapa .mapa-sombra { fill: rgba(0, 0, 0, .10); }
+    .esq-mapa .mapa-fundo { fill: var(--text-primary); opacity: .06; }
+    .esq-mapa .mapa-borda { stroke: var(--text-primary); stroke-width: 2.4; }
+    .esq-mapa .capa-pct { display: grid; gap: 2px; color: var(--text-secondary); }
+    .esq-mapa .capa-pct strong { color: var(--text-primary); }
     @media (min-width: 960px) {
-      [data-opcao="a"] .grade-a { grid-template-columns: 380px minmax(0, 1fr); align-items: start; gap: 36px; }
-      [data-opcao="a"] .lado-capa { position: sticky; top: 16px; display: grid; gap: 16px; }
+      [data-opcao="a"] .livro { grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 0; border-radius: 10px 22px 22px 10px; box-shadow: var(--shadow-float); }
+      .folha { min-width: 0; display: grid; gap: 18px; align-content: start; padding: 28px 28px 32px; }
+      .folha-esq { border-radius: 10px 0 0 10px; box-shadow: inset -18px 0 20px -18px rgba(0, 0, 0, .3); border-right: 1px solid var(--border-sutil); }
+      .folha-dir { border-radius: 0 22px 22px 0; box-shadow: inset 18px 0 20px -18px rgba(0, 0, 0, .22); }
+      .folha-dir .pagina-album { padding: 0; box-shadow: none; background: none; border-radius: 0; }
+      .folha-esq .indice button { min-height: 52px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mapa-nivel.enche, .pagina-album, .carimbo.batendo, .selo-pagina.batendo, .figurinha.nova .fig-cartao, .figurinha.nova .fig-brilho, .figurinha.especial .fig-cartao::after { animation: none !important; }
+      .figurinha.nova .fig-brilho { opacity: 0; }
     }
 
     /* =========================================================================
@@ -416,6 +545,7 @@
         <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
         <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
         <button type="button" class="studio-btn" id="btn-marcas" aria-pressed="false">Marcas: exemplo</button>
+        <button type="button" class="studio-btn" id="btn-gps" aria-pressed="false">GPS: desligado</button>
       </div>
     </div>
   </aside>
@@ -448,7 +578,7 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
-      const OPCOES = { a: "Passaporte", b: "Estante", c: "Leque de postais" };
+      const OPCOES = { a: "Passaporte (escolhida)", b: "Estante", c: "Leque de postais" };
       const MARCAS = { exemplo: "exemplo", aparelho: "do aparelho", vazio: "vazio", completo: "completo" };
       const NOME_ALBUM = "Por onde andei";
       const state = {
@@ -464,6 +594,13 @@
         comemorar: null,
         leque: false,
         postal: null,
+        virar: "",
+        pctVisto: null,
+        gps: qs.get("gps") === "simulado" ? "simulado" : "desligado",
+        posSim: null,
+        posReal: null,
+        dispensados: new Set(),
+        pertoVisto: null,
       };
 
       const CONTORNOS = {
@@ -497,6 +634,7 @@
         voltar: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
         proximo: '<path d="M9 5.5 15.5 12 9 18.5"/>',
         compartilhar: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+        pino: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
         guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
       };
       const ico = (n, cls) => `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
@@ -561,7 +699,7 @@
       }
       function compartilharHtml(d) {
         const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
-        return coladas ? `<div class="acoes-linha"><button type="button" class="btn-sec" id="btn-compartilhar">${ico("compartilhar")}Compartilhar progresso</button></div>` : "";
+        return coladas ? `<div class="acoes-linha"><button type="button" class="btn-sec" id="btn-compartilhar">${ico("compartilhar")}Compartilhar como imagem</button></div>` : "";
       }
       function figHtml(d, l, postal, k) {
         const fui = d.jaFui[l.nome];
@@ -573,26 +711,33 @@
             <div class="fig-leg">
               <span class="fig-num">${numero(d, l)}</span>
               <span class="fig-nome" lang="${d.lang}">${esc(l.nome)}</span>
-              ${fui ? `<span class="carimbo ${state.recem === l.nome ? "batendo" : ""}">${ico("check")}<span class="sr">Já fui em </span>${dataBr(fui)}</span>`
+              ${fui ? `<span class="carimbo ${state.recem === l.nome ? "batendo" : ""}"><strong>Já fui</strong><span>${dataBr(fui)}</span></span>`
                 : `<span class="fig-tipo">${obrig ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`}
             </div>
-            <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""}" data-fui="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Já fui"}</button>
+            <button type="button" class="btn-sec ${fui ? "ativo-fui" : ""}" data-fui="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Já fui"}</button>
           </li>`;
       }
-      function paginaHtml(d, i, postal) {
+      function paginaHtml(d, i, modo) {
+        const postal = modo === "postal";
         const c = d.p.lugares[i];
         const k = d.NIVEIS_ALBUM.map(([id, rot, desc, f], n) => ({ id, rot, desc, n, ...d.contaAlbum(c.itens, f) }));
         const feitos = c.itens.filter((l) => d.jaFui[l.nome]).length;
-        const viz = (j, dir) => { const x = d.p.lugares[j]; return x ? `<button type="button" class="btn-sec" data-pagina="${j}" data-virar="${dir}">${dir === "tras" ? ico("voltar") : ""}${esc(x.cidade)}${dir === "frente" ? ico("proximo") : ""}</button>` : "<span></span>"; };
+        const viz = (j, dir) => { const x = d.p.lugares[j]; return x ? `<button type="button" class="btn-sec" data-pagina="${j}" data-virar="${dir}" aria-label="${dir === "tras" ? "Página anterior" : "Próxima página"}: ${esc(x.cidade)}">${dir === "tras" ? ico("voltar") : ""}${esc(x.cidade)}${dir === "frente" ? ico("proximo") : ""}</button>` : "<span></span>"; };
         const selos = k.filter((x) => x.total && x.feitos === x.total);
         const itens = postal ? [...c.itens].sort((a, b) => Boolean(d.jaFui[b.nome]) - Boolean(d.jaFui[a.nome])) : c.itens;
-        return `<article class="pagina-album" id="pagina-album" aria-labelledby="pag-t">
+        const figs = modo === "a" ? `<ul class="album-figs" aria-label="Figurinhas de ${esc(c.cidade)}">${c.itens.map((l) => figA(d, l)).join("")}</ul>`
+          : `<ul class="${postal ? "postais" : "figs"}" aria-label="Lugares de ${esc(c.cidade)}">${itens.map((l, n) => figHtml(d, l, postal, n)).join("")}</ul>`;
+        const artigo = `<article class="pagina-album ${modo === "a" ? `papel ${state.virar ? `vira-${state.virar}` : ""}` : ""}" id="pagina-album" aria-labelledby="pag-t" ${modo === "a" ? `data-swipe="${i}"` : ""}>
             <div class="pag-topo"><h2 id="pag-t" tabindex="-1">${esc(c.cidade)}</h2><span>Página ${i + 1} de ${d.p.lugares.length} · ${feitos} de ${c.itens.length}</span></div>
             <div class="barras">${k.map((x) => barra(x, `<strong>${x.rot}</strong> · ${x.desc}`)).join("")}</div>
             ${selos.length ? `<div class="selos">${selos.map((x) => `<p class="selo-pagina ${state.comemorar === `${c.cidade}|${x.id}` ? "batendo" : ""}" style="--gira:${-6 + x.n * 5}deg"><strong>${x.rot}</strong><span>${dataBr(x.ultima)}</span><span lang="${d.lang}">${esc(d.giria(c.cidade, x.n))}</span></p>`).join("")}</div>` : ""}
-            <ul class="${postal ? "postais" : "figs"}" aria-label="Lugares de ${esc(c.cidade)}">${itens.map((l, n) => figHtml(d, l, postal, n)).join("")}</ul>
+            ${figs}
             <nav class="pag-nav" aria-label="Páginas do álbum">${viz(i - 1, "tras")}${viz(i + 1, "frente")}</nav>
           </article>`;
+        if (modo !== "a") return artigo;
+        // A: atrás da página ficam a anterior e a próxima, que aparecem enquanto o dedo arrasta
+        const dica = (j, cls, seta) => { const x = d.p.lugares[j]; return x ? `<span class="folha-dica ${cls}" aria-hidden="true">${cls === "ant" ? ico(seta) : ""}${esc(x.cidade)}${cls === "prox" ? ico(seta) : ""}</span>` : ""; };
+        return `<div class="folhear">${dica(i - 1, "ant", "voltar")}${dica(i + 1, "prox", "proximo")}${artigo.replace(/^\s*/, "")}</div>`;
       }
       function indiceHtml(d, atual) {
         return `<ul class="indice" aria-label="Páginas">${d.p.lugares.map((x, i) => {
@@ -611,26 +756,221 @@
             <button type="button" class="btn-sec" data-pagina="0">Abrir a primeira página${ico("proximo")}</button></div>`;
       }
 
-      // ---------- A · Passaporte ----------
-      function capaPassaporte(d) {
+      // ---------- A · Passaporte (escolhida) ----------
+      const corDoIndice = (i) => `hsl(${Math.round((i * 137.5) % 360)} 68% 42%)`;
+      const codigo = (d, l) => `${(d.p.codigo || state.pais).toUpperCase()} ${String(d.todos.indexOf(l) + 1).padStart(2, "0")}`;
+      const pctTotal = (d) => d.todos.length ? Math.round((d.todos.filter((l) => d.jaFui[l.nome]).length / d.todos.length) * 100) : 0;
+
+      // Mapa do álbum (mapaDoAlbum do app): o contorno se enche com a bandeira de baixo para cima, na proporção das
+      // figurinhas coladas; o resto fica em cinza. Cada cidade ou região vira um alfinete na média dos seus pontos.
+      // O enchimento só anima quando a porcentagem muda (e parte do nível anterior), para não repetir a cada toque.
+      function mapaAlbum(d, pct) {
         const c = CONTORNOS[state.pais];
+        if (!c) return "";
+        const [k, x0, y0, e] = c.proj;
+        const ponto = ([lat, lon]) => [(lon * k - x0) * e, (-lat - y0) * e];
+        const miolo = (BANDEIRAS[state.pais] || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+        const flag = `<svg width="${c.w}" height="${c.h}" viewBox="0 0 27 18" preserveAspectRatio="xMidYMid slice">${miolo}</svg>`;
+        const altura = (c.h * pct) / 100;
+        const enche = state.pctVisto !== pct && pct > 0;
+        const de = state.pctVisto && pct ? Math.min(1, state.pctVisto / pct).toFixed(3) : 0;
+        const pinos = d.p.lugares.map((x, i) => {
+          const cs = x.itens.map(d.coords).filter(Array.isArray);
+          if (!cs.length) return "";
+          const [px, py] = ponto([cs.reduce((s, q) => s + q[0], 0) / cs.length, cs.reduce((s, q) => s + q[1], 0) / cs.length]);
+          const pc = d.contaAlbum(x.itens, d.nivel[3]).pct;
+          return `<g class="pino ${pc === 100 ? "completo" : ""}" data-pino="${i}" style="--p:${pc}"><title>${esc(x.cidade)}: ${pc}%</title>
+              <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9"/>${pc === 100 ? `<path d="M${(px - 4).toFixed(1)} ${py.toFixed(1)}l3 3 5-6"/>` : ""}</g>`;
+        }).join("");
+        return `<svg class="mapa-album" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="Mapa ${esc(d.doNome)}: ${pct}% pintado com a bandeira">
+            <defs>
+              <clipPath id="album-contorno"><path d="${c.d}"/></clipPath>
+              <clipPath id="album-nivel"><rect class="mapa-nivel ${enche ? "enche" : ""}" style="--de:${de}" x="-12" y="${(c.h - altura).toFixed(1)}" width="${c.w + 24}" height="${(altura + 12).toFixed(1)}"/></clipPath>
+              <filter id="album-cinza"><feColorMatrix type="saturate" values="0"/></filter>
+            </defs>
+            <path class="mapa-sombra" d="${c.d}"/>
+            <g clip-path="url(#album-contorno)">
+              <rect class="mapa-fundo" x="-12" y="-12" width="${c.w + 24}" height="${c.h + 24}"/>
+              <g filter="url(#album-cinza)" opacity=".5">${flag}</g>
+              ${pct > 0 ? `<g clip-path="url(#album-nivel)">${flag}</g>` : ""}
+            </g>
+            <path class="mapa-borda" d="${c.d}"/>
+            ${pinos}
+          </svg>`;
+      }
+
+      // GPS: só sugere. No estúdio, "simulado" põe você a uns 90 m de um lugar ainda sem figurinha; o real só entra
+      // se a permissão já tiver sido dada antes (o protótipo nunca pede localização).
+      function distKm([a, b], [c, d]) {
+        const r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(x));
+      }
+      function pertoDe(d) {
+        const pos = state.gps === "simulado" ? state.posSim : state.posReal;
+        if (!pos) return null;
+        const lista = d.todos.filter((l) => !d.jaFui[l.nome] && !state.dispensados.has(l.nome) && Array.isArray(d.coords(l)))
+          .map((l) => ({ l, km: distKm(pos, d.coords(l)) })).sort((a, b) => a.km - b.km);
+        return lista[0] && lista[0].km <= 0.5 ? { l: lista[0].l, m: Math.max(10, Math.round((lista[0].km * 1000) / 10) * 10) } : null;
+      }
+      function simularPosicao(d) {
+        const pag = d.p.lugares[state.pagina === null ? 0 : state.pagina] || d.p.lugares[0];
+        const alvo = [...pag.itens, ...d.todos].find((l) => !d.jaFui[l.nome] && Array.isArray(d.coords(l)));
+        state.posSim = alvo ? [d.coords(alvo)[0] + 0.0007, d.coords(alvo)[1] + 0.0004] : null;
+      }
+      function pertoHtml(d) {
+        const pt = d.perto;
+        if (!pt) return "";
+        const n = d.p.lugares.findIndex((c) => c.itens.includes(pt.l));
+        const naPagina = state.opcao !== "a" || innerWidth >= 960 ? n === (state.pagina === null ? 0 : state.pagina) : n === state.pagina;
+        return `<aside class="perto" aria-label="Sugestão do GPS">
+            <span class="perto-ico">${ico("pino")}</span>
+            <p><strong>Você está perto de <span lang="${d.lang}">${esc(pt.l.nome)}</span></strong><span>A ${pt.m} m, segundo o GPS. Se você foi, cole a figurinha.</span></p>
+            <div class="perto-acoes">
+              <button type="button" class="btn-sec" data-fui="${esc(pt.l.nome)}" aria-pressed="false">Colar: Já fui</button>
+              ${naPagina ? "" : `<button type="button" class="btn-texto" data-pagina="${n}">Ver a página</button>`}
+              <button type="button" class="btn-texto" data-dispensar="${esc(pt.l.nome)}">Agora não</button>
+            </div>
+          </aside>`;
+      }
+
+      // Figurinha do álbum de hoje: colada com foto, faixa colorida, reflexo e holográfico; vaga só com o contorno em cinza.
+      // Nada escrito sobre a foto: código, nome e data ficam na faixa, e o carimbo embaixo.
+      function figA(d, l) {
+        const n = d.todos.indexOf(l);
+        const fui = d.jaFui[l.nome];
+        const f = d.foto(l);
+        const esp = l.prioridade === "obrigatorio";
+        const perto = d.perto && d.perto.l === l;
+        const cartao = fui
+          ? `<div class="fig-cartao"><span class="fig-arte">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : contornoMini(state.pais, d.coords(l))}</span>
+              <span class="fig-faixa"><strong lang="${d.lang}">${esc(l.nome)}</strong><small>${codigo(d, l)}${esp ? " · Especial" : ""}</small></span>
+              <span class="fig-brilho" aria-hidden="true"></span></div>`
+          : `<div class="fig-cartao"><span class="fig-cod">${codigo(d, l)}</span><span class="fig-silhueta" aria-hidden="true">${contornoMini(state.pais, d.coords(l))}</span><strong lang="${d.lang}">${esc(l.nome)}</strong></div>`;
+        const pe = fui ? `<p class="carimbo ${state.recem === l.nome ? "batendo" : ""}"><strong>Já fui</strong><span>${dataBr(fui)}</span></p>`
+          : perto ? `<p class="perto-fig">${ico("pino")}Perto de você · ${d.perto.m} m</p>`
+          : `<span class="fig-tipo">${esp ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`;
+        return `<li class="figurinha ${fui ? "colada" : "vaga"} ${fui && esp ? "especial" : ""} ${state.recem === l.nome ? "nova" : ""} ${perto && !fui ? "perto-aqui" : ""}" style="--cor:${corDoIndice(n)};--gira:${((n * 7) % 5) - 2}deg">
+            ${cartao}
+            <div class="fig-pe">${pe}
+              <button type="button" class="btn-sec ${fui ? "ativo-fui" : ""}" data-fui="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Colar: Já fui"}</button>
+            </div>
+          </li>`;
+      }
+      function capaPassaporte(d) {
         const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        const pct = pctTotal(d);
+        const proxima = Math.max(0, d.p.lugares.findIndex((c) => { const k = d.contaAlbum(c.itens, d.nivel[3]); return k.feitos < k.total; }));
         return `<section class="passaporte" aria-labelledby="titulo-album">
-            <svg class="contorno" viewBox="-8 -8 ${c.w + 16} ${c.h + 16}" aria-hidden="true"><path class="dentro" d="${c.d}"/><path d="${c.d}"/></svg>
-            <div class="texto"><h1 id="titulo-album">${NOME_ALBUM}</h1><p>${esc(d.p.nome)} · ${d.p.lugares.length} páginas</p></div>
-            <p class="selo-ouro" aria-label="${coladas} de ${d.todos.length} lugares"><span><strong>${coladas}</strong><span>de ${d.todos.length}</span></span></p>
+            ${mapaAlbum(d, pct)}
+            <h1 id="titulo-album">${NOME_ALBUM}</h1>
+            <p class="capa-sub">${esc(d.p.nome)} · ${d.p.lugares.length} páginas</p>
+            <p class="capa-pct"><strong>${pct}%</strong> ${pct === 100 ? "do álbum completo" : "do mapa pintado com a bandeira"}</p>
+            <button type="button" class="btn-capa" data-pagina="${proxima}" data-virar="frente">${coladas ? "Continuar o álbum" : "Abrir o álbum"}</button>
+            <p class="selo-ouro" aria-label="${coladas} de ${d.todos.length} lugares"><strong>${coladas}</strong><span>de ${d.todos.length}</span></p>
+          </section>`;
+      }
+      function folhaEsq(d, pag) {
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        const pct = pctTotal(d);
+        return `<section class="folha folha-esq papel" aria-labelledby="titulo-album">
+            <div class="esq-topo"><h1 id="titulo-album" class="titulo-album">${NOME_ALBUM}</h1><p class="sub">${esc(d.p.nome)} · ${d.p.lugares.length} páginas</p></div>
+            <div class="esq-mapa">${mapaAlbum(d, pct)}<p class="capa-pct"><span><strong>${pct}%</strong> ${pct === 100 ? "do álbum completo" : "do mapa pintado"}</span><span>${coladas} de ${d.todos.length} figurinhas coladas</span></p></div>
+            ${pertoHtml(d)}${niveisHtml(d)}${totalHtml(d)}${vazioHtml(d)}${indiceHtml(d, pag)}${compartilharHtml(d)}
           </section>`;
       }
       function opcaoA(d) {
         const larga = innerWidth >= 960;
-        const pag = state.pagina === null && larga ? 0 : state.pagina;
-        if (!larga && state.pagina !== null) {
-          return `<div class="grade-a"><button type="button" class="voltar" data-capa>${ico("voltar")}Capa do álbum</button>${paginaHtml(d, state.pagina, false)}</div>`;
+        if (larga) {
+          const pag = state.pagina === null ? 0 : state.pagina;
+          return `<div class="livro">${folhaEsq(d, pag)}<section class="folha folha-dir papel" aria-label="Página do álbum">${paginaHtml(d, pag, "a")}</section></div>`;
         }
-        return `<div class="grade-a">
-            <div class="lado-capa">${capaPassaporte(d)}${niveisHtml(d)}${totalHtml(d)}${vazioHtml(d)}${indiceHtml(d, larga ? pag : null)}${compartilharHtml(d)}</div>
-            ${larga ? paginaHtml(d, pag, false) : ""}
-          </div>`;
+        if (state.pagina !== null) {
+          return `<div class="grade-a"><button type="button" class="voltar" data-capa>${ico("voltar")}Capa do álbum</button>${pertoHtml(d)}${paginaHtml(d, state.pagina, "a")}</div>`;
+        }
+        return `<div class="grade-a">${capaPassaporte(d)}${pertoHtml(d)}${niveisHtml(d)}${totalHtml(d)}${vazioHtml(d)}${indiceHtml(d, null)}${compartilharHtml(d)}</div>`;
+      }
+
+      // Confete de página completa: o do app, com as cores do território
+      function confete() {
+        if (semMovimento()) return;
+        const cores = state.pais === "rs" ? ["#F2C96B", "#2E5D40", "#C81E2B", "#E59A00", "#7BC99A", "#103269"] : ["#F2C96B", "#103269", "#0B5ED7", "#E59A00", "#87BFE0", "#2F6E96"];
+        const caixa = document.createElement("div");
+        caixa.className = "confete";
+        caixa.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 40; i++) {
+          const q = document.createElement("i");
+          q.style.cssText = `--x:${Math.random() * 100}vw;--deriva:${Math.random() * 120 - 60}px;--giro:${Math.random() * 720 - 360}deg;--atraso:${Math.random() * 0.4}s;--cor:${cores[i % cores.length]}`;
+          caixa.append(q);
+        }
+        document.body.append(caixa);
+        setTimeout(() => caixa.remove(), 2800);
+      }
+
+      // Cartão para compartilhar: PNG 1080x1350 com o mapa pintado e o progresso. Só sai do aparelho se a pessoa mandar.
+      function bandeiraImg() {
+        return new Promise((ok) => {
+          const miolo = (BANDEIRAS[state.pais] || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+          const img = new Image();
+          img.onload = () => ok(img); img.onerror = () => ok(null);
+          img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18" width="540" height="360">${miolo}</svg>`);
+        });
+      }
+      async function cartaoImagem(d) {
+        const W = 1080, H = 1350;
+        const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        const g = cv.getContext("2d");
+        try { await document.fonts.ready; } catch (e) { /* segue com a fonte do sistema */ }
+        const fundo = g.createLinearGradient(0, 0, W * 0.7, H);
+        fundo.addColorStop(0, "#18448C"); fundo.addColorStop(0.6, "#103269"); fundo.addColorStop(1, "#0B2350");
+        g.fillStyle = fundo; g.fillRect(0, 0, W, H);
+        g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, 26, H);
+        const pct = pctTotal(d);
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        const c = CONTORNOS[state.pais];
+        if (c) {
+          const box = { x: 150, y: 110, w: 780, h: 700 };
+          const e = Math.min(box.w / c.w, box.h / c.h);
+          const ox = box.x + (box.w - c.w * e) / 2, oy = box.y + (box.h - c.h * e) / 2;
+          const contorno = new Path2D(c.d);
+          const flag = await bandeiraImg();
+          const cobrir = () => { if (!flag) return; const r = Math.max(c.w / 27, c.h / 18); g.drawImage(flag, (c.w - 27 * r) / 2, (c.h - 18 * r) / 2, 27 * r, 18 * r); };
+          g.save(); g.translate(ox + 8, oy + 12); g.scale(e, e); g.fillStyle = "rgba(0,0,0,.35)"; g.fill(contorno); g.restore();
+          g.save(); g.translate(ox, oy); g.scale(e, e); g.clip(contorno);
+          g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(0, 0, c.w, c.h);
+          g.filter = "grayscale(1)"; g.globalAlpha = 0.5; cobrir(); g.filter = "none"; g.globalAlpha = 1;
+          const alt = (c.h * pct) / 100; g.beginPath(); g.rect(0, c.h - alt, c.w, alt); g.clip(); cobrir();
+          g.restore();
+          g.save(); g.translate(ox, oy); g.scale(e, e); g.strokeStyle = "#FFFFFF"; g.lineWidth = 6 / e; g.lineJoin = "round"; g.stroke(contorno); g.restore();
+        }
+        g.fillStyle = "#F2C96B"; g.font = "italic 400 104px Fraunces, Georgia, serif"; g.fillText(NOME_ALBUM, 90, 940);
+        g.fillStyle = "#DCE5F4"; g.font = "500 40px Inter, system-ui, sans-serif"; g.fillText(`${d.p.nome} · ${coladas} de ${d.todos.length} figurinhas`, 92, 1010);
+        g.fillStyle = "#F2C96B"; g.font = "600 150px Fraunces, Georgia, serif"; g.fillText(`${pct}%`, 88, 1190);
+        const larg = g.measureText(`${pct}%`).width;
+        g.fillStyle = "#DCE5F4"; g.font = "500 38px Inter, system-ui, sans-serif";
+        g.fillText(pct === 100 ? "do álbum completo" : "do mapa pintado", 110 + larg, 1140);
+        g.fillText("com a bandeira", 110 + larg, 1188);
+        g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(92, 1236, W - 184, 2);
+        g.fillStyle = "#F5F3EE"; g.font = "600 36px Inter, system-ui, sans-serif"; g.fillText("Viajador", 92, 1296);
+        g.fillStyle = "#DCE5F4"; g.font = "400 32px Inter, system-ui, sans-serif"; g.textAlign = "right"; g.fillText(`Nível ${d.nivel[1]}: ${d.contaAlbum(d.todos, d.nivel[3]).pct}%`, W - 92, 1296);
+        return new Promise((ok) => cv.toBlob(ok, "image/png"));
+      }
+      async function compartilharImagem(btn) {
+        const d = dados();
+        btn.setAttribute("aria-busy", "true"); btn.disabled = true;
+        try {
+          const blob = await cartaoImagem(d);
+          const nome = `viajador-album-${state.pais}.png`;
+          const arq = typeof File === "function" ? new File([blob], nome, { type: "image/png" }) : null;
+          if (arq && navigator.canShare && navigator.canShare({ files: [arq] })) {
+            await navigator.share({ files: [arq], title: NOME_ALBUM }).catch(() => {});
+          } else {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob); a.download = nome; a.hidden = true;
+            document.body.append(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            mostrarToast("Imagem do álbum salva.", null);
+          }
+        } finally { btn.removeAttribute("aria-busy"); btn.disabled = false; btn.focus(); }
       }
 
       // ---------- B · Estante ----------
@@ -649,7 +989,8 @@
               <div class="col" style="gap:12px">${niveisHtml(d)}${totalHtml(d)}${compartilharHtml(d)}</div></div>
             <div class="estante-wrap"><ul class="estante" aria-label="Estante de álbuns">${d.p.lugares.map(capa).join("")}</ul></div>
             ${vazioHtml(d)}
-            ${paginaHtml(d, sel, false)}
+            ${pertoHtml(d)}
+            ${paginaHtml(d, sel, "fig")}
           </div>`;
       }
 
@@ -667,7 +1008,7 @@
         const abas = `<div class="city-tabs-wrap"><div class="city-tabs" role="group" aria-label="Páginas">${d.p.lugares.map((x, i) => { const k = d.contaAlbum(x.itens, d.nivel[3]); return `<button type="button" class="city-tab" data-pagina="${i}" aria-pressed="${i === sel}">${esc(x.cidade)} <span class="num">${k.feitos}/${k.total}</span></button>`; }).join("")}</div></div>`;
         return `<div class="grade-c">
             <div class="lado-leque"><h1 class="titulo-album">${NOME_ALBUM}</h1>${leque}${niveisHtml(d)}${totalHtml(d)}${compartilharHtml(d)}</div>
-            <div class="col">${abas}${vazioHtml(d)}${paginaHtml(d, sel, true)}</div>
+            <div class="col">${abas}${pertoHtml(d)}${vazioHtml(d)}${paginaHtml(d, sel, "postal")}</div>
           </div>`;
       }
 
@@ -710,6 +1051,10 @@
       function renderTudo(foco) {
         const root = document.documentElement;
         const d = dados();
+        d.perto = pertoDe(d);
+        const pertoNome = d.perto ? d.perto.l.nome : null;
+        if (pertoNome && pertoNome !== state.pertoVisto) avisar(`GPS: você está perto de ${pertoNome}.`);
+        state.pertoVisto = pertoNome;
         root.dataset.pais = state.pais;
         root.dataset.opcao = state.opcao;
         if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
@@ -719,6 +1064,8 @@
         document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
         document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
         document.getElementById("btn-marcas").textContent = `Marcas: ${MARCAS[state.marcas]}`;
+        document.getElementById("btn-gps").textContent = `GPS: ${state.gps === "simulado" ? "simulado perto" : state.posReal ? "do aparelho" : "desligado"}`;
+        document.getElementById("btn-gps").setAttribute("aria-pressed", String(state.gps === "simulado"));
         document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
         document.querySelectorAll(".v-bottom-nav [data-pilar]").forEach((b) => { if (b.dataset.pilar === "album") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
         (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
@@ -731,8 +1078,11 @@
             <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
           </div>
           ${rodapeDeskHtml()}`;
-        state.recem = null; state.comemorar = null;
-        if (foco) { const el = document.querySelector(foco); if (el) el.focus(); }
+        const festa = state.comemorar;
+        state.recem = null; state.comemorar = null; state.virar = "";
+        state.pctVisto = pctTotal(d);
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus({ preventScroll: foco === "#pag-t" && state.opcao === "a" }); }
+        if (festa) confete();
       }
 
       // ---------- Aviso com Desfazer ----------
@@ -764,13 +1114,18 @@
         const t = e.target;
         if (t.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; renderTudo(); return; }
         if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; state.pagina = null; urlSet("opcao", state.opcao); renderTudo(); return; }
-        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.pagina = null; state.mais.clear(); state.menos.clear(); state.postal = null; urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.pagina = null; state.mais.clear(); state.menos.clear(); state.postal = null; state.pctVisto = null; state.dispensados.clear(); if (state.gps === "simulado") simularPosicao(dados()); urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-gps") { state.gps = state.gps === "simulado" ? "desligado" : "simulado"; state.dispensados.clear(); if (state.gps === "simulado") simularPosicao(dados()); urlSet("gps", state.gps); renderTudo("#btn-gps"); return; }
+        const pino = t.closest && t.closest("[data-pino]");
+        if (pino) { const i = Number(pino.dataset.pino); const atual = state.pagina === null ? (innerWidth >= 960 ? 0 : -1) : state.pagina; state.virar = state.opcao === "a" && i !== atual ? (i > atual ? "frente" : "tras") : ""; state.pagina = i; renderTudo("#pag-t"); if (innerWidth < 960) scrollTo(0, 0); avisar(`${paises[state.pais].lugares[i].cidade}, página ${i + 1}.`); return; }
         if (t.id === "btn-marcas") { state.marcas = { exemplo: "aparelho", aparelho: "vazio", vazio: "completo", completo: "exemplo" }[state.marcas]; state.mais.clear(); state.menos.clear(); state.postal = null; urlSet("marcas", state.marcas); renderTudo(); return; }
         const b = t.closest("button");
         if (!b) return;
         if (b.dataset.nivel) { state.nivel = b.dataset.nivel; renderTudo(`[data-nivel="${b.dataset.nivel}"]`); avisar(`Nível ${b.textContent}.`); return; }
         if (b.dataset.pagina !== undefined) {
           const i = Number(b.dataset.pagina);
+          const atual = state.pagina === null ? (innerWidth >= 960 ? 0 : -1) : state.pagina;
+          state.virar = state.opcao === "a" && i !== atual ? (b.dataset.virar || (i > atual ? "frente" : "tras")) : "";
           state.pagina = i;
           const foco = b.classList.contains("capa") ? `.capa[data-pagina="${i}"]` : b.classList.contains("city-tab") ? `.city-tab[data-pagina="${i}"]` : b.closest(".indice") && innerWidth >= 960 ? `.indice [data-pagina="${i}"]` : "#pag-t";
           renderTudo(foco);
@@ -789,7 +1144,11 @@
           const d1 = dados();
           if (ligar) { state.recem = nome; const novas = [...paginasCompletas(d1)].filter((x) => !antes.has(x)); state.comemorar = novas[0] || null; }
           const comemorou = state.comemorar;
-          renderTudo(`[data-fui="${CSS.escape(nome)}"]`);
+          renderTudo();
+          // O foco fica no Já fui da figurinha (também quando a marca veio da sugestão do GPS)
+          const sel = `[data-fui="${CSS.escape(nome)}"]`;
+          const el = document.querySelector(`.pagina-album ${sel}`) || document.querySelector(sel) || document.getElementById("pag-t") || document.getElementById("titulo-album");
+          if (el) { if (!el.matches("button")) el.setAttribute("tabindex", "-1"); el.focus(); }
           if (ligar) {
             const [cid, niv] = (comemorou || "|").split("|");
             mostrarToast(comemorou ? `Página completa: ${d1.NIVEIS_ALBUM.find((n) => n[0] === niv)[1]} em ${cid}.` : `${nome} colado no álbum.`, () => { marcar(nome, false); renderTudo(); }, `[data-fui="${CSS.escape(nome)}"]`);
@@ -806,16 +1165,8 @@
           if (state.postal) avisar(`${nome}, ${b.querySelector("small").textContent}.`);
           return;
         }
-        if (b.id === "btn-compartilhar") {
-          const d = dados();
-          const k = d.contaAlbum(d.todos, d.nivel[3]);
-          const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
-          const texto = `${NOME_ALBUM} ${d.doNome}: ${coladas} de ${d.todos.length} lugares (${d.nivel[1]}: ${k.pct}%). Viajador`;
-          if (navigator.share) navigator.share({ text: texto }).catch(() => {});
-          else if (navigator.clipboard) navigator.clipboard.writeText(texto).then(() => mostrarToast("Texto copiado para compartilhar.", null), () => mostrarToast(texto, null));
-          else mostrarToast(texto, null);
-          return;
-        }
+        if (b.dataset.dispensar) { state.dispensados.add(b.dataset.dispensar); renderTudo(); avisar("Sugestão do GPS dispensada."); const alvo = document.querySelector("#pag-t") || document.querySelector("#titulo-album"); if (alvo) { alvo.setAttribute("tabindex", "-1"); alvo.focus({ preventScroll: true }); } return; }
+        if (b.id === "btn-compartilhar") { compartilharImagem(b); return; }
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && state.opcao === "a" && state.pagina !== null && innerWidth < 960) { const volta = state.pagina; state.pagina = null; renderTudo(`.indice [data-pagina="${volta}"]`); return; }
@@ -828,9 +1179,94 @@
           if (lista[j]) lista[j].focus();
         }
       });
+      // A: folhear deslizando o dedo. A página acompanha o dedo e, passando de 60 px, vira para a vizinha.
+      function virarPara(j, dir) {
+        state.pagina = j; state.virar = dir;
+        renderTudo("#pag-t");
+        if (innerWidth < 960) scrollTo(0, 0);
+        avisar(`${paises[state.pais].lugares[j].cidade}, página ${j + 1}.`);
+      }
+      let arrasto = null, engolirClique = false;
+      document.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" || state.opcao !== "a") return;
+        const pg = e.target.closest("[data-swipe]");
+        arrasto = pg ? { x: e.clientX, y: e.clientY, dx: 0, pg, i: Number(pg.dataset.swipe), on: false, id: e.pointerId } : null;
+      });
+      document.addEventListener("pointermove", (e) => {
+        if (!arrasto || e.pointerId !== arrasto.id) return;
+        const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
+        if (!arrasto.on) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { arrasto = null; return; }
+          if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          arrasto.on = true;
+        }
+        const tem = paises[state.pais].lugares[arrasto.i + (dx < 0 ? 1 : -1)];
+        const dd = tem ? dx : dx * 0.25;
+        arrasto.dx = dx;
+        if (!semMovimento()) arrasto.pg.style.transform = `translateX(${dd.toFixed(0)}px) rotate(${(dd / 60).toFixed(2)}deg)`;
+        const dica = arrasto.pg.parentElement.querySelector(dx < 0 ? ".folha-dica.prox" : ".folha-dica.ant");
+        arrasto.pg.parentElement.querySelectorAll(".folha-dica").forEach((x) => { x.style.opacity = x === dica && tem ? Math.min(1, Math.abs(dx) / 80).toFixed(2) : 0; });
+      });
+      function soltar(e, cancelou) {
+        if (!arrasto || (e && e.pointerId !== arrasto.id)) return;
+        const { on, dx, pg, i } = arrasto;
+        arrasto = null;
+        if (!on) return;
+        engolirClique = true; setTimeout(() => { engolirClique = false; }, 350);
+        const j = i + (dx < 0 ? 1 : -1);
+        if (!cancelou && Math.abs(dx) >= 60 && paises[state.pais].lugares[j]) { virarPara(j, dx < 0 ? "frente" : "tras"); return; }
+        pg.classList.add("solta"); pg.style.transform = "";
+        pg.parentElement.querySelectorAll(".folha-dica").forEach((x) => { x.style.opacity = 0; });
+        setTimeout(() => pg.classList.remove("solta"), 220);
+      }
+      document.addEventListener("pointerup", (e) => soltar(e, false));
+      document.addEventListener("pointercancel", (e) => soltar(e, true));
+      document.addEventListener("click", (e) => { if (engolirClique && e.target.closest("[data-swipe]")) { e.stopPropagation(); e.preventDefault(); engolirClique = false; } }, true);
+      // Figurinha colada inclina na direção do mouse, com o reflexo acompanhando (só com mouse, como no app)
+      document.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || semMovimento()) return;
+        const cartao = e.target.closest && e.target.closest(".figurinha.colada .fig-cartao");
+        if (!cartao) return;
+        const r = cartao.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        cartao.style.setProperty("--ry", `${(x - 0.5) * 18}deg`);
+        cartao.style.setProperty("--rx", `${(0.5 - y) * 18}deg`);
+        cartao.style.setProperty("--mx", `${x * 100}%`);
+        cartao.style.setProperty("--my", `${y * 100}%`);
+        cartao.classList.add("inclinada");
+      });
+      document.addEventListener("pointerout", (e) => {
+        const cartao = e.target.closest && e.target.closest(".fig-cartao.inclinada");
+        if (cartao && !cartao.contains(e.relatedTarget)) { cartao.classList.remove("inclinada"); cartao.style.removeProperty("--rx"); cartao.style.removeProperty("--ry"); }
+      });
+      // A: setas do teclado folheiam quando o foco não está num botão ou campo
+      document.addEventListener("keydown", (e) => {
+        if (state.opcao !== "a" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.target.closest && e.target.closest("button, input, textarea, select, a")) return;
+        const atual = state.pagina === null ? (innerWidth >= 960 ? 0 : null) : state.pagina;
+        if (atual === null) return;
+        const j = atual + (e.key === "ArrowRight" ? 1 : -1);
+        if (!paises[state.pais].lugares[j]) return;
+        e.preventDefault();
+        virarPara(j, e.key === "ArrowRight" ? "frente" : "tras");
+      });
+      // GPS real só se a permissão já estiver concedida; o protótipo nunca pede
+      try {
+        if (navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: "geolocation" }).then((st) => {
+          if (st.state !== "granted") return;
+          navigator.geolocation.watchPosition((pos) => {
+            state.posReal = [pos.coords.latitude, pos.coords.longitude];
+            if (state.gps === "simulado") return;
+            const d = dados(); const pt = pertoDe(d);
+            if ((pt ? pt.l.nome : null) !== state.pertoVisto) renderTudo();
+          }, () => {}, { maximumAge: 60000 });
+        }).catch(() => {});
+      } catch (e) { /* sem GPS */ }
+
       let largo = innerWidth >= 960;
       addEventListener("resize", () => { const agora = innerWidth >= 960; if (agora !== largo) { largo = agora; renderTudo(); } });
 
+      if (state.gps === "simulado") simularPosicao(dados());
       renderTudo();
     })();
   </script>

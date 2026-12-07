@@ -1,6 +1,8 @@
 <!doctype html>
 <!-- Protótipo isolado Fase 2 · P04 · Roteiro cartográfico, direção Concierge de Bordo.
      - Abre direto na ferramenta: modo, cidades (UY) ou regiões (RS), dias e o resumo no estilo Revista de Bordo.
+     - Escolha da Onda 2: A · Linha do tempo. Escolhas sempre à vista, numa faixa discreta (celular e PC), destaque de cada dia
+       no estilo da opção B, jantares no resumo, Meus roteiros (como no app) e aviso de lugar que só abre em certos dias.
      - Três opções para comparar (?opcao=a|b|c): A · Linha do tempo, B · Em viagem, C · Mapa junto.
      - O roteiro sai do montarRoteiro() real, copiado literalmente de app.js pelo montar.py (teto de 25% de estrada,
        manhã/tarde/noite, minutos, prioridade obrigatório, noite só onde se dorme). Nenhum horário, distância ou duração inventada:
@@ -256,36 +258,33 @@
       font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
     }
     .segmentado button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 1px 4px rgba(10, 20, 40, .12); }
-    .ajustar { display: none; }
-    @media (max-width: 959px) {
-      .ajustar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 8px 8px 16px; border-radius: 16px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: inherit; text-align: left; cursor: pointer; transition: border-color var(--dur) var(--ease); }
-      .ajustar:hover { border-color: var(--brand-passaporte); }
-      .ajustar strong { display: block; overflow-wrap: anywhere; }
-      .ajustar small { display: block; font-size: var(--text-sm); color: var(--text-secondary); }
-      .ajustar .acao-txt { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--chip-active-bg); color: var(--action-text); font-size: var(--text-sm); font-weight: 700; }
-      .ajustar .acao-txt .ico { width: 16px; height: 16px; transition: transform var(--dur) var(--ease); }
-      .ajustar[aria-expanded="true"] .acao-txt .ico { transform: rotate(180deg); }
-      .controles.fechado { display: none; }
-    }
-    .rotulo-campo { margin: 0 0 6px; font-size: var(--text-sm); color: var(--text-secondary); }
-    .chips-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-    .chips-wrap::-webkit-scrollbar { display: none; }
-    .chips { display: inline-flex; gap: 8px; }
-    @media (min-width: 960px) { .chips-wrap { overflow: visible; margin: 0; padding: 0; } .chips { display: flex; flex-wrap: wrap; } }
+    /* Escolhas sempre à vista e discretas: modo em abas de texto e uma faixa só com dias e cidades (rola no celular) */
+    .controles { gap: 2px; }
+    .modos { display: flex; gap: 18px; border-bottom: 1px solid var(--border-sutil); overflow-x: auto; scrollbar-width: none; }
+    .modos::-webkit-scrollbar { display: none; }
+    .modo-tab { position: relative; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease); }
+    .modo-tab:hover { color: var(--text-primary); }
+    .modo-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .modo-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+    .faixa-escolhas { display: flex; align-items: center; gap: 4px; margin: 0 -16px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
+    .faixa-escolhas::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) { .faixa-escolhas { margin: 0; padding: 4px 0; flex-wrap: wrap; overflow: visible; } }
+    .faixa-rot { flex: none; padding: 0 4px 0 2px; font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; }
+    .divisor { flex: none; width: 1px; height: 22px; margin: 0 6px; background: var(--border-sutil); }
     .chip {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--text-sm); font-weight: 500;
-      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+      flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      border: 0; background: none; color: var(--text-secondary); font-size: var(--text-sm); font-weight: 500;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
     }
-    .chip:hover { border-color: var(--brand-passaporte); }
-    .chip[aria-pressed="true"] { background: var(--chip-active-bg); border-color: transparent; color: var(--action-text); font-weight: 700; }
-    .chip .ico { width: 16px; height: 16px; }
-    .linha-dias { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-    .passo { display: inline-flex; align-items: center; gap: 4px; }
-    .passo button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; display: grid; place-items: center; transition: border-color var(--dur) var(--ease), opacity var(--dur) var(--ease); }
-    .passo button:hover { border-color: var(--brand-passaporte); }
+    .chip:hover { color: var(--text-primary); background: var(--bg-secondary); }
+    .chip[aria-pressed="true"] { background: var(--chip-active-bg); color: var(--action-text); font-weight: 600; }
+    .chip .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+    .passo { flex: none; display: inline-flex; align-items: center; gap: 0; }
+    .passo button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .passo button:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .passo button .ico { width: 16px; height: 16px; }
     .passo button[disabled] { opacity: .35; cursor: default; }
-    .passo output { min-width: 72px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .passo output { min-width: 52px; text-align: center; font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 
     /* Resumo no estilo Revista de Bordo: linhas finas pontilhadas, números alinhados */
     .resumo { margin: 0; display: grid; gap: 0; }
@@ -401,7 +400,28 @@
     .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
     .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button[hidden] { display: none; }
     @media (min-width: 960px) { .toast { bottom: 24px; } }
+
+    /* Destaque de cada dia (no estilo da opção B), aviso de dia certo e Meus roteiros */
+    .destaque-dia { display: grid; overflow: hidden; border-radius: 22px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); box-shadow: var(--shadow-soft); }
+    @media (min-width: 720px) { .destaque-dia { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; } .destaque-dia .proxima-foto { aspect-ratio: auto; height: 100%; min-height: 220px; } }
+    .dia-certo { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--warning); }
+    .dia-certo .ico { width: 16px; height: 16px; flex: none; }
+    .parada-abre .dia-certo { margin-top: 4px; }
+    .aviso-dia { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+    .aviso-dia > .ico { width: 18px; height: 18px; margin-top: 1px; color: var(--warning); }
+    .salvos { display: grid; gap: 8px; justify-items: start; }
+    .salvos .btn-sec.ativo { background: var(--chip-active-bg); border-color: transparent; color: var(--action-text); }
+    .salvos .recolhido { width: 100%; }
+    .salvos-lista { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+    .salvos-lista li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 4px; border-bottom: 1px solid var(--border-sutil); }
+    .salvo-abrir { display: grid; gap: 0; min-height: 52px; padding: 6px 4px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; transition: background-color var(--dur) var(--ease); }
+    .salvo-abrir:hover { background: var(--bg-secondary); }
+    .salvo-abrir strong { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+    .salvo-abrir small { font-size: var(--text-sm); color: var(--text-secondary); }
+    .salvo-apagar { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+    .salvo-apagar:hover { background: var(--bg-secondary); color: var(--text-primary); }
 
     /* =========================================================================
        A · LINHA DO TEMPO EDITORIAL
@@ -410,17 +430,19 @@
     .grade-a > *, .grade-b > *, .grade-c > * { min-width: 0; }
     .dias-a { display: grid; gap: 30px; }
     @media (min-width: 960px) {
-      [data-opcao="a"] .grade-a { grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: 40px; }
-      [data-opcao="a"] .lateral { position: sticky; top: 16px; display: grid; gap: 16px; }
+      [data-opcao="a"] .grade-a { grid-template-columns: 300px minmax(0, 1fr); align-items: start; gap: 18px 40px; }
+      [data-opcao="a"] .topo-a { grid-column: 2; grid-row: 1; }
+      [data-opcao="a"] .lateral { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 16px; display: grid; gap: 16px; }
+      [data-opcao="a"] .dias-a-wrap, [data-opcao="a"] .grade-a > .vazio { grid-column: 2; }
     }
     @media (min-width: 1280px) {
       [data-opcao="a"] .grade-a { grid-template-columns: 300px minmax(0, 1fr) 150px; }
       [data-opcao="a"] .dias-a-wrap { display: contents; }
-      [data-opcao="a"] .dias-nav { position: sticky; top: 16px; grid-column: 3; grid-row: 1; margin: 0; padding: 0; border: 0; background: none; }
+      [data-opcao="a"] .dias-nav { position: sticky; top: 16px; grid-column: 3; grid-row: 1 / span 2; margin: 0; padding: 0; border: 0; background: none; }
       [data-opcao="a"] .dias-nav ul { flex-direction: column; gap: 2px; overflow: visible; border-left: 1px solid var(--border-sutil); }
       [data-opcao="a"] .dia-chip { border: 0; border-radius: 0 10px 10px 0; background: none; padding: 6px 12px; margin-left: -1px; border-left: 2px solid transparent; }
       [data-opcao="a"] .dia-chip[aria-current="true"] { background: none; border-left-color: var(--aba-linha); }
-      [data-opcao="a"] .dias-a { grid-column: 2; grid-row: 1; }
+      [data-opcao="a"] .dias-a { grid-column: 2; grid-row: 2; }
     }
 
     /* =========================================================================
@@ -536,7 +558,7 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
-      const OPCOES = { a: "Linha do tempo", b: "Em viagem", c: "Mapa junto" };
+      const OPCOES = { a: "Linha do tempo (escolhida)", b: "Em viagem", c: "Mapa junto" };
       const MARCAS = { exemplo: "exemplo", aparelho: "do aparelho", nenhuma: "nenhuma" };
       // Começo de cada território: duas cidades vizinhas e 4 dias, para aparecer estrada entre elas
       const INICIO = { uy: ["Montevidéu", "Punta del Este"], rs: ["Metropolitana e Vales", "Serra Gaúcha"] };
@@ -553,7 +575,7 @@
         queroMenos: new Set(),
         dia: 0,
         aberto: null,
-        ajustes: false,
+        salvos: [],
         sel: null,
         feitos: new Map(),
       };
@@ -842,6 +864,8 @@
         baixo: '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
         pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
         guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+        marcador: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>',
+        lixo: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
         seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
       };
       const ico = (n, cls) => `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
@@ -989,7 +1013,7 @@
             <span class="num-rail" aria-hidden="true">${x.n}</span>
             <button type="button" class="parada-abre" id="${id}" data-abrir="${esc(l.nome)}" aria-expanded="${aberto}" aria-controls="${id}-mais">
               ${fotoMini(d, l, x.y.coords)}
-              <span><span class="parada-nome"><span class="sr">Parada ${x.n}: </span><span lang="${d.lang}">${esc(l.nome)}</span></span>${metaHtml(d, x)}</span>
+              <span><span class="parada-nome"><span class="sr">Parada ${x.n}: </span><span lang="${d.lang}">${esc(l.nome)}</span></span>${metaHtml(d, x)}${diaCerto(l) ? `<span class="dia-certo">${ico("calendario")}${diaCerto(l)}</span>` : ""}</span>
               ${ico("baixo", "seta")}
             </button>
             <div class="parada-mais" id="${id}-mais" ${aberto ? "" : "hidden"}>
@@ -1013,34 +1037,79 @@
       function diaHtml(d, P, dia) {
         return `<section class="dia" id="dia-${dia.i}" aria-labelledby="dia-${dia.i}-t">
             <div class="dia-titulo"><h2 id="dia-${dia.i}-t">Dia ${dia.i + 1}</h2><span>${esc(dia.cidade || "")}${dia.paradas.length ? ` · ${dia.paradas.length} ${dia.paradas.length === 1 ? "parada" : "paradas"}` : ""}</span></div>
+            ${state.opcao === "a" ? destaqueDia(d, P, dia) : ""}
             ${dia.turnos.map((tu) => `<div class="turno"><h3>${ico(tu.id)}${tu.rotulo}</h3><ol class="linha">${tu.itens.map((it) => itemHtml(d, P, it, dia.i)).join("")}${extraHtml(d, tu.extra)}</ol></div>`).join("")}
           </section>`;
       }
 
+      // Escolhas sempre à vista, mas discretas: abas de texto para o modo e uma faixa com dias e cidades (ou limite de estrada)
       function controlesHtml(d, P) {
         const meuDisp = P.meus.size > 0;
-        const fechado = P.r && !state.ajustes;
-        const onde = P.meu ? `${P.meus.size} lugares com Quero ir` : P.cidades.join(" e ");
-        return `${P.r ? `<button type="button" class="ajustar" id="btn-ajustar" aria-expanded="${!fechado}" aria-controls="controles"><span><strong>${esc(onde)}</strong><small>${state.dias} ${state.dias === 1 ? "dia" : "dias"} · ${P.meu ? "Do meu jeito" : "Montar pra mim"}</small></span><span class="acao-txt">Ajustar${ico("baixo")}</span></button>` : ""}
-          <div class="controles ${fechado ? "fechado" : ""}" id="controles">
-            <div class="segmentado" role="group" aria-label="Como montar">
-              <button type="button" data-modo="auto" aria-pressed="${!P.meu}">Montar pra mim</button>
-              <button type="button" data-modo="meu" aria-pressed="${P.meu}">Do meu jeito${meuDisp ? ` · ${P.meus.size}` : ""}</button>
+        const lista = P.meu
+          ? `<span class="faixa-rot" id="rot-limite">Estrada até</span><span class="chips-faixa" role="group" aria-labelledby="rot-limite" style="display:contents">${[[0.15, "15%"], [0.25, "25%"], [0.4, "40%"], [null, "Sem limite"]].map(([v, rot]) => `<button type="button" class="chip" data-limite="${v === null ? "" : v}" aria-pressed="${state.limite === v}">${state.limite === v ? ico("check") : ""}${rot}</button>`).join("")}</span>`
+          : `<span class="chips-faixa" role="group" aria-label="${d.semTrad ? "Regiões" : "Cidades"}" style="display:contents">${d.p.cidades.map((c) => `<button type="button" class="chip" data-cidade="${esc(c)}" aria-pressed="${state.cidades.includes(c)}">${state.cidades.includes(c) ? ico("check") : ""}${esc(c)}</button>`).join("")}</span>`;
+        return `<div class="controles" id="controles" role="group" aria-label="Escolhas do roteiro">
+            <div class="modos" role="group" aria-label="Como montar">
+              <button type="button" class="modo-tab" data-modo="auto" aria-pressed="${!P.meu}">Montar pra mim</button>
+              <button type="button" class="modo-tab" data-modo="meu" aria-pressed="${P.meu}">Do meu jeito${meuDisp ? ` · ${P.meus.size}` : ""}</button>
             </div>
-            ${state.modo === "meu" && !meuDisp ? `<p class="nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático.</p>` : ""}
-            ${P.meu ? `<div><p class="rotulo-campo" id="rot-limite">Estrada, no máximo</p><div class="chips-wrap"><div class="chips" role="group" aria-labelledby="rot-limite">
-                ${[[0.15, "15%"], [0.25, "25%"], [0.4, "40%"], [null, "Sem limite"]].map(([v, rot]) => `<button type="button" class="chip" data-limite="${v === null ? "" : v}" aria-pressed="${state.limite === v}">${rot}</button>`).join("")}
-              </div></div></div>`
-              : `<div><p class="rotulo-campo" id="rot-cidades">${d.semTrad ? "Regiões" : "Cidades"}</p><div class="chips-wrap"><div class="chips" role="group" aria-labelledby="rot-cidades">
-                ${d.p.cidades.map((c) => `<button type="button" class="chip" data-cidade="${esc(c)}" aria-pressed="${state.cidades.includes(c)}">${state.cidades.includes(c) ? ico("check") : ""}${esc(c)}</button>`).join("")}
-              </div></div></div>`}
-            <div class="linha-dias">
+            <div class="faixa-escolhas">
               <div class="passo" role="group" aria-label="Dias de viagem">
                 <button type="button" data-dias="-1" aria-label="Menos um dia" ${state.dias <= 1 ? "disabled" : ""}>${ico("menos")}</button>
                 <output id="dias-out" aria-live="polite">${state.dias} ${state.dias === 1 ? "dia" : "dias"}</output>
                 <button type="button" data-dias="1" aria-label="Mais um dia" ${state.dias >= d.m.DIAS_MAX ? "disabled" : ""}>${ico("mais")}</button>
               </div>
+              <span class="divisor" aria-hidden="true"></span>
+              ${lista}
             </div>
+            ${state.modo === "meu" && !meuDisp ? `<p class="nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático.</p>` : ""}
+          </div>`;
+      }
+
+      // Lugar que só abre em certos dias: a mesma frase do app ("Encaixe este num domingo."), para qualquer dia da semana
+      // citado com preposição na dica ("aos domingos", "às segundas"). "São Domingos" ou "Quarta Colônia" não contam.
+      const DIAS_SEMANA = [["domingo", "num domingo"], ["sábado", "num sábado"], ["segunda", "numa segunda"], ["terça", "numa terça"], ["quarta", "numa quarta"], ["quinta", "numa quinta"], ["sexta", "numa sexta"]];
+      function diaCerto(l) {
+        const t = l.dica || "";
+        const achou = DIAS_SEMANA.find(([dia]) => new RegExp(`(^|[^\\p{L}])(aos|às|as|nos|nas|no|na|só|todo|toda)\\s+${dia}s?(-feiras?)?([^\\p{L}]|$)`, "iu").test(t));
+        return achou ? `Encaixe este ${achou[1]}.` : "";
+      }
+      function jantaresDe(P) { return P.dias.reduce((s, dia) => s + dia.turnos.filter((tu) => tu.extra && tu.extra.tipo === "jantar").length, 0); }
+
+      // Destaque do dia, no estilo da opção B: a parada mais marcante (obrigatória com foto, senão a primeira com foto)
+      function destaqueDia(d, P, dia) {
+        if (!dia.paradas.length) return "";
+        const x = dia.paradas.find((q) => q.y.l.prioridade === "obrigatorio" && d.foto(q.y.l)) || dia.paradas.find((q) => d.foto(q.y.l)) || dia.paradas[0];
+        const l = x.y.l;
+        const f = d.foto(l);
+        const tempo = x.y.min > d.m.DIA_INTEIRO ? "dia inteiro" : d.m.formatarTempo(x.y.min);
+        const rot = d.m.TURNOS.find((t) => t[0] === x.turno);
+        const certo = diaCerto(l);
+        return `<article class="destaque-dia" aria-labelledby="dest-${dia.i}">
+            <div class="proxima-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : contornoMini(state.pais, x.y.coords)}</div>
+            <div class="proxima-corpo">
+              <p class="quando">${ico(x.turno)}Destaque do dia · ${rot ? rot[1] : ""} · ${tempo}</p>
+              <h3 id="dest-${dia.i}" lang="${d.lang}">${esc(l.nome)}</h3>
+              <p class="dica-txt">${esc(l.dica)}</p>
+              ${certo ? `<p class="dia-certo">${ico("calendario")}${certo}</p>` : ""}
+            </div>
+          </article>`;
+      }
+
+      // Meus roteiros, como no app: salva a escolha (modo, cidades, dias, limite, tirados) e reabre depois. Aqui, só em memória.
+      const escolhaAtual = (P) => ({ modo: P.meu ? "meu" : "auto", dias: state.dias, cidades: P.meu ? [] : [...state.cidades], limite: state.limite, tirados: [...state.tirados].sort(), lugares: P.meu ? [...P.meus].sort() : [] });
+      const mesmaEscolha = (a, b) => a.modo === b.modo && a.dias === b.dias && (a.modo === "meu" ? a.limite === b.limite && a.lugares.join("|") === b.lugares.join("|") : a.cidades.join("|") === b.cidades.join("|") && (a.tirados || []).join("|") === (b.tirados || []).join("|"));
+      function salvosHtml(d, P) {
+        if (!P.r && !state.salvos.length) return "";
+        const atual = P.r ? escolhaAtual(P) : null;
+        const salvo = atual && state.salvos.some((x) => mesmaEscolha(x, atual));
+        return `<div class="salvos">
+            ${P.r ? `<button type="button" class="btn-sec ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${Boolean(salvo)}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo em Meus roteiros" : "Salvar em Meus roteiros"}</button>` : ""}
+            ${state.salvos.length ? `<details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
+              <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
+                <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Montar pra mim"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
+                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" aria-label="Apagar o roteiro ${esc(x.nome)}">${ico("lixo")}</button>
+              </li>`).join("")}</ul></details>` : ""}
           </div>`;
       }
 
@@ -1056,6 +1125,7 @@
             <div><dt>Dias</dt><dd>${state.dias}</dd></div>
             <div><dt>Paradas</dt><dd>${r.escolhidos.size}${P.meu && r.escolhidos.size < P.meus.size ? ` de ${P.meus.size}` : ""}${obrig ? ` · ${obrig} ${obrig === 1 ? "obrigatória" : "obrigatórias"}` : ""}</dd></div>
             <div><dt>Tempo nos lugares</dt><dd>${d.m.formatarTempo(visita)}</dd></div>
+            <div><dt>Jantares sugeridos</dt><dd>${jantaresDe(P)}</dd></div>
             <div><dt>Estrada no tempo</dt><dd class="${lim !== null && pct > lim ? "passou" : ""}">${pct}%${lim !== null ? ` · limite ${lim}%` : ""}</dd></div>
           </dl>
           <p class="nota">Estrada estimada: linha reta x 1,3 a 70 km/h.</p>`;
@@ -1063,6 +1133,8 @@
 
       function avisosHtml(d, P) {
         const partes = [];
+        const certos = P.r ? P.dias.flatMap((dia) => dia.paradas.filter((x) => diaCerto(x.y.l)).map((x) => ({ x, dia }))) : [];
+        if (certos.length) partes.push(`<div class="aviso-caixa aviso-dia">${ico("calendario")}<p>${certos.map(({ x, dia }) => `<strong lang="${d.lang}">${esc(x.y.l.nome)}</strong> está no Dia ${dia.i + 1}. ${diaCerto(x.y.l)}`).join(" ")}</p></div>`);
         if (P.visitados) partes.push(`<p class="nota">${P.visitados} ${P.visitados === 1 ? "lugar onde você já foi ficou" : "lugares onde você já foi ficaram"} de fora.</p>`);
         if (P.semTempo.length) partes.push(`<div class="aviso-caixa"><p><strong>Não cabe todo o obrigatório.</strong> Ficou de fora: ${P.semTempo.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p><p>${esc(P.comoIncluir)}</p>${P.aviso && P.aviso.dias ? `<div class="acoes-linha"><button type="button" class="btn-sec" data-dias-para="${P.aviso.dias}">Usar ${P.aviso.dias} dias</button></div>` : ""}</div>`);
         if (P.longeObrig.length) partes.push(`<p class="nota">Longe demais para o limite de 25% de estrada: ${P.longeObrig.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p>`);
@@ -1126,7 +1198,8 @@
       // ---------- Opção A ----------
       function opcaoA(d, P) {
         return `<div class="grade-a">
-            <div class="lateral">${controlesHtml(d, P)}${resumoHtml(d, P)}</div>
+            <div class="topo-a">${controlesHtml(d, P)}</div>
+            <div class="lateral">${resumoHtml(d, P)}${salvosHtml(d, P)}</div>
             ${P.r ? `<div class="dias-a-wrap">${diasNavHtml(P)}<div class="dias-a">${avisosHtml(d, P)}${P.dias.map((dia) => diaHtml(d, P, dia)).join("")}${sobrasHtml(d, P)}</div></div>` : vazioHtml(d)}
           </div>`;
       }
@@ -1168,7 +1241,7 @@
           : ps.length ? `<div class="dia-feito"><h3>Dia ${dia.i + 1} completo</h3><p>${feitas.length} ${feitas.length === 1 ? "lugar foi" : "lugares foram"} para o álbum.</p>${P.dias[dia.i + 1] ? `<button type="button" class="btn-sec" data-dia="${dia.i + 1}">Ir para o Dia ${dia.i + 2}${ico("seta")}</button>` : ""}</div>`
             : `<div class="dia-feito"><h3>Dia livre</h3><p>Sem paradas marcadas para este dia.</p></div>`;
         return `<div class="grade-b">
-            <div class="lateral">${controlesHtml(d, P)}${resumoHtml(d, P)}${avisosHtml(d, P)}</div>
+            <div class="lateral">${controlesHtml(d, P)}${resumoHtml(d, P)}${salvosHtml(d, P)}${avisosHtml(d, P)}</div>
             <div class="coluna-b">
               ${diasNavHtml(P)}
               <section class="hoje" aria-labelledby="hoje-t">
@@ -1191,6 +1264,7 @@
             <div class="coluna-c">
               ${controlesHtml(d, P)}
               ${resumoHtml(d, P)}
+              ${salvosHtml(d, P)}
               ${diasNavHtml(P)}
               <div class="mapa-c mapa-celular">${trilhaHtml(d, dia)}</div>
               ${avisosHtml(d, P)}
@@ -1289,9 +1363,10 @@
       function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
       function mostrarToast(txt, fn, origem) {
         document.getElementById("toast-txt").textContent = txt;
-        desfazer = { fn, origem };
+        document.getElementById("toast-desfazer").hidden = !fn;
+        desfazer = fn ? { fn, origem } : null;
         toast.classList.add("on");
-        clearTimeout(tToast); tToast = setTimeout(() => { toast.classList.remove("on"); desfazer = null; }, 8000);
+        clearTimeout(tToast); tToast = setTimeout(() => { toast.classList.remove("on"); desfazer = null; }, fn ? 8000 : 3000);
       }
       document.getElementById("toast-desfazer").addEventListener("click", () => {
         if (!desfazer) return;
@@ -1313,11 +1388,32 @@
         const t = e.target;
         if (t.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; renderTudo(); return; }
         if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; state.aberto = null; urlSet("opcao", state.opcao); renderTudo(); return; }
-        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.cidades = null; state.tirados.clear(); state.queroMenos.clear(); state.feitos.clear(); state.dia = 0; state.sel = null; state.aberto = null; urlSet("pais", state.pais); renderTudo(); return; }
-        if (t.id === "btn-marcas") { state.marcas = { exemplo: "aparelho", aparelho: "nenhuma", nenhuma: "exemplo" }[state.marcas]; state.queroMenos.clear(); urlSet("marcas", state.marcas); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.salvos = salvosDoAparelho(); state.cidades = null; state.tirados.clear(); state.queroMenos.clear(); state.feitos.clear(); state.dia = 0; state.sel = null; state.aberto = null; urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-marcas") { state.marcas = { exemplo: "aparelho", aparelho: "nenhuma", nenhuma: "exemplo" }[state.marcas]; state.salvos = salvosDoAparelho(); state.queroMenos.clear(); urlSet("marcas", state.marcas); renderTudo(); return; }
         const b = t.closest("button, [data-pino]");
         if (!b) return;
-        if (b.id === "btn-ajustar") { state.ajustes = !state.ajustes; b.setAttribute("aria-expanded", String(state.ajustes)); document.getElementById("controles").classList.toggle("fechado", !state.ajustes); if (state.ajustes) { const f = document.querySelector("#controles [aria-pressed='true']"); if (f) f.focus(); } return; }
+        if (b.id === "btn-salvar") {
+          // Tocar de novo em "Salvo" tira de Meus roteiros (igual ao app)
+          const d = dados(); const P = plano(d); const atual = escolhaAtual(P);
+          const i = state.salvos.findIndex((x) => mesmaEscolha(x, atual));
+          if (i >= 0) { const [x] = state.salvos.splice(i, 1); renderTudo("#btn-salvar"); mostrarToast("Tirado de Meus roteiros.", () => { state.salvos.splice(i, 0, x); renderTudo(); }, "#btn-salvar"); return; }
+          const dias = `${atual.dias} ${atual.dias === 1 ? "dia" : "dias"}`;
+          const nome = atual.modo === "meu" ? `Do meu jeito: ${atual.lugares.length} lugares, ${dias}` : `${atual.cidades.join(", ")}: ${dias}`;
+          state.salvos.unshift({ ...atual, nome, em: new Date().toISOString().slice(0, 10) });
+          renderTudo("#btn-salvar"); mostrarToast("Roteiro salvo em Meus roteiros.", null); return;
+        }
+        if (b.dataset.abrirSalvo !== undefined) {
+          const x = state.salvos[Number(b.dataset.abrirSalvo)];
+          state.modo = x.modo; state.dias = x.dias; state.dia = 0; state.aberto = null; state.feitos.clear();
+          if (x.modo === "meu") state.limite = x.limite === undefined ? 0.25 : x.limite;
+          else { state.cidades = [...x.cidades]; state.tirados = new Set(x.tirados || []); }
+          renderTudo(`[data-abrir-salvo="${b.dataset.abrirSalvo}"]`); avisar(`Aberto: ${x.nome}.`); return;
+        }
+        if (b.dataset.apagarSalvo !== undefined) {
+          const i = Number(b.dataset.apagarSalvo); const [x] = state.salvos.splice(i, 1);
+          renderTudo(state.salvos.length ? "#meus-roteiros summary" : "#btn-salvar");
+          mostrarToast(`Apagado: ${x.nome}.`, () => { state.salvos.splice(i, 0, x); state.salvosAberto = true; renderTudo(); }, `[data-abrir-salvo="${i}"]`); return;
+        }
         if (b.dataset.modo) { state.modo = b.dataset.modo; state.dia = 0; state.feitos.clear(); renderTudo(`[data-modo="${b.dataset.modo}"]`); avisar(state.modo === "meu" ? "Do meu jeito: só os lugares marcados com Quero ir." : "Montar pra mim."); return; }
         if (b.dataset.cidade !== undefined && b.classList.contains("chip")) {
           const c = b.dataset.cidade;
@@ -1381,10 +1477,15 @@
         }
         if (b.dataset.desfazerFeito) { const nome = b.dataset.desfazerFeito; state.feitos.delete(nome); renderTudo("[data-cheguei]"); avisar(`${nome} voltou para as próximas.`); return; }
       });
+      document.addEventListener("toggle", (e) => { if (e.target.id === "meus-roteiros") state.salvosAberto = e.target.open; }, true);
+      function salvosDoAparelho() {
+        if (state.marcas !== "aparelho") return [];
+        try { const r = JSON.parse(localStorage.getItem(`viajador:roteiro:${state.pais}`)) || {}; return Array.isArray(r.salvos) ? r.salvos.filter((x) => x && x.nome).map((x) => ({ ...x, cidades: x.cidades || [], tirados: x.tirados || [], lugares: x.lugares || [] })) : []; } catch (e) { return []; }
+      }
+      state.salvos = salvosDoAparelho();
       document.addEventListener("keydown", (e) => {
         const g = e.target.closest && e.target.closest("[data-pino]");
         if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selecionar(g.dataset.pino, true); return; }
-        if (e.key === "Escape" && state.ajustes && e.target.closest && e.target.closest("#controles") && innerWidth < 960) { const b = document.getElementById("btn-ajustar"); if (b) { b.click(); b.focus(); } return; }
         if (e.key === "Escape" && state.aberto) {
           const nome = state.aberto; state.aberto = null;
           const btn = document.querySelector(`[data-abrir="${CSS.escape(nome)}"]`);

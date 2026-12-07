@@ -176,3 +176,32 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
 - **Interações (`75/75 OK`):** P04: teto de 25%, escolhas recolhidas e `Esc`, mais um dia com foco mantido, tirar cidade, estado vazio, abrir e fechar parada com `Esc`, tirar do roteiro e `Desfazer` com foco, Do meu jeito só com os Quero ir, régua de dias no PC, `Cheguei` e `Desfazer`, dia completo e próximo dia, pino e `Enter` levam à parada, troca de dia, RS nas 3 opções. P03: contagem real da capa, página com foco no título e `Esc` de volta, colar com carimbo e `Desfazer`, selo Turista com frase local ao fechar a página, troca de nível, compartilhar só ao tocar, vazio, completo com 3 selos, estante com setas, leque, abas de página, RS com 146 lugares. Nada gravado no `localStorage`.
 - **Arquivo único da Onda 2:** `viajador-onda2-P03-P04-P06-P07.html` (cerca de `5,4 MB`, dados, 140 fotos WebP, pato e fontes embutidos) aberto via `file://`: `139/140` (a falha é do critério: a capa do P03-A no celular não tem foto), zero erro de JS, zero requisição externa, fontes carregadas, painel de ajustes copiando as 4 escolhas.
 - **Limites:** sem toque real em iOS/Android e sem leitor de tela. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 2 · Escolhas aplicadas: P03-A, P04-A, P06-C e P07-C (07/12/2026)
+
+- **Matriz P03 e P04 (`144/144 OK`) e P02, P05, P06 e P07 (`288/288 OK`):** 6 viewports × claro/escuro × UY/RS × 3 opções. Critérios: sem rolagem lateral, zero erro de JS, zero requisição externa, nada `< 13 px` acima da dobra, sem `transition: all`, sem caixa alta, sem fonte mono, sem emoji, sem travessão, sem Service Worker, bandeira na barra inferior e RS sem Ouvir, Mostrar ou pronúncia.
+- **Motor do roteiro:** continua igual ao do `app.js` em 10 de 10 casos.
+- **Interações P03 e P04 (`102/102 OK`):**
+  - P03-A:
+    - Capa: mapa que se enche (13% no exemplo) com um alfinete por página; o alfinete abre a página virando para a frente.
+    - Figurinhas: colada com foto, faixa e holográfico; vaga sem foto, só o contorno.
+    - Folhear: deslizar 130 px vira para a próxima; um arrasto curto não vira.
+    - Já fui: colar com carimbo batendo e figurinha nova; carimbo na cor do território, com 15 px ou mais.
+    - Página completa: confete (40 peças).
+    - Compartilhar: PNG `image/png` pelo Web Share e só depois do toque; sem Web Share, o arquivo é baixado e aparece um aviso.
+    - PC: duas páginas lado a lado, sem capa; a seta do teclado folheia.
+    - GPS simulado: sugere sem marcar, `Ver a página` destaca a figurinha, `Colar: Já fui` marca e foca, `Agora não` dispensa.
+  - P04-A:
+    - Escolhas à vista no celular, sem `Ajustar`, com 110 px ou menos e todos os alvos de 44 px.
+    - Resumo com jantares; destaque em cada dia.
+    - Aviso de domingo da Feria de Tristán Narvaja.
+    - Meus roteiros: salvar, mudar a escolha, abrir o salvo, apagar e `Desfazer`.
+  - Os testes anteriores de B, C e RS continuam passando, e nada é gravado no `localStorage`.
+- **Interações P06 e P07 (`54/54 OK`):**
+  - P07-C celular: o toque abre o cartão na linha, sem tela cheia; `Mostrar` abre a tela cheia e `Esc` devolve o foco ao botão; outro `Esc` fecha o cartão e foca a linha; sem estouro lateral.
+  - Voz lenta: liga e passa a fala a `0,6`.
+  - Busca por voz (reconhecimento simulado): preenche e busca.
+  - P07-C PC: situações na lateral e nada aberto em cima; painel branco à vista; um clique leva a frase ao painel; `Tela cheia` abre.
+  - RS: abre o cartão e não mostra Ouvir, Mostrar nem Voz lenta.
+- **Movimento reduzido no P03:** mapa, página, figurinha nova e holográfico ficam sem animação, e não há confete.
+- **Limites:** sem toque real em iOS/Android, sem leitor de tela, reconhecimento de fala e GPS reais não testados (simulados). Nenhum arquivo de produção alterado.

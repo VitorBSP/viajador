@@ -86,6 +86,32 @@ Mesmos tokens, dados e regras; aguardando escolha.
 - **P04-C · Mapa junto:** a trilha do dia desenhada com as coordenadas do guia (sem mapa externo) ligada à linha do tempo: pino leva à parada e vice-versa, por toque e teclado. Pinos a poucos metros se afastam o bastante para todos aparecerem (é esquema, não mapa em escala).
 - **Comum ao P04:** abre direto na ferramenta; o roteiro sai do `montarRoteiro()` e do `diasParaIncluir()` copiados literalmente de `app.js` pelo montador (conferido: 10 de 10 casos iguais ao app em UY e RS). Sem horários inventados; estrada declarada como estimativa (linha reta x 1,3 a 70 km/h). No celular, depois que o roteiro existe, as escolhas viram uma linha de resumo com `Ajustar`, como no app.
 
+## Escolhas da Onda 2 (07/12/2026)
+- **P03 · Álbum: A · Passaporte**, mais perto do álbum de hoje. Pedido: "No A eu quero algo mais próximo do que é hoje, eu acho muito bonito nossas animações e o jeito de colar a figurinha e o mapa completando, queria juntar os dois."
+  - **Capa (celular):** o mapa do destino se enche com a bandeira de baixo para cima conforme as figurinhas coladas, com um alfinete por cidade ou região (o `mapaDoAlbum()` do app). O enchimento só anima quando a porcentagem muda e parte do nível anterior, para não repetir a cada toque. Os alfinetes abrem a página.
+  - **Figurinhas do app:** a colada tem foto, faixa na cor do índice (`corDoIndice`), inclinação à mão, reflexo que segue o mouse, holográfico nas obrigatórias e a animação de colar. A vaga não tem foto: só o contorno do destino em cinza, tracejado, com o ponto do lugar. Código (`UY 01`), nome e data ficam na faixa e no carimbo, nada escrito sobre a foto.
+  - **Folhear:** a página acompanha o dedo e vira depois de 60 px, com a anterior e a próxima aparecendo por trás. Botões de página anterior e próxima continuam embaixo, e no PC as setas do teclado também folheiam.
+  - **PC:** passaporte aberto em duas páginas, sem capa. À esquerda o título, um mapa pequeno pintado, níveis, índice e compartilhar; à direita a página com as figurinhas.
+  - **Exceção ao card-dentro-de-card, de propósito:** a figurinha é um objeto colado no papel, não um card de interface. É o pedido explícito de manter o jeito do álbum de hoje.
+  - **Exceção às durações de 180 ms, de propósito:** as animações do álbum (colar `.75s`, carimbar `.55s`, virar `.5s`, mapa `1.4s`, confete `2.2s`, holográfico `5s`) mantêm as durações do app, a pedido. Continuam só em `transform`, `opacity` e cor, e todas param com `prefers-reduced-motion: reduce` (o confete nem aparece).
+- **Geral do P03 (A, B e C):**
+  - O carimbo do `Já fui` ficou maior, em tinta dupla na cor do território (antes verde). O botão `Já fui` marcado e as barras seguem a mesma cor.
+  - Página completa solta o confete do app, nas cores do território.
+  - Compartilhar gera um cartão PNG de 1080 x 1350: fundo Passaporte, mapa pintado, porcentagem e contagem. Usa o Web Share com arquivo onde existe; senão, baixa o arquivo. Só sai do aparelho com o toque.
+  - GPS: "Você está perto de X" com `Colar: Já fui`, `Ver a página` e `Agora não`. É só sugestão (até 500 m, lugar ainda sem figurinha): marcar continua à mão. A figurinha do lugar fica com borda na cor do território. O protótipo nunca pede localização; usa a real só se a permissão já foi dada, e o estúdio tem `GPS: simulado perto`.
+- **P04 · Roteiro: A · Linha do tempo.** Pedido: escolhas tanto no PC quanto no celular "mais tímido, ter a opção lá, mas poder mudar", e "um destaque bonito de cada como o da opção B".
+  - **Escolhas sempre à vista, sem a linha `Ajustar`:** o modo virou abas de texto e o resto é uma faixa só, com o passo de dias e as cidades (ou o limite de estrada) em chips sem borda. Ocupa cerca de 100 px no celular e rola na horizontal; os alvos continuam com 44 px. No PC a faixa fica em cima da linha do tempo e a lateral guarda o resumo e Meus roteiros.
+  - **Destaque de cada dia:** um cartão no estilo da opção B (foto 16:9, turno, tempo, nome e dica). Escolhe a obrigatória com foto, senão a primeira com foto. No PC, foto e texto ficam lado a lado.
+  - **Resumo:** a Revista de Bordo ganhou `Jantares sugeridos`.
+  - **Meus roteiros:** salva a escolha (modo, cidades, dias, limite, tirados), como no app. Tocar em `Salvo` tira o roteiro; dá para abrir e apagar com `Desfazer`. No protótipo fica só em memória; com `Marcas: do aparelho`, só lê os `salvos` de `viajador:roteiro:{pais}`.
+  - **Dias certos:** a frase do app ("Encaixe este num domingo.") aparece na parada, no destaque e num aviso no topo, valendo para qualquer dia da semana citado com preposição na dica (`aos domingos`, `às segundas`). O app usa `/domingo/i`, que também pega "Igreja de São Domingos" no Morro do Farol (RS). Aqui isso não acontece. Para a Fase 3, levar a regra nova para o `app.js`.
+- **P06 · GuIA: C · Pato viajante**, sem ajustes.
+- **P07 · Falar: C · Mostrar primeiro.** Pedido: "No PC fica tudo aberto em cima meio esquisito."
+  - **Celular:** tocar na linha abre o cartão ali mesmo (como em A): frase grande, pronúncia, dica e os botões `Mostrar` (primário), `Ouvir` e `Salvar`. `Esc` fecha o cartão e devolve o foco à linha.
+  - **PC:** as 22 situações saíram de cima e viraram uma lista lateral, junto com os 4 atalhos e o conversor. Ficam 3 colunas: situações, frases e o painel de alto contraste. Um clique na linha já põe a frase no painel; `Tela cheia` fica num botão.
+  - **Busca por voz:** um microfone na busca, só onde o navegador tem reconhecimento de fala. Escuta em português e avisa quando falta permissão ou internet; no Chrome, o reconhecimento costuma usar a internet.
+  - **Voz lenta:** um botão `Voz lenta` no cabeçalho da lista e no Mostrar, que muda a fala de `0,85` para `0,6`. Vale nas 3 opções. No RS não aparece, porque lá não há Ouvir.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

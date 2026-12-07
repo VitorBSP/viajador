@@ -5,6 +5,9 @@
      - Conteúdo 100% real (data/uy.js, data/rs.js): situações, conversas, gírias e ditados, com os ícones de traço do app (ICONE_SITUACAO).
      - Ouvir usa speechSynthesis com a voz do território; a onda só se mexe enquanto a voz fala de verdade (onstart/onend).
      - Mostrar: tela cheia em alto contraste, letra que se ajusta, A- / A+, girar, tela acesa (Wake Lock) onde o navegador deixa, Esc devolve o foco.
+     - Escolha da Onda 2: C · Mostrar primeiro. Tocar na linha abre o cartão (como em A) com Mostrar num botão; no PC, situações numa
+       lista lateral (nada mais aberto em cima) e o painel de alto contraste já mostra a frase com um clique.
+     - Busca por voz (SpeechRecognition, só onde o navegador tem; pode precisar de internet) e voz lenta como opção.
      - RS: sem espanhol para ouvir, sem Ouvir/Mostrar e sem pronúncia. Estado só em memória. Zero CDN, zero Service Worker, zero emojis na UI. -->
 <html lang="pt-BR" data-pais="uy">
 <head>
@@ -271,6 +274,15 @@
     .busca input:focus { border-color: var(--brand-passaporte); outline: none; }
     .busca input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     @media (min-width: 960px) { .busca { max-width: 520px; } }
+    .busca.com-voz input { padding-right: 56px; }
+    .busca-voz { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+    .busca-voz .ico { position: static; transform: none; width: 20px; height: 20px; color: currentColor; pointer-events: none; }
+    .busca-voz:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .busca-voz[aria-pressed="true"] { background: var(--brand-passaporte); color: #FFFFFF; animation: escutando 1.2s var(--ease) infinite alternate; }
+    @keyframes escutando { from { opacity: 1; } to { opacity: .6; } }
+    .cab-dir { display: flex; align-items: center; gap: 8px; }
+    .acao-leve { min-height: 44px; padding: 0 10px; border-color: transparent; color: var(--text-secondary); }
+    .acao-leve[aria-pressed="true"] { color: var(--action-text); background: var(--chip-active-bg); border-color: transparent; }
 
     /* Situações em linha (rola na horizontal), com o ícone de traço do app */
     .temas-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
@@ -287,7 +299,7 @@
     .tema[aria-pressed="true"] .ico { color: inherit; }
     .tema .qtd { color: var(--text-secondary); font-weight: 500; }
 
-    .lista-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .lista-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
     .lista-h { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.02em; }
     .lista-qtd { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; }
     mark { background: rgba(242, 201, 107, .45); color: inherit; border-radius: 3px; padding: 0 1px; }
@@ -425,9 +437,31 @@
     .linha-item { border-bottom: 1px solid var(--border-sutil); }
     .linha .seta-baixo { transition: transform var(--dur) var(--ease); }
     .linha-btn[aria-expanded="true"] ~ .acao-icone .seta-baixo, .linha-btn[aria-expanded="true"] .seta-baixo { transform: rotate(180deg); }
+    /* C: o cartão abre na própria linha (celular) */
+    .linha-aberta { display: grid; gap: 8px; padding: 6px 4px 16px; }
+    .linha-aberta .es { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); line-height: 1.18; letter-spacing: -.01em; text-wrap: balance; }
+    .linha-aberta .pt { margin: 0; font-weight: 500; }
+    .linha-aberta .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .linha-aberta[hidden] { display: none; }
+    .linha-btn[aria-expanded="true"] { background: none; padding-top: 14px; }
+    @media (max-width: 959px) {
+      .linha-btn[aria-expanded="true"] .es { font-weight: 400; font-size: var(--text-heading); line-height: 1.18; letter-spacing: -.01em; text-wrap: balance; }
+      .linha-btn[aria-expanded="true"] .pt { font-size: var(--text-body); font-weight: 500; color: var(--text-primary); }
+    }
+    .lado-c { display: grid; gap: 14px; min-width: 0; align-content: start; grid-template-columns: minmax(0, 1fr); }
+    .grade-c { grid-template-columns: minmax(0, 1fr); }
+    .lado-c nav { display: none; }
     .previa { display: none; }
     @media (min-width: 960px) {
-      [data-opcao="c"] .grade-c { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+      [data-opcao="c"] .so-cel { display: none; }
+      [data-opcao="c"] .grade-c { display: grid; grid-template-columns: 236px minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: start; }
+      [data-opcao="c"] .lado-c { position: sticky; top: 20px; }
+      [data-opcao="c"] .lado-c nav { display: block; }
+      [data-opcao="c"] .lado-c .atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      [data-opcao="c"] .lado-c .rapida { min-height: 60px; }
+      [data-opcao="c"] .lado-c .indice-temas { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--border-sutil); max-height: calc(100vh - 300px); overflow-y: auto; }
+      [data-opcao="c"] .grade-c:not(.sem-trad) .linha-aberta { display: none; }
+      [data-opcao="c"] .grade-c.sem-trad { grid-template-columns: 236px minmax(0, 1fr); }
       [data-opcao="c"] .previa {
         display: grid; gap: 16px; position: sticky; top: 20px; min-height: 420px; align-content: center; padding: 36px; border-radius: 24px;
         background: #FFFFFF; color: #0C0E13; border: 1px solid var(--border-sutil); box-shadow: var(--shadow-soft);
@@ -534,7 +568,7 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
-      const OPCOES = { a: "Cartões", b: "Uma por vez", c: "Mostrar primeiro" };
+      const OPCOES = { a: "Cartões", b: "Uma por vez", c: "Mostrar primeiro (escolhida)" };
       const state = {
         pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
@@ -549,7 +583,10 @@
         salvos: new Set(),
         falando: null,
         escala: 1,
+        lenta: false,
+        ouvindo: false,
       };
+      const TEM_VOZ_BUSCA = "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
       const ESCALAS = [0.75, 1, 1.25, 1.5, 1.85];
 
       const CONTORNOS = {
@@ -598,6 +635,8 @@
         pronuncia: '<path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/>',
         dica: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.9 1 .9 1.7v.4h5v-.4c0-.7.4-1.3.9-1.7A6 6 0 0 0 12 3z"/>',
         alfinete: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+        microfone: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v2.5"/>',
+        lenta: '<path d="M4.5 17a7.5 7.5 0 1 1 15 0"/><path d="m12 17-3.5-3.5"/>',
         busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
         anterior: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
         proximo: '<path d="M9 5.5 15.5 12 9 18.5"/>',
@@ -754,7 +793,8 @@
       function cabecalhoLista(L, d) {
         const voltar = L.conversa ? `<button type="button" class="acao" data-voltar-conversa>${ico("anterior")}Conversas</button>` : "";
         const titulo = L.busca ? `Resultados para "${esc(state.busca)}"` : esc(L.titulo);
-        return `${voltar}<div class="lista-cab"><h2 class="lista-h" id="lista-h">${titulo}</h2><p class="lista-qtd num">${L.itens.length} ${d.palavra}</p></div>`;
+        const lenta = d.semTrad ? "" : `<button type="button" class="acao acao-leve" data-lenta aria-pressed="${state.lenta}">${ico("lenta")}Voz lenta</button>`;
+        return `${voltar}<div class="lista-cab"><h2 class="lista-h" id="lista-h">${titulo}</h2><div class="cab-dir"><p class="lista-qtd num">${L.itens.length} ${d.palavra}</p>${lenta}</div></div>`;
       }
       function vazioHtml() {
         return `<div class="vazio"><p>Nada com "${esc(state.busca)}". Tente outra palavra ou pergunte ao GuIA.</p>
@@ -804,45 +844,45 @@
           </div>`;
       }
 
-      // ---------- C · Mostrar primeiro ----------
+      // ---------- C · Mostrar primeiro (escolhida) ----------
+      // Celular: tocar na linha abre o cartão ali mesmo (como em A), com Mostrar num botão.
+      // PC: situações numa lista lateral; um clique na linha já põe a frase no painel de alto contraste ao lado.
       function opcaoC(L, d) {
         const atalhos = d.rapidas.length && !state.busca && state.aba === "situacoes" ? `<section aria-label="Mostrar rápido"><div class="atalhos">${d.rapidas.map((r) => `
           <button type="button" class="rapida" data-rapida="${esc(r.chave)}">${ico(r.ico)}<span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${d.lang}">${esc(r.f.es)}</span></span></button>`).join("")}</div></section>` : "";
         state.sel = Math.min(state.sel, Math.max(0, L.itens.length - 1));
-        const linhas = d.semTrad
-          ? L.itens.map((f, i) => {
-              const tem = f.dica || f.ex || f.regioes;
-              return `<li class="linha-item">
-                <div class="linha">
-                  <button type="button" class="linha-btn" ${tem ? `data-expandir="${i}" aria-expanded="${state.aberto === i}" aria-controls="det-${i}"` : "disabled style=\"cursor:default\""}>
-                    <span class="es">${destacar(f.es)}</span><span class="pt">${destacar(f.pt)}</span>
-                  </button>
-                  ${tem ? `<span class="acao acao-icone" aria-hidden="true" style="border-color:transparent">${ico("baixo", "seta-baixo")}</span>` : ""}
-                  ${btnSalvar(f, i, true)}
-                </div>
-                ${tem ? `<div class="linha-detalhe" id="det-${i}" ${state.aberto === i ? "" : "hidden"}>${extrasHtml(f, d)}</div>` : ""}
-              </li>`;
-            }).join("")
-          : L.itens.map((f, i) => `
-              <li class="linha">
-                <button type="button" class="linha-btn" data-linha="${i}" aria-current="${i === state.sel}" aria-describedby="dica-linha">
-                  <span class="es" lang="${d.lang}">${destacar(f.es)}</span><span class="pt">${destacar(f.pt)}</span>
+        const linhas = L.itens.map((f, i) => {
+          const tem = !d.semTrad || f.dica || f.ex || f.regioes;
+          const aberto = state.aberto === i;
+          return `<li class="linha-item">
+              <div class="linha">
+                <button type="button" class="linha-btn" ${tem ? `data-linha="${i}" aria-expanded="${aberto}" aria-controls="det-${i}" ${d.semTrad ? "" : `aria-current="${i === state.sel}"`}` : 'disabled style="cursor:default"'}>
+                  <span class="es" ${d.semTrad ? "" : `lang="${d.lang}"`}>${destacar(f.es)}</span><span class="pt">${destacar(f.pt)}</span>
                 </button>
-                ${btnOuvirIcone(f, i)}
-              </li>`).join("");
+                ${d.semTrad ? `${tem ? `<span class="acao acao-icone" aria-hidden="true" style="border-color:transparent">${ico("baixo", "seta-baixo")}</span>` : ""}${btnSalvar(f, i, true)}` : btnOuvirIcone(f, i)}
+              </div>
+              ${tem ? `<div class="linha-aberta" id="det-${i}" ${aberto ? "" : "hidden"}>
+                ${d.semTrad ? "" : prHtml(f, d)}
+                ${extrasHtml(f, d)}
+                ${d.semTrad ? "" : `<div class="acoes">${btnMostrar(i, "primaria")}${btnOuvir(f, i)}${btnSalvar(f, i)}</div>`}
+              </div>` : ""}
+            </li>`;
+        }).join("");
         const f = L.itens[state.sel];
-        const previa = !d.semTrad && f ? `<aside class="previa" aria-label="Prévia do Mostrar">
+        const previa = !d.semTrad && f ? `<aside class="previa" aria-label="Alto contraste" aria-live="polite">
             <p class="previa-rotulo">Assim a pessoa vai ver</p>
             <p class="es" lang="${d.lang}">${esc(f.es)}</p>
             ${prHtml(f, d)}
             <p class="pt">${esc(f.pt)}</p>
-            <div class="acoes">${btnMostrar(state.sel, "primaria").replace("Mostrar", "Tela cheia")}${btnOuvir(f, state.sel)}${btnSalvar(f, state.sel)}</div>
+            ${f.dica ? `<p class="previa-rotulo">${esc(f.dica)}</p>` : ""}
+            <div class="acoes">${btnOuvir(f, state.sel, "primaria")}${btnMostrar(state.sel).replace("Mostrar", "Tela cheia")}${btnSalvar(f, state.sel)}</div>
           </aside>` : "";
-        return `${atalhos}${!state.busca && !d.semTrad && state.aba === "situacoes" && d.p.moeda ? conversorHtml(d) : ""}${temasHtml(d)}
-          <div class="grade-c">
-            <section aria-labelledby="lista-h" style="display:grid;gap:12px;min-width:0">
+        const conversor = !state.busca && !d.semTrad && state.aba === "situacoes" && d.p.moeda ? conversorHtml(d) : "";
+        return `<div class="grade-c ${d.semTrad ? "sem-trad" : ""}">
+            <aside class="lado-c" aria-label="Atalhos e ${d.semTrad ? "temas" : "situações"}">${atalhos}${conversor}${indiceHtml(d)}</aside>
+            <section aria-labelledby="lista-h" style="display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)">
+              <div class="so-cel" style="min-width:0">${temasHtml(d)}</div>
               ${cabecalhoLista(L, d)}
-              ${d.semTrad ? "" : `<p class="sr" id="dica-linha">Toque para mostrar em tela cheia.</p>`}
               ${L.itens.length ? `<ul class="linhas">${linhas}</ul>` : vazioHtml()}
             </section>
             ${previa}
@@ -895,10 +935,11 @@
             <div class="subabas-wrap"><nav class="subabas" aria-label="Seções de ${d.semTrad ? "Vocabulário" : "Falar"}">
               ${d.abas.map(([a, nome]) => `<button type="button" class="subaba" data-aba="${a}" ${a === state.aba && !state.busca ? 'aria-current="page"' : ""}>${nome}</button>`).join("")}
             </nav></div>
-            <div class="busca" role="search">
+            <div class="busca ${TEM_VOZ_BUSCA ? "com-voz" : ""}" role="search">
               ${ico("busca")}
               <label class="sr" for="campo-busca">Buscar ${d.palavra}</label>
               <input id="campo-busca" type="search" autocomplete="off" enterkeyhint="search" placeholder="${d.semTrad ? "Buscar palavra ou expressão" : "Buscar em português ou espanhol"}" value="${esc(state.busca)}">
+              ${TEM_VOZ_BUSCA ? `<button type="button" class="busca-voz" id="btn-voz" aria-pressed="false" aria-label="Buscar falando" title="Buscar falando (pode usar a internet)">${ico("microfone")}</button>` : ""}
             </div>
             <div id="area" style="display:grid;gap:16px;min-width:0"></div>
             <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
@@ -940,13 +981,38 @@
         const u = new SpeechSynthesisUtterance(f.es.replace(/[¿¡…]/g, ""));
         u.lang = voz ? voz.lang : lingua[0];
         if (voz) u.voice = voz;
-        u.rate = 0.85;
+        u.rate = state.lenta ? 0.6 : 0.85;
         u.onstart = () => { clearTimeout(guardaVoz); state.falando = chave(f); atualizarOuvir(); };
         const fim = () => { if (state.falando === chave(f)) { state.falando = null; atualizarOuvir(); } };
         u.onend = fim; u.onerror = fim;
         // Sem voz de verdade, a onda não se mexe: avisa e não finge
         guardaVoz = setTimeout(() => { if (state.falando !== chave(f)) { speechSynthesis.cancel(); avisar("Não há voz em espanhol neste aparelho. Use Mostrar."); } }, 1800);
         speechSynthesis.speak(u);
+      }
+      // ---------- Busca por voz (onde o navegador tem reconhecimento; costuma usar a internet) ----------
+      let reconhecedor = null;
+      function marcarOuvindo(on) {
+        state.ouvindo = on;
+        const b = document.getElementById("btn-voz"), c = document.getElementById("campo-busca");
+        if (b) { b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Parar de ouvir" : "Buscar falando"); }
+        if (c) c.placeholder = on ? "Ouvindo... fale a palavra" : dados().semTrad ? "Buscar palavra ou expressão" : "Buscar em português ou espanhol";
+      }
+      function buscarPorVoz() {
+        const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!R) return;
+        if (reconhecedor) { reconhecedor.stop(); return; }
+        pararVoz();
+        const r = new R();
+        r.lang = "pt-BR"; r.interimResults = false; r.maxAlternatives = 1;
+        reconhecedor = r; marcarOuvindo(true); avisar("Ouvindo. Fale a palavra.");
+        r.onresult = (e) => {
+          const txt = (e.results[0] && e.results[0][0] ? e.results[0][0].transcript : "").trim();
+          const c = document.getElementById("campo-busca");
+          if (txt && c) { c.value = txt; c.dispatchEvent(new Event("input", { bubbles: true })); c.focus(); }
+        };
+        r.onerror = (e) => avisar(e.error === "not-allowed" ? "Sem permissão para o microfone. Digite a busca." : e.error === "network" ? "A busca por voz precisa de internet. Digite a busca." : "Não deu para ouvir. Tente de novo ou digite.");
+        r.onend = () => { reconhecedor = null; marcarOuvindo(false); };
+        try { r.start(); } catch (e) { reconhecedor = null; marcarOuvindo(false); }
       }
       function avisar(m) { const el = document.getElementById("live-status"); el.textContent = ""; setTimeout(() => { el.textContent = m; }, 30); }
 
@@ -984,7 +1050,7 @@
         pr.innerHTML = f.pr ? `${ico("pronuncia")}${esc(f.pr)}` : ""; pr.hidden = !f.pr;
         document.getElementById("mostrar-pt").textContent = f.pt;
         const falando = state.falando === chave(f);
-        document.getElementById("mostrar-base").innerHTML = `<button type="button" class="acao primaria ${falando ? "falando" : ""}" data-ouvir-mostrar aria-pressed="${falando}">${ico("ouvir", "ico-ouvir")}${onda}<span>${falando ? "Parar" : "Ouvir"}</span></button>`;
+        document.getElementById("mostrar-base").innerHTML = `<button type="button" class="acao primaria ${falando ? "falando" : ""}" data-ouvir-mostrar aria-pressed="${falando}">${ico("ouvir", "ico-ouvir")}${onda}<span>${falando ? "Parar" : "Ouvir"}</span></button><button type="button" class="acao" data-lenta aria-pressed="${state.lenta}">${ico("lenta")}Voz lenta</button>`;
         dlg.showModal();
         aplicarEscala();
         dlg.querySelector("[data-fechar-mostrar]").focus();
@@ -1067,10 +1133,17 @@
         const linha = t.closest("[data-linha]");
         if (linha) {
           const i = Number(linha.dataset.linha);
-          // PC: escolhe para a prévia; celular: abre direto em tela cheia
-          if (matchMedia("(min-width: 960px)").matches && state.sel !== i) { state.sel = i; renderArea(); focarDepois(`[data-linha="${i}"]`); return; }
-          state.sel = i; abrirMostrar(state.lista[i], linha); return;
+          const pc = matchMedia("(min-width: 960px)").matches && !dados().semTrad;
+          // PC: um clique põe a frase no painel de alto contraste; celular (e RS): abre ou fecha o cartão na linha
+          if (pc) { state.sel = i; renderArea(); focarDepois(`[data-linha="${i}"]`); avisar(`No painel: ${state.lista[i].es}`); return; }
+          state.sel = i; state.aberto = state.aberto === i ? -1 : i; renderArea(); focarDepois(`[data-linha="${i}"]`); return;
         }
+        if (t.closest("[data-lenta]")) {
+          state.lenta = !state.lenta;
+          document.querySelectorAll("[data-lenta]").forEach((b) => b.setAttribute("aria-pressed", String(state.lenta)));
+          avisar(state.lenta ? "Voz lenta ligada." : "Voz na velocidade normal."); return;
+        }
+        if (t.closest("#btn-voz")) { buscarPorVoz(); return; }
         const exp = t.closest("[data-expandir]");
         if (exp) { const i = Number(exp.dataset.expandir); state.aberto = state.aberto === i ? -1 : i; renderArea(); focarDepois(`[data-expandir="${i}"]`); return; }
         const pilar = t.closest("[data-pilar]");
@@ -1088,6 +1161,8 @@
         }, 120);
       });
       document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.opcao === "c" && state.aberto >= 0 && !dlg.open) { const i = state.aberto; state.aberto = -1; renderArea(); focarDepois(`[data-linha="${i}"]`); return; }
+        if (e.key === "Escape" && reconhecedor) { reconhecedor.abort(); return; }
         if (e.key === "Escape" && e.target.id === "campo-busca" && e.target.value) { e.preventDefault(); e.target.value = ""; e.target.dispatchEvent(new Event("input", { bubbles: true })); return; }
         if (state.opcao === "b" && !dlg.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && e.target.closest && e.target.closest(".baralho")) {
           e.preventDefault(); andar(e.key === "ArrowRight" ? 1 : -1, ".controles [data-ouvir], .controles [data-passo]:not([disabled])");
