@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.52";
+  const VERSAO_APP = "1.53";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -957,6 +957,11 @@
   // Imagens: cada foto traz crédito na tela de Créditos, e sem internet o texto continua lá.
   const imgs = pais.imagens || { lugares: {}, pessoas: {} };
   const fotoLugar = (id) => (imgs.lugares[id] ? `img/guia/${id}.jpg` : null);
+  // Versões 1600x900 (WebP) do mesmo arquivo do Commons, com o mesmo crédito. Só nas fotos grandes (destaque e ficha);
+  // o .jpg de 500 px continua como base. Estão em FOTOS no sw.js, então funcionam offline (#135).
+  const FOTOS_HD = new Set(["casapueblo", "rambla", "itaimbezinho"]);
+  const srcsetHd = (id) => (FOTOS_HD.has(id) && imgs.lugares[id]
+    ? ` srcset="img/guia/${id}.jpg 500w, img/guia/hd/${id}.webp 1600w" sizes="(min-width: 960px) 960px, 100vw"` : "");
   // Ícones de traço (1,75, pontas redondas) no lugar dos emojis estruturais; pintados com a cor do texto.
   const ICONES = {
     quero: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/>',
@@ -1504,7 +1509,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         }[aba];
         return `<article class="ficha" aria-labelledby="ficha-titulo">
             <header class="ficha-capa ${foto ? "" : "sem-foto"}" style="--cor:${corDoIndice(pontos().indexOf(g))}">
-              ${foto ? `<img class="ficha-foto" src="${esc(foto)}" alt="${esc(g.lugar)}">` : `<span class="ficha-emoji" aria-hidden="true">${l.icone}</span>`}
+              ${foto ? `<img class="ficha-foto" src="${esc(foto)}"${srcsetHd(g.id)} alt="${esc(g.lugar)}">` : `<span class="ficha-emoji" aria-hidden="true">${l.icone}</span>`}
               <a class="ficha-voltar" href="#/guia" aria-label="Voltar para Perto de você">${ico("voltar")}</a>
               <div class="ficha-titulo">
                 <p class="ficha-olho">${esc(l.cidade)}${ano ? ` · ${ano}` : ""}</p>
@@ -1630,7 +1635,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         : posicao ? `A ${formatarDist(d.km)} de você`
         : `${obrig(d) ? "Obrigatório" : "Comece por aqui"} · ${esc(d.l.cidade)}`;
       const destaqueHtml = `<section class="destaque destaque-alto" aria-labelledby="destaque-titulo" style="--cor:${corDoIndice(d.n)}">
-          ${fotoD ? `<img class="destaque-foto" src="${esc(fotoD)}" alt="">` : ""}
+          ${fotoD ? `<img class="destaque-foto" src="${esc(fotoD)}"${srcsetHd(d.p.id)} alt="">` : ""}
           ${controles}
           <div class="destaque-texto">
             <p class="destaque-olho">${olho}</p>
