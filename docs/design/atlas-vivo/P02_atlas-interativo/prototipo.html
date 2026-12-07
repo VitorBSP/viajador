@@ -13,6 +13,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viajador · P02 · Seletor territorial</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
   <style>
     /* =========================================================================
        1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
@@ -357,6 +358,7 @@
     .destino-cidades { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
     @media (max-width: 767px) {
       .destino { padding: 12px; }
+      [data-opcao="a"] .destino-cidades { display: none; }
       .destino-cidades { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     }
     .destino-marca {
@@ -375,6 +377,7 @@
     }
     @media (min-width: 768px) { .atlas-pe { padding: 16px 28px 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; } }
     .atlas-pe .btn-primary { width: 100%; }
+    .atlas-pe .btn-primary[hidden] { display: none; }
     @media (min-width: 768px) { .atlas-pe .btn-primary { width: auto; } }
     .atlas-nota { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); display: flex; gap: 8px; align-items: flex-start; }
     .atlas-nota .ico { width: 16px; height: 16px; margin-top: 2px; }
@@ -389,7 +392,19 @@
     .terr:not(.escolhido) { opacity: .5; }
     .atlas-legenda-viva { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
     .atlas-legenda-viva strong { color: var(--text-primary); font-weight: 600; }
-    @media (max-width: 767px) { .atlas-legenda-viva { display: none; } }
+    /* Ajustes escolhidos (A): marcas no mapa, lista curta no celular, bandeira na barra inferior */
+    .terr .pt-fui { fill: var(--success); opacity: 1; stroke: var(--bg-elevated); stroke-width: 1; }
+    .terr .pt-quero { fill: var(--bg-elevated); stroke: var(--brand-dourado); stroke-width: 2; opacity: 1; }
+    .atlas-marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .atlas-marcas span { display: inline-flex; align-items: center; gap: 6px; }
+    .marca-fui, .marca-quero { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .marca-fui { background: var(--success); }
+    .marca-quero { border: 2px solid var(--brand-dourado); }
+    .destino-marcas { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .destino-marcas span { display: inline-flex; align-items: center; gap: 6px; }
+    .v-bottom-nav .nav-ico { position: relative; }
+    .nav-bandeira { position: absolute; top: -3px; right: 2px; line-height: 0; }
+    .nav-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-elevated); }
 
     /* B · Duas capas: a foto do lugar é a escolha (S03 foto protagonista + Hallmark "a foto que é o lugar") */
     .atlas-corpo.so-capas { grid-template-columns: minmax(0, 1fr); }
@@ -490,6 +505,7 @@
         <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · Atlas</button>
         <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
         <button type="button" class="studio-btn" id="btn-sem-foto" aria-pressed="false">Sem foto</button>
+        <button type="button" class="studio-btn" id="btn-marcas" aria-pressed="false">Marcas: exemplo</button>
       </div>
     </div>
   </aside>
@@ -552,8 +568,9 @@
         semFoto: qs.get("semfoto") === "1",
         escolha: null,
         opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        marcas: qs.get("marcas") === "aparelho" ? "aparelho" : qs.get("marcas") === "nenhuma" ? "nenhuma" : "exemplo",
       };
-      const OPCOES = { a: "Atlas", b: "Duas capas", c: "Troca direta" };
+      const OPCOES = { a: "Atlas (escolhida)", b: "Duas capas", c: "Troca direta" };
 
       // Contornos reais (mesmos paths da P01). proj = [k, x0, y0, e]: x = (lon*k - x0)*e ; y = (-lat - y0)*e
       const CONTORNOS = {
@@ -594,9 +611,29 @@
           cidades: comGuia,
           rotCidades: semTrad ? "regiões" : "cidades",
           lingua: semTrad ? "Vocabulário gaúcho em português" : "Frases em espanhol com pronúncia",
-          pontos: (p.guia || []).filter((g) => Array.isArray(g.coords) && g.coords.length === 2).map((g) => g.coords),
+          pontos: (p.guia || []).filter((g) => Array.isArray(g.coords) && g.coords.length === 2),
+          marcas: marcasDe(cod),
         };
       }
+
+      // Já fui / Quero ir de cada destino. "aparelho" só LÊ as chaves reais do app (viajador:ja-fui:{pais}, viajador:quero-ir:{pais}),
+      // nunca grava. "exemplo" usa marcas de demonstração (3 obrigatórios visitados, 4 na lista), para ver o mapa preenchido.
+      function marcasDe(cod) {
+        const p = paises[cod];
+        if (state.marcas === "nenhuma") return { fui: new Set(), quero: new Set() };
+        if (state.marcas === "aparelho") {
+          let fui = {}, quero = [];
+          try { fui = JSON.parse(localStorage.getItem(`viajador:ja-fui:${cod}`)) || {}; } catch (e) {}
+          try { quero = JSON.parse(localStorage.getItem(`viajador:quero-ir:${cod}`)) || []; } catch (e) {}
+          return { fui: new Set(Object.keys(fui)), quero: new Set(Array.isArray(quero) ? quero : []) };
+        }
+        const obrig = new Set(p.lugares.flatMap((c) => c.itens.filter((l) => l.prioridade === "obrigatorio").map((l) => l.nome)));
+        const nomes = (p.guia || []).map((g) => g.lugar);
+        const fui = nomes.filter((n) => obrig.has(n)).slice(0, 3);
+        const quero = nomes.filter((n) => !fui.includes(n)).filter((_, i) => i % 7 === 3).slice(0, 4);
+        return { fui: new Set(fui), quero: new Set(quero) };
+      }
+      const marcasTxt = (m) => [m.fui.size ? `<span><i class="marca-fui" aria-hidden="true"></i>${m.fui.size} já fui</span>` : "", m.quero.size ? `<span><i class="marca-quero" aria-hidden="true"></i>${m.quero.size} quero ir</span>` : ""].filter(Boolean).join("");
 
       // ---------- Atlas: reprojeta os dois contornos num mesmo plano (equirretangular, lat. média do conjunto) ----------
       const KC = Math.cos((31 * Math.PI) / 180);
@@ -629,7 +666,12 @@
       function atlasSvg(escolhido) {
         const grupos = CODS.map((cod) => {
           const r = resumo(cod);
-          const pts = r.pontos.map((c) => { const [x, y] = proj(c); return `<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2"/>`; }).join("");
+          const ordem = (g) => (r.marcas.fui.has(g.lugar) ? 2 : r.marcas.quero.has(g.lugar) ? 1 : 0);
+          const pts = [...r.pontos].sort((a, b) => ordem(a) - ordem(b)).map((g) => {
+            const [x, y] = proj(g.coords);
+            const cls = r.marcas.fui.has(g.lugar) ? "pt pt-fui" : r.marcas.quero.has(g.lugar) ? "pt pt-quero" : "pt";
+            return `<circle class="${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${cls === "pt" ? 2.2 : 3.6}"/>`;
+          }).join("");
           const [cx, cy] = centro(cod);
           // Nome fora do contorno, para não brigar com os pontos
           const ny = cod === "rs" ? cy - 18 : cy + 6;
@@ -640,7 +682,8 @@
         }).join("");
         return `<svg viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-labelledby="atlas-mapa-legenda"><g class="atlas-cam" id="atlas-cam" style="${camera(escolhido)}">${grupos}</g></svg>
           <p class="atlas-legenda-viva num" id="atlas-legenda-viva" aria-hidden="true">${legendaViva(escolhido)}</p>
-          <figcaption id="atlas-mapa-legenda" class="sr">Contornos reais. Cada ponto é um lugar com história no guia.</figcaption>`;
+          <p class="atlas-marcas num" id="atlas-marcas">${marcasTxt(resumo(escolhido).marcas)}</p>
+          <figcaption id="atlas-mapa-legenda" class="sr">Contornos reais. Cada ponto é um lugar com história no guia; verdes são os que você já foi, com anel dourado os que quer ir. Toque num destino para trocar.</figcaption>`;
       }
 
       // Aproxima um pouco do destino escolhido, sem esconder o outro (os dois cabem no quadro)
@@ -673,6 +716,7 @@
                   ${ativo ? `<span class="destino-estado">${ico("check")}Destino atual</span>` : ""}
                 </span>
                 <span class="destino-fatos num" id="destino-${cod}-fatos">${plural(r.historias, "lugar com história", "lugares com história")} · ${plural(r.cidades.length, r.rotCidades === "regiões" ? "região" : "cidade", r.rotCidades)}</span>
+                ${marcasTxt(r.marcas) ? `<span class="destino-marcas num">${marcasTxt(r.marcas)}</span>` : ""}
                 <span class="destino-cidades" id="destino-${cod}-cidades">${esc(r.lingua)}. ${esc(r.cidades.join(", "))}.</span>
               </span>
               <span class="destino-marca" aria-hidden="true">${ico("check")}</span>
@@ -712,10 +756,11 @@
         const mesmo = escolhido === state.pais;
         const btn = document.getElementById("btn-confirmar");
         btn.innerHTML = mesmo ? `Continuar ${r.p.artigo === "o" ? "no" : "na"} ${esc(r.nome)}` : `Trocar para ${esc(r.nome)}${ico("seta")}`;
+        btn.hidden = state.opcao === "a";
         const nota = document.getElementById("atlas-nota");
         nota.classList.toggle("offline", !navigator.onLine);
         nota.innerHTML = navigator.onLine
-          ? `${ico("aparelho")}<span>Funciona sem internet. Quero ir e Já fui ficam guardados por destino.</span>`
+          ? (state.opcao === "a" ? `${ico("aparelho")}<span>Escolha um destino no mapa ou na lista para trocar; dá para desfazer. Funciona sem internet.</span>` : `${ico("aparelho")}<span>Funciona sem internet. Quero ir e Já fui ficam guardados por destino.</span>`)
           : `${ico("offline")}<span>Sem internet agora. Os dois destinos abrem do aparelho; só a GuIA espera a rede.</span>`;
       }
 
@@ -744,6 +789,8 @@
         if (cam) cam.setAttribute("style", camera(cod));
         const leg = document.getElementById("atlas-legenda-viva");
         if (leg) leg.innerHTML = legendaViva(cod);
+        const mar = document.getElementById("atlas-marcas");
+        if (mar) mar.innerHTML = marcasTxt(resumo(cod).marcas);
         const radio = document.querySelector(`input[name="destino"][value="${cod}"]`);
         if (radio && !radio.checked) radio.checked = true;
         rodapeAtlas(cod);
@@ -802,7 +849,7 @@
         const main = document.getElementById("conteudo-principal");
         main.classList.remove("trocando"); void main.offsetWidth; main.classList.add("trocando");
         const radio = document.querySelector(`input[name="territorio"][value="${novo}"]`);
-        if (radio) radio.focus();
+        if (radio) radio.focus(); else { const sel = document.getElementById("btn-territorio"); if (sel) sel.focus(); }
         const aviso = document.getElementById("aviso-troca");
         clearTimeout(timerAviso);
         if (desfeito) { aviso.hidden = true; state.anterior = null; document.getElementById("live-status").textContent = `De volta ${paises[novo].artigo === "o" ? "ao" : "à"} ${paises[novo].nome}.`; return; }
@@ -815,13 +862,23 @@
       function render() {
         const root = document.documentElement;
         root.dataset.pais = state.pais;
+        root.dataset.opcao = state.opcao;
         if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
         document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
         document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
         document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
         document.getElementById("btn-sem-foto").setAttribute("aria-pressed", String(state.semFoto));
+        document.getElementById("btn-marcas").textContent = `Marcas: ${{ exemplo: "exemplo", aparelho: "do aparelho", nenhuma: "nenhuma" }[state.marcas]}`;
 
         const { r, trio } = dadosPagina();
+        const expl = document.querySelector('.v-bottom-nav [data-pilar="explorar"]');
+        if (expl) {
+          const ic = expl.querySelector(".nav-ico");
+          let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); }
+          b.innerHTML = BANDEIRAS[state.pais] || "";
+          let s = expl.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; expl.appendChild(s); }
+          s.textContent = `, destino ${r.nome}`;
+        }
         document.title = `Viajador · ${r.nome}`;
         document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = r.semTrad ? "Vocabulário" : "Falar"; });
         const doPais = `${r.p.artigo === "o" ? "do" : "da"} ${r.nome}`;
@@ -917,9 +974,23 @@
         }
         if (e.target.closest("[data-fechar]")) { dlg.close("cancelar"); return; }
         const terr = e.target.closest("[data-terr]");
-        if (terr) { escolher(terr.dataset.terr); return; }
+        if (terr) { if (state.opcao === "a") trocarPeloAtlas(terr.dataset.terr); else escolher(terr.dataset.terr); return; }
+        // A: tocar num destino da lista também troca (setas do teclado só pré-visualizam; Enter troca)
+        const linha = e.target.closest(".destino");
+        if (linha && state.opcao === "a" && e.detail > 0 && e.target.tagName !== "INPUT") { e.preventDefault(); trocarPeloAtlas(linha.dataset.cod); return; }
+        if (e.target.id === "btn-marcas") { state.marcas = { exemplo: "aparelho", aparelho: "nenhuma", nenhuma: "exemplo" }[state.marcas]; render(); return; }
         const pilar = e.target.closest("[data-pilar]");
         if (pilar) document.getElementById("live-status").textContent = `Pilar ${pilar.dataset.pilar} selecionado.`;
+      });
+      function trocarPeloAtlas(cod) {
+        if (!paises[cod]) return;
+        const anterior = state.pais;
+        escolher(cod);
+        dlg.close("direto");
+        if (cod !== anterior) trocarDireto(cod, anterior);
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && state.opcao === "a" && dlg.open && e.target.name === "destino") { e.preventDefault(); trocarPeloAtlas(e.target.value); }
       });
       document.addEventListener("change", (e) => {
         if (e.target.name === "destino") escolher(e.target.value);

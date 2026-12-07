@@ -37,6 +37,34 @@ Base: avaliação das fontes em [REFERENCIAS.md](REFERENCIAS.md#avaliação-de-0
 - **P05-C · Página:** sem modal; seções em sequência (História, Repare, Frases/Palavras, Fontes) e índice "Nesta página" que acompanha a leitura no PC; `Voltar` do navegador e `Escape` voltam à lista com foco e rolagem preservados (S03, Impeccable).
 - **Correções em todas:** todas as transições em `180 ms`; rótulos da barra inferior e do aviso sem quebra no meio da palavra em `320 px`.
 
+## Escolhas da Onda 1 (07/12/2026)
+- **P02 = A · Atlas**, com os ajustes:
+  - legenda viva também no celular;
+  - pontos de `Já fui` (ponto verde cheio) e `Quero ir` (anel dourado) no mapa de cada destino, com contagem na legenda e na lista. O estúdio alterna `Marcas: exemplo` (padrão, 3 obrigatórios como fui e 4 como quero), `do aparelho` (só LÊ `viajador:ja-fui:{cod}` e `viajador:quero-ir:{cod}`) e `nenhuma`;
+  - lista mais curta no celular: só nome e números, sem a linha de cidades;
+  - tocar no mapa ou na linha da lista (ou Enter no rádio) já troca, sem botão; o aviso traz `Desfazer` e o foco volta ao seletor. As setas só pré-visualizam.
+- **P05 = A · Ficha**, com os ajustes:
+  - foto 60/40 no PC (`>= 960 px`);
+  - abas viram acordeão no celular (`< 768 px`), com História aberta;
+  - `Quero ir` e `Já fui` fixos no pé da ficha enquanto rola;
+  - setas `anterior` / `próximo` dentro da mesma cidade, na ordem do guia, sem fechar a ficha (foco fica na seta, rolagem volta ao topo, leitor de tela anuncia o lugar);
+  - check do `Já fui` maior (20 px, traço 2,4), botão marcado com fundo de sucesso e um pulo curto no instante da marcação (P09).
+- **Geral:**
+  - **Fontes empacotadas:** `Fraunces` (normal e itálico) e `Inter`, variáveis, subconjunto latino, `woff2` de `@fontsource-variable` 5.3.1, licença OFL, em [fontes/](fontes/) (cerca de 130 KB no total) e ligadas em P02, P05, P06 e P07. Na Fase 3 os 3 arquivos entram no app, no `NUCLEO` do `sw.js`, com subida de versão.
+  - **Bandeira do destino na barra inferior:** no canto do ícone de Explorar, com `, destino {nome}` para leitor de tela. Aplicada em P02, P05, P06 e P07.
+- **Próximas:** P03 (Álbum) e P04 (Roteiro) podem começar, porque dependiam da forma da ficha.
+
+## Onda 2 · opções de teste (P06 e P07, 07/12/2026)
+Mesmos tokens, dados e regras das ondas anteriores; aguardando escolha.
+- **P07-A · Cartões:** espanhol, pronúncia, tradução e dica num cartão com `Ouvir`, `Mostrar` e `Salvar`. No PC, índice de situações fixo à esquerda e cartões em 2 colunas.
+- **P07-B · Uma por vez:** um cartão grande com `‹ Ouvir ›`, arraste e setas do teclado, `n de N`. No PC, lista ao lado.
+- **P07-C · Mostrar primeiro:** linhas compactas; no celular o toque abre `Mostrar` direto. No PC, painel de alto contraste ao lado (1º clique escolhe, 2º abre).
+- **Comum ao P07:** abre direto na ferramenta; busca sem acento; atalhos Banheiro, Conta, Foto e Ajuda (UY); `Mostrar` em tela cheia com alto contraste, ajuste de tamanho, giro e tela sempre acesa onde houver; voz anima só quando começa de fato e avisa se não houver voz em espanhol. No RS, nada de `Ouvir`, `Mostrar` ou pronúncia.
+- **P06-A · Estrela:** avatar estrela dourada sobre Passaporte; resposta em texto editorial; a estrela só gira enquanto pensa.
+- **P06-B · Bússola:** a agulha aponta para o primeiro lugar citado; respostas com minimapa do contorno real e pinos; no PC, painel "Mapa da conversa".
+- **P06-C · Pato viajante:** avatar do pato de `img/duck-loading.webp`; caderno de perguntas, cartões de lugar com foto e sugestões por tema; no PC, índice "Nesta conversa".
+- **Comum ao P06:** sem IA no protótipo. A resposta é montada com o texto real do guia e diz isso (`Demonstração: resposta montada com o texto do guia, sem IA.`); cota de 30 por dia; estado sem internet pelo estúdio e pelos eventos reais do navegador.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

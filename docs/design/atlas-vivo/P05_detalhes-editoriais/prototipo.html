@@ -12,6 +12,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viajador · P05 · Ficha editorial</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
   <style>
     /* =========================================================================
        1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
@@ -479,6 +480,46 @@
       .indice a[aria-current="true"] { color: var(--text-primary); font-weight: 700; border-left-color: var(--aba-linha); }
     }
 
+
+    /* =========================================================================
+       AJUSTES ESCOLHIDOS (A · Ficha): foto 60/40 no PC, acordeão no celular,
+       Quero ir / Já fui fixos no pé, anterior / próximo da mesma cidade, check maior (P09)
+       ========================================================================= */
+    @media (min-width: 960px) { [data-opcao="a"] .ficha-grade { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+    .ficha-barra-topo .nav-lugares { display: flex; align-items: center; gap: 4px; flex: none; }
+    .nav-lugares .pos { min-width: 52px; text-align: center; font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .btn-redondo {
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary);
+      display: grid; place-items: center; cursor: pointer; transition: border-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+    }
+    .btn-redondo:hover { border-color: var(--brand-passaporte); }
+    .btn-redondo[disabled] { opacity: .35; cursor: default; }
+    .ficha-pe {
+      position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+      background: var(--bg-primary); border-top: 1px solid var(--border-sutil);
+    }
+    @media (min-width: 768px) { .ficha-pe { background: var(--bg-elevated); padding: 12px 28px 14px; justify-content: flex-end; } }
+    @media (max-width: 767px) { .ficha-pe .btn-sec { flex: 1; min-height: 48px; } }
+    .acc { border-bottom: 1px solid var(--border-sutil); }
+    .acc:first-child { border-top: 1px solid var(--border-sutil); }
+    .acc h3 { margin: 0; }
+    .acc-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 12px 0; border: 0; background: none; cursor: pointer;
+      color: var(--text-primary); font-family: var(--font-serif); font-size: var(--text-body); font-weight: 700; text-align: left;
+    }
+    .acc-btn .ico { color: var(--text-secondary); transition: transform var(--dur) var(--ease); }
+    .acc-btn[aria-expanded="true"] .ico { transform: rotate(180deg); }
+    .acc-painel { display: grid; gap: 14px; padding: 0 0 18px; }
+    .acc-painel[hidden] { display: none; }
+    /* Já fui com mais destaque: pílula cheia, check maior que se desenha e dá um leve pulo */
+    .btn-sec.ativo-verde { background: var(--success); border-color: var(--success); color: #FFFFFF; }
+    :root[data-tema="escuro"] .btn-sec.ativo-verde { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-sec.ativo-verde { color: #0C0E13; } }
+    .btn-sec[data-fui] .check-desenho { width: 20px; height: 20px; stroke-width: 2.4; }
+    .btn-sec.acabou-marcar .check-desenho { animation: pulo 360ms var(--ease); }
+    @keyframes pulo { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+    .ficha-marcado .ico { width: 18px; height: 18px; stroke-width: 2.4; }
+
     /* =========================================================================
        4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
        ========================================================================= */
@@ -505,6 +546,9 @@
     .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
     .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
     @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+    .v-bottom-nav .nav-ico { position: relative; }
+    .nav-bandeira { position: absolute; top: -3px; right: 2px; line-height: 0; }
+    .nav-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-elevated); }
   </style>
 </head>
 <body>
@@ -565,8 +609,10 @@
         origemSel: null,
         opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
         snap: "meio",
+        abertos: new Set(["historia"]),
       };
-      const OPCOES = { a: "Ficha", b: "Gaveta", c: "Página" };
+      const OPCOES = { a: "Ficha (escolhida)", b: "Gaveta", c: "Página" };
+      const acordeaoAtivo = () => state.opcao === "a" && innerWidth < 768;
 
       const CONTORNOS = {
         uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
@@ -578,6 +624,8 @@
       };
       const ICO = {
         voltar: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+        proximo: '<path d="M9 5.5 15.5 12 9 18.5"/>',
+        baixo: '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
         salvar: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
         check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
         ouvir: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
@@ -750,6 +798,7 @@
           <div class="ficha-barra-topo">
             <button type="button" class="btn-voltar" data-fechar aria-label="Voltar para a lista">${ico("voltar")}<span>Voltar</span></button>
             <p class="barra-titulo" aria-hidden="true">${esc(x.g.lugar)}</p>
+            ${state.opcao === "a" ? vizinhosHtml(x, d) : ""}
           </div>
           <div class="ficha-grade ${state.opcao === "b" ? "linear" : ""}">
             <div class="ficha-col-a">
@@ -771,10 +820,7 @@
               </div>
               <p class="ficha-resumo">${esc(x.g.resumo)}</p>
               ${fui ? `<p class="ficha-marcado num">${ico("check")}Você marcou em ${fmtData(fui)}</p>` : ""}
-              <div class="acoes">
-                ${fui ? "" : `<button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero aria-pressed="${quero}">${ico("salvar")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
-                <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>
-              </div>
+              ${state.opcao === "a" ? "" : acoesHtml(x)}
               <div class="acoes-util">
                 <button type="button" class="text-action" data-ouvir aria-pressed="${state.falando}">${state.falando ? '<span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ico("ouvir")}${state.falando ? "Parar a leitura" : "Ouvir a história"}</button>
                 <button type="button" class="text-action" data-mapa aria-expanded="${state.mapa}" aria-controls="mapa-inline">${ico("pin")}${state.mapa ? "Esconder o mapa" : "Ver no mapa"}</button>
@@ -783,12 +829,38 @@
                 ${contornoComPino(state.pais, x.g.coords)}
                 <p class="num"><strong>${esc(x.l.cidade)}</strong>${coords}<br>Mapa do guia, funciona sem internet.</p>
               </div>
+              ${acordeaoAtivo() ? `<div class="acordeao">${abas.map(([id, rot]) => `
+                <div class="acc"><h3><button type="button" class="acc-btn" id="acc-btn-${id}" data-acc="${id}" aria-expanded="${state.abertos.has(id)}" aria-controls="acc-${id}">${rot}${ico("baixo")}</button></h3>
+                  <div class="acc-painel" id="acc-${id}" role="region" aria-labelledby="acc-btn-${id}" ${state.abertos.has(id) ? "" : "hidden"}>${painelHtml(x, d, id)}</div></div>`).join("")}</div>` : `
               <div class="abas" role="tablist" aria-label="Sobre ${esc(x.g.lugar)}">
                 ${abas.map(([id, rot]) => `<button type="button" role="tab" class="aba" id="aba-${id}" aria-controls="painel-ficha" aria-selected="${state.aba === id}" tabindex="${state.aba === id ? 0 : -1}" data-aba="${id}">${rot}</button>`).join("")}
               </div>
-              <div class="painel" id="painel-ficha" role="tabpanel" aria-labelledby="aba-${state.aba}" tabindex="0">${painelHtml(x, d)}</div>
+              <div class="painel" id="painel-ficha" role="tabpanel" aria-labelledby="aba-${state.aba}" tabindex="0">${painelHtml(x, d)}</div>`}
             </div>
-          </div>`;
+          </div>
+          ${state.opcao === "a" ? `<div class="ficha-pe">${acoesHtml(x, true)}</div>` : ""}`;
+      }
+      function acoesHtml(x, noPe) {
+        const quero = state.quero.has(x.g.lugar);
+        const fui = state.fui.get(x.g.lugar);
+        const botoes = `${fui ? "" : `<button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero aria-pressed="${quero}">${ico("salvar")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
+          <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>`;
+        return noPe ? botoes : `<div class="acoes">${botoes}</div>`;
+      }
+      // Lugares da mesma cidade, na ordem do guia: anterior e próximo sem fechar a ficha
+      function vizinhos(x, d) {
+        const lista = d.pontos.filter((y) => y.l.cidade === x.l.cidade);
+        const i = lista.findIndex((y) => y.g.id === x.g.id);
+        return { lista, i, ant: lista[i - 1], prox: lista[i + 1] };
+      }
+      function vizinhosHtml(x, d) {
+        const v = vizinhos(x, d);
+        if (v.lista.length < 2) return "";
+        return `<div class="nav-lugares" role="group" aria-label="Outros lugares em ${esc(x.l.cidade)}">
+          <button type="button" class="btn-redondo" data-vizinho="-1" ${v.ant ? `aria-label="Anterior: ${esc(v.ant.g.lugar)}"` : 'aria-label="Anterior" disabled'}>${ico("voltar")}</button>
+          <span class="pos" aria-hidden="true">${v.i + 1} de ${v.lista.length}</span>
+          <button type="button" class="btn-redondo" data-vizinho="1" ${v.prox ? `aria-label="Próximo: ${esc(v.prox.g.lugar)}"` : 'aria-label="Próximo" disabled'}>${ico("proximo")}</button>
+        </div>`;
       }
 
       // C · Página editorial: mesma informação, sem modal, seções em sequência
@@ -884,6 +956,7 @@
         state.aberto = id;
         state.aba = "historia";
         state.mapa = false;
+        state.abertos = new Set(["historia"]);
         state.origemSel = origem && origem.dataset && origem.dataset.abrir ? `[data-abrir="${CSS.escape(origem.dataset.abrir)}"]` : null;
         state.scrollPagina = window.scrollY;
         if (state.opcao === "c") {
@@ -986,6 +1059,7 @@
         if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
         const d = dados();
         document.title = `Viajador · ${d.p.nome}`;
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
         document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
         document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
         root.dataset.opcao = state.opcao;
@@ -1018,6 +1092,21 @@
         const abrir = t.closest("[data-abrir]");
         if (abrir) { abrirFicha(abrir.dataset.abrir, abrir); return; }
         if (t.closest("[data-fechar]")) { dlg.close(); return; }
+        const viz = t.closest("[data-vizinho]");
+        if (viz && state.aberto) {
+          const d0 = dados(); const x0 = d0.pontos.find((p) => p.g.id === state.aberto);
+          const v = vizinhos(x0, d0); const alvo = Number(viz.dataset.vizinho) > 0 ? v.prox : v.ant;
+          if (!alvo) return;
+          pararLeitura(); state.aberto = alvo.g.id; state.aba = "historia"; state.mapa = false; state.abertos = new Set(["historia"]);
+          document.getElementById("ficha-rolagem").scrollTop = 0; document.getElementById("ficha-rolagem").classList.remove("rolou");
+          renderFicha(`[data-vizinho="${viz.dataset.vizinho}"]:not([disabled])`);
+          if (document.activeElement === document.body || !document.activeElement.closest("#dlg-ficha")) { const vt = document.querySelector("#dlg-ficha [data-fechar]"); if (vt) vt.focus(); }
+          const u = new URL(location.href); u.searchParams.set("lugar", alvo.g.id); history.replaceState(null, "", u);
+          avisar(`${alvo.g.lugar}, ${v.i + (Number(viz.dataset.vizinho) > 0 ? 2 : 0)} de ${v.lista.length} em ${alvo.l.cidade}.`);
+          return;
+        }
+        const acc = t.closest("[data-acc]");
+        if (acc) { const id = acc.dataset.acc; if (state.abertos.has(id)) state.abertos.delete(id); else state.abertos.add(id); renderFicha(`[data-acc="${id}"]`); return; }
         const aba = t.closest("[data-aba]");
         if (aba) { state.aba = aba.dataset.aba; renderFicha(`#aba-${state.aba}`); return; }
         if (!state.aberto) {
@@ -1111,6 +1200,8 @@
       window.addEventListener("pointerup", soltar);
       window.addEventListener("pointercancel", soltar);
       dlg.addEventListener("wheel", (e) => { if (gavetaAtiva() && state.snap === "meio" && e.deltaY > 0) { e.preventDefault(); aplicarSnap("cheio"); } }, { passive: false });
+      let eraAcordeao = acordeaoAtivo();
+      window.addEventListener("resize", () => { if (dlg.open && state.opcao === "a" && acordeaoAtivo() !== eraAcordeao) { eraAcordeao = acordeaoAtivo(); renderFicha(); } else eraAcordeao = acordeaoAtivo(); });
       window.addEventListener("resize", () => { if (dlg.open && state.opcao === "b") { if (gavetaAtiva()) aplicarSnap(state.snap); else dlg.style.removeProperty("--y"); } });
       dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
       document.getElementById("ficha-rolagem").addEventListener("scroll", (e) => {

@@ -123,7 +123,7 @@ Mesmo ambiente da P02.
 ### Limites da Onda 1
 
 - Só Chromium headless no Linux. Falta Safari/iOS real, Firefox e leitor de tela (VoiceOver/TalkBack).
-- `Fraunces` e `Inter` não estão no repositório e o protótipo não usa CDN: as capturas usam os fallbacks (`Georgia`/`system-ui`).
+- `Fraunces` e `Inter` não estão no repositório e o protótipo não usa CDN: as capturas usam os fallbacks (`Georgia`/`system-ui`). Resolvido em 07/12/2026: as fontes estão em `fontes/` (ver abaixo).
 - Fotos de `img/guia/` têm até `500 px` de largura: a foto `16:10` da ficha fica um pouco ampliada em `768 px` (cerca de `660 px` de largura). Fica nítida no celular e no PC (`~520 px`).
 - `speechSynthesis` não foi testado com voz real (headless não tem vozes); o caminho sem voz avisa `Seu navegador não tem voz.`
 - Nenhum arquivo de produção alterado.
@@ -142,3 +142,14 @@ Mesmo ambiente (Chromium headless 158.0.8127.36, Playwright 1.63.0, HTTP local).
 - **Pacotes autocontidos:** `viajador-P02-opcoes.html` e `viajador-P05-opcoes.html` (cerca de `4,3 MB` cada, dados e 140 fotos WebP embutidos) abertos via `file://` em modo avião nas 3 opções: zero erro, zero requisição externa, zero imagem quebrada.
 - **Limite:** o arraste da gaveta foi testado com mouse no Chromium; falta toque real em iOS/Android.
 
+
+## Fase 2 · Onda 2 (P06, P07) e ajustes escolhidos de P02-A e P05-A (07/12/2026)
+
+Mesmo ambiente (Chromium headless, Playwright, HTTP local).
+
+- **Matriz (`288/288 OK`):** P02, P05, P06 e P07 × 3 opções × 6 viewports (`320`, `360`, `390`, `768`, `1024`, `1440`) × claro/escuro × UY/RS, com o estado aberto (atlas, ficha, uma resposta da GuIA). Critérios: sem rolagem lateral, zero erro de JS, zero requisição externa, zero texto `< 13 px` acima da dobra, zero `transition: all`, zero caixa-alta, zero fonte mono, zero emoji, zero travessão, zero Service Worker, bandeira do destino na barra inferior e, no RS, nada de `Ouvir`, `Mostrar` ou pronúncia.
+- **Interações P06/P07 (`43/43 OK`):** busca e destaque sem acento, `Esc` limpa, troca de aba, cartão a cartão com setas e arraste, `Mostrar` abre e fecha devolvendo o foco, ajuste de tamanho e giro, aviso sem voz, perguntas que acham lugar, gíria, comida e "perto de mim", termo citado que não existe no guia, cota que acaba e volta, sem internet.
+- **Ajustes P02-A (`30/30 OK`):** bandeira na barra, `Fraunces` carregada, legenda no celular, marcas no mapa, sem botão de confirmar, cidades escondidas no celular, setas só pré-visualizam, toque no mapa e na lista troca, `Enter` troca, `Desfazer` volta, foco no seletor, `Escape` fecha e devolve o foco.
+- **Ajustes P05-A (`23/23 OK`):** acordeão no celular e abas no PC, foto 60/40, pé fixo visível ao rolar, `Já fui` com destaque e check `>= 19 px`, anterior/próximo da mesma cidade com foco mantido, 1º lugar com `anterior` desativado, `Escape` fecha e devolve o foco ao cartão.
+- **Fontes:** `document.fonts.check` confirma `Fraunces` e `Inter` carregadas do próprio repositório, sem requisição externa.
+- **Limites:** sem voz real (headless), sem toque real em iOS/Android, sem leitor de tela. Nenhum arquivo de produção alterado.

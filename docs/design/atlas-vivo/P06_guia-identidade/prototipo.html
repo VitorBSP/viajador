@@ -11,6 +11,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viajador · P06 · GuIA</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
   <style>
     /* =========================================================================
        1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
@@ -425,6 +426,9 @@
       .indice-conversa p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
       .fotos-lugares { margin: 0; padding: 0; }
     }
+    .v-bottom-nav .nav-ico { position: relative; }
+    .nav-bandeira { position: absolute; top: -3px; right: 2px; line-height: 0; }
+    .nav-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-elevated); }
   </style>
 </head>
 <body>
@@ -759,6 +763,7 @@
         root.dataset.estado = state.offline ? "offline" : state.pensando ? "pensando" : "online";
         if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
         document.title = `Viajador · GuIA · ${d.p.nome}`;
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
         document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
         document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
         document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
