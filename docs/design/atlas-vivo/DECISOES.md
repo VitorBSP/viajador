@@ -65,6 +65,17 @@ Mesmos tokens, dados e regras das ondas anteriores; aguardando escolha.
 - **P06-C · Pato viajante:** avatar do pato de `img/duck-loading.webp`; caderno de perguntas, cartões de lugar com foto e sugestões por tema; no PC, índice "Nesta conversa".
 - **Comum ao P06:** sem IA no protótipo. A resposta é montada com o texto real do guia e diz isso (`Demonstração: resposta montada com o texto do guia, sem IA.`); cota de 30 por dia; estado sem internet pelo estúdio e pelos eventos reais do navegador.
 
+## Onda 2 · opções de teste (P03 e P04, 07/12/2026)
+Mesmos tokens, dados e regras; aguardando escolha.
+- **P03-A · Passaporte:** capa azul Passaporte com o contorno do destino em ouro e o selo `x de N`; cada cidade (UY) ou região (RS) é uma página de papel. No PC, capa e índice fixos à esquerda e a página aberta à direita.
+- **P03-B · Estante:** uma capa por cidade ou região numa estante horizontal (setas do teclado andam entre elas); a foto da capa sai do cinza e ganha cor conforme a porcentagem do nível escolhido.
+- **P03-C · Leque de postais:** os 5 últimos lugares visitados num leque que abre e escolhe postal; as páginas mostram os visitados primeiro, como postais, e os vagos tracejados.
+- **Comum ao P03:** níveis Turista, Viajante e Explorador e a contagem copiados literalmente de `app.js` (`NIVEIS_ALBUM`, `contaAlbum`); carimbo com a data ao marcar `Já fui` e `Desfazer`; selo da página quando um nível fecha, com a comemoração local de `parabens` (mesma regra do `giria()` do app); estados vazio, parcial e completo; compartilhar só ao tocar e só texto. Nada escrito sobre as fotos; a figurinha da opção A não tem moldura porque a página já é a superfície (sem cartão dentro de cartão). `Já fui` com o destaque escolhido no P05-A.
+- **P04-A · Linha do tempo:** todos os dias em sequência, manhã, tarde e noite, com foto pequena, tempo, distância da parada anterior, estrada e jantar; régua de dias à direita no PC a partir de `1280 px`, que acompanha a leitura.
+- **P04-B · Em viagem:** um dia por vez, próxima parada em destaque e as feitas embaixo; `Cheguei` marca `Já fui` (o mesmo modelo do álbum) com `Desfazer`. Na Fase 3 o plano do dia precisa ficar congelado (o automático tira quem já foi), usando o `salvos` que já existe em `viajador:roteiro:{pais}`.
+- **P04-C · Mapa junto:** a trilha do dia desenhada com as coordenadas do guia (sem mapa externo) ligada à linha do tempo: pino leva à parada e vice-versa, por toque e teclado. Pinos a poucos metros se afastam o bastante para todos aparecerem (é esquema, não mapa em escala).
+- **Comum ao P04:** abre direto na ferramenta; o roteiro sai do `montarRoteiro()` e do `diasParaIncluir()` copiados literalmente de `app.js` pelo montador (conferido: 10 de 10 casos iguais ao app em UY e RS). Sem horários inventados; estrada declarada como estimativa (linha reta x 1,3 a 70 km/h). No celular, depois que o roteiro existe, as escolhas viram uma linha de resumo com `Ajustar`, como no app.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

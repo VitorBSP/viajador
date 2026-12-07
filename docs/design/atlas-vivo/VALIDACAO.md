@@ -153,3 +153,11 @@ Mesmo ambiente (Chromium headless, Playwright, HTTP local).
 - **Ajustes P05-A (`23/23 OK`):** acordeão no celular e abas no PC, foto 60/40, pé fixo visível ao rolar, `Já fui` com destaque e check `>= 19 px`, anterior/próximo da mesma cidade com foco mantido, 1º lugar com `anterior` desativado, `Escape` fecha e devolve o foco ao cartão.
 - **Fontes:** `document.fonts.check` confirma `Fraunces` e `Inter` carregadas do próprio repositório, sem requisição externa.
 - **Limites:** sem voz real (headless), sem toque real em iOS/Android, sem leitor de tela. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 2 · P03 (Álbum) e P04 (Roteiro) (07/12/2026)
+
+- **Matriz (`144/144 OK`):** 2 protótipos × 3 opções × 6 viewports × claro/escuro × UY/RS, com os mesmos critérios da Onda 2 (página aberta no P03-A celular).
+- **Motor do roteiro:** o `montarRoteiro()` copiado pelo montador dá a mesma agenda, os mesmos de fora e a mesma fração de estrada que o do `app.js` em 10 de 10 casos (UY e RS, 1 a 5 dias, com e sem limite).
+- **Interações (`75/75 OK`):** P04: teto de 25%, escolhas recolhidas e `Esc`, mais um dia com foco mantido, tirar cidade, estado vazio, abrir e fechar parada com `Esc`, tirar do roteiro e `Desfazer` com foco, Do meu jeito só com os Quero ir, régua de dias no PC, `Cheguei` e `Desfazer`, dia completo e próximo dia, pino e `Enter` levam à parada, troca de dia, RS nas 3 opções. P03: contagem real da capa, página com foco no título e `Esc` de volta, colar com carimbo e `Desfazer`, selo Turista com frase local ao fechar a página, troca de nível, compartilhar só ao tocar, vazio, completo com 3 selos, estante com setas, leque, abas de página, RS com 146 lugares. Nada gravado no `localStorage`.
+- **Arquivo único da Onda 2:** `viajador-onda2-P03-P04-P06-P07.html` (cerca de `5,4 MB`, dados, 140 fotos WebP, pato e fontes embutidos) aberto via `file://`: `139/140` (a falha é do critério: a capa do P03-A no celular não tem foto), zero erro de JS, zero requisição externa, fontes carregadas, painel de ajustes copiando as 4 escolhas.
+- **Limites:** sem toque real em iOS/Android e sem leitor de tela. Nenhum arquivo de produção alterado.

@@ -1,0 +1,838 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 · P03 · Álbum "Por onde andei", direção Concierge de Bordo.
+     - Três opções para comparar (?opcao=a|b|c): A · Passaporte, B · Estante, C · Leque de postais.
+     - Conteúdo 100% real (data/uy.js, data/rs.js): uma página por cidade (UY) ou região (RS), na ordem do dado; figurinha com a foto
+       de img/guia/{id}.jpg quando existe; níveis Turista, Viajante e Explorador e a contagem copiados literalmente de app.js
+       (NIVEIS_ALBUM, contaAlbum) pelo montar.py; comemoração local de `parabens`, igual ao giria() do app.
+     - Já fui com carimbo (P09) e Desfazer; carimbo de página quando um nível fecha. Compartilhar só por ação explícita, só texto.
+     - Marcas: exemplo, do aparelho (só LÊ viajador:ja-fui:{pais}), vazio ou completo. Estado só em memória.
+       Zero CDN, zero Service Worker, zero emojis na UI, nada escrito sobre as fotos. -->
+<html lang="pt-BR" data-pais="uy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P03 · Álbum</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
+  <style>
+    /* =========================================================================
+       1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-primary: #F8F6F1;
+      --bg-secondary: #EFECE5;
+      --bg-elevated: #FFFFFF;
+      --text-primary: #162032;
+      --text-secondary: #4B5968;
+      --border-sutil: #E3DDD1;
+
+      --brand-passaporte: #103269;
+      --brand-passaporte-hover: #18448C;
+      --brand-dourado: #F2C96B;
+      --territorio: #2F6E96;
+      --territorio-soft: #E7F1F7;
+      --success: #1F5B3E;
+      --success-bg: #E3F3EA;
+      --chip-active-bg: #E6EEFB;
+      --action-text: #103269;
+      --warning: #8C5300;
+      --focus: #1B4B99;
+
+      --shadow-soft: 0 12px 32px rgba(22, 32, 50, .08), 0 2px 8px rgba(22, 32, 50, .04);
+      --shadow-float: 0 18px 44px rgba(22, 32, 50, .11), 0 2px 10px rgba(22, 32, 50, .05);
+
+      --font-serif: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --text-heading: clamp(1.5rem, 2.4vw, 2rem);
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+      --grain-opacity: .018;
+
+      --aba-linha: var(--brand-passaporte);
+    }
+    :root[data-pais="rs"] { --territorio: #2E5D40; --territorio-soft: #E4EFE8; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --bg-primary: #0C0E13;
+        --bg-secondary: #07080B;
+        --bg-elevated: #141821;
+        --text-primary: #F5F3EE;
+        --text-secondary: #A6B4C9;
+        --border-sutil: rgba(255, 255, 255, .12);
+        --territorio: #87BFE0;
+        --territorio-soft: #172738;
+        --success: #81D6A4;
+        --success-bg: #132C20;
+        --chip-active-bg: #1C2B47;
+        --action-text: #B7D2FF;
+        --warning: #F2C96B;
+        --focus: #8BB4FF;
+        --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+        --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+        --aba-linha: var(--brand-dourado);
+      }
+      :root[data-pais="rs"]:not([data-tema="claro"]) { --territorio: #7BC99A; --territorio-soft: #142B20; }
+    }
+    :root[data-tema="escuro"] {
+      color-scheme: dark;
+      --bg-primary: #0C0E13;
+      --bg-secondary: #07080B;
+      --bg-elevated: #141821;
+      --text-primary: #F5F3EE;
+      --text-secondary: #A6B4C9;
+      --border-sutil: rgba(255, 255, 255, .12);
+      --territorio: #87BFE0;
+      --territorio-soft: #172738;
+      --success: #81D6A4;
+      --success-bg: #132C20;
+      --chip-active-bg: #1C2B47;
+      --action-text: #B7D2FF;
+      --warning: #F2C96B;
+      --focus: #8BB4FF;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+      --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+      --aba-linha: var(--brand-dourado);
+    }
+    :root[data-pais="rs"][data-tema="escuro"] { --territorio: #7BC99A; --territorio-soft: #142B20; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0; position: relative;
+      background: var(--bg-primary); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55;
+      overflow-x: clip; overflow-wrap: anywhere;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+    img { display: block; max-width: 100%; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--action-text); }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Barra de estúdio (só para revisar o protótipo) */
+    .studio-bar { position: relative; z-index: 40; background: #0B111C; color: #DCE5F4; border-bottom: 1px solid rgba(255, 255, 255, .1); padding: 8px 16px; font-size: var(--text-sm); }
+    .studio-inner { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .studio-btn {
+      min-height: 34px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #F5F3EE; font-size: var(--text-sm); font-weight: 500;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .studio-btn:hover { background: rgba(255, 255, 255, .1); }
+    .studio-btn[aria-pressed="true"] { background: #F5F3EE; color: #101B29; border-color: #F5F3EE; }
+
+    /* =========================================================================
+       2. TOPBAR E GRADE DE LUGARES (mesmo vocabulário visual da P01)
+       ========================================================================= */
+    .topbar { position: relative; z-index: 15; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+    @media (min-width: 768px) { .topbar { padding: 20px 28px 16px; } }
+    .topbar-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex: none; }
+    .marca-simbolo { width: 32px; height: 32px; flex: none; }
+    .marca-sol { fill: var(--brand-dourado); }
+    .marca-raios { stroke: var(--brand-dourado); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .marca-estrada { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+    .logo-txt { font-family: var(--font-serif); font-weight: 700; font-size: 1.375rem; line-height: 1; letter-spacing: -.02em; }
+    .nav-desktop { display: none; }
+    @media (min-width: 960px) {
+      .nav-desktop { display: flex; align-items: center; gap: 4px; }
+      .nav-desktop button {
+        position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+        border: 0; border-radius: 999px; background: none; color: inherit; opacity: .76; font-size: var(--text-body); font-weight: 500; cursor: pointer;
+        transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .nav-desktop button:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+      .nav-desktop button[aria-current="page"] { opacity: 1; font-weight: 700; }
+      .nav-desktop button[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: currentColor; }
+      .nav-desktop .nav-guia { opacity: 1; font-weight: 700; }
+      .nav-desktop .nav-guia .ico { width: 15px; height: 15px; }
+    }
+    .territorio-rot { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); font-size: var(--text-sm); font-weight: 600; }
+    .bandeira { width: 20px; height: 14px; border-radius: 3px; flex: none; }
+
+    .pagina { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 16px 16px calc(108px + env(safe-area-inset-bottom)); display: grid; gap: 20px; }
+    @media (min-width: 768px) { .pagina { padding: 24px 28px calc(108px + env(safe-area-inset-bottom)); } }
+    @media (min-width: 960px) { .pagina { padding-bottom: 56px; } }
+    .pagina > * { min-width: 0; }
+    .pag-h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.04; letter-spacing: -.028em; }
+    .pag-sub { margin: 8px 0 0; color: var(--text-secondary); }
+
+    .city-tabs-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .city-tabs-wrap::-webkit-scrollbar { display: none; }
+    .city-tabs { display: inline-flex; gap: 22px; padding: 2px 2px 0; }
+    .city-tab {
+      position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease);
+    }
+    .city-tab:hover { color: var(--text-primary); }
+    .city-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .city-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+
+    .rodape-min { padding-top: 16px; border-top: 1px solid var(--border-sutil); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .rodape-desk { display: none; }
+    @media (min-width: 960px) {
+      .rodape-min { display: none; }
+      .rodape-desk { display: block; position: relative; z-index: 2; border-top: 1px solid var(--border-sutil); background: var(--bg-secondary); overflow: hidden; }
+      .rodape-desk-in { max-width: 1160px; margin: 0 auto; padding: 36px 28px 0; display: grid; gap: 20px; }
+      .rodape-desk-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; font-size: var(--text-sm); color: var(--text-secondary); }
+      .rodape-desk-row strong { color: var(--text-primary); font-weight: 600; }
+      .wordmark-cut { height: 96px; overflow: hidden; user-select: none; }
+      .wordmark-cut p {
+        margin: 0; font-family: var(--font-serif); font-style: italic; font-size: clamp(4.75rem, 11vw, 8.75rem); line-height: .9; letter-spacing: -.03em;
+        background: linear-gradient(180deg, rgba(22, 32, 50, .20) 0%, rgba(22, 32, 50, .02) 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      :root[data-tema="escuro"] .wordmark-cut p { background: linear-gradient(180deg, rgba(250, 246, 238, .26) 0%, rgba(250, 246, 238, .02) 95%); -webkit-background-clip: text; background-clip: text; }
+    }
+
+    .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .btn-sec { background: var(--bg-primary); } }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-sec:active { transform: scale(.97); }
+    .btn-sec.ativo-ouro { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+    .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .btn-sec .ico { width: 17px; height: 17px; }
+    /* Checkmark que se desenha ao marcar Já fui (P09) */
+    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur) var(--ease); }
+    .btn-sec[aria-pressed="false"] .check-desenho { opacity: .55; }
+    /* =========================================================================
+       4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
+       ========================================================================= */
+    .v-bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+      padding: 4px max(4px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+      background: var(--bg-elevated); border-top: 1px solid var(--border-sutil); box-shadow: 0 -2px 14px rgba(10, 20, 40, .08);
+    }
+    .v-bottom-nav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      white-space: nowrap; overflow-wrap: normal; letter-spacing: -.01em;
+    }
+    .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+    .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
+    .v-bottom-nav button[aria-current="page"] .nav-ico { background: var(--chip-active-bg); }
+    .v-bottom-nav .nav-guia { font-weight: 700; }
+    .v-bottom-nav .nav-guia .nav-ico {
+      width: 52px; height: 52px; margin-top: -24px; border-radius: 17px;
+      background: linear-gradient(150deg, #1B4B99, #103269); color: var(--brand-dourado);
+      box-shadow: 0 0 0 4px var(--bg-elevated), 0 8px 18px rgba(16, 50, 105, .34);
+    }
+    .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
+    .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
+    @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+
+    /* =========================================================================
+       P03 · COMUM ÀS 3 OPÇÕES
+       ========================================================================= */
+    .album { gap: 20px; }
+    .grade-a, .grade-b, .grade-c, .col { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+    .grade-a > *, .grade-b > *, .grade-c > *, .col > * { min-width: 0; }
+    .titulo-album { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); letter-spacing: -.02em; }
+    .sub { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+    .niveis-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .niveis-wrap::-webkit-scrollbar { display: none; }
+    .niveis { display: inline-flex; gap: 22px; }
+    .nivel-tab { position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease); }
+    .nivel-tab:hover { color: var(--text-primary); }
+    .nivel-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .nivel-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+    .barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+    .barra-rot { font-size: var(--text-sm); color: var(--text-secondary); }
+    .barra-rot strong { color: var(--text-primary); font-weight: 700; }
+    .barra-num { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .trilho { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--border-sutil); overflow: hidden; }
+    .trilho span { display: block; height: 100%; border-radius: inherit; background: var(--success); transform-origin: left; transition: transform var(--dur) var(--ease); }
+    .barras { display: grid; gap: 12px; }
+    .acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Figurinha: foto limpa em cima, legenda e ação embaixo (nada sobre a foto) */
+    .figs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (min-width: 600px) { .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1200px) { .figs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .fig { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 8px 8px 10px; border-radius: 16px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); min-width: 0; transition: border-color var(--dur) var(--ease); }
+    .fig.vaga { background: transparent; border-style: dashed; }
+    .fig-foto { aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--territorio-soft); display: grid; place-items: center; }
+    .fig-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity var(--dur) var(--ease); }
+    .fig.vaga .fig-foto img { filter: grayscale(1); opacity: .45; }
+    .fig-foto svg { width: 46%; height: auto; }
+    .fig-foto svg path { fill: none; stroke: var(--territorio); stroke-width: 6; }
+    .fig-foto svg circle { fill: var(--brand-dourado); }
+    .fig.vaga .fig-foto svg path { stroke-dasharray: 10 8; }
+    .fig-leg { display: grid; gap: 4px; align-content: start; min-width: 0; }
+    .fig-num { font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .fig-nome { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .fig.vaga .fig-nome { color: var(--text-secondary); font-weight: 500; }
+    .fig-tipo { font-size: var(--text-sm); color: var(--text-secondary); display: inline-flex; align-items: center; gap: 4px; }
+    .fig-tipo .ico { width: 14px; height: 14px; color: var(--brand-dourado); fill: var(--brand-dourado); }
+    .carimbo { justify-self: start; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 2px solid var(--success); border-radius: 6px; color: var(--success); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; transform: rotate(-3deg); }
+    .carimbo .ico { width: 14px; height: 14px; stroke-width: 2.6; }
+    .carimbo.batendo { animation: carimbar var(--dur) var(--ease) both; }
+    @keyframes carimbar { from { transform: rotate(-12deg) scale(1.6); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
+    .fig .btn-sec { width: 100%; }
+    /* Já fui com o destaque escolhido no P05-A (P09): fundo cheio de sucesso e check maior */
+    .btn-sec.ativo-verde { background: var(--success); border-color: var(--success); color: #FFFFFF; }
+    :root[data-tema="escuro"] .btn-sec.ativo-verde { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-sec.ativo-verde { color: #0C0E13; } }
+    .btn-sec.ativo-verde .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+
+    /* Página do álbum */
+    .pagina-album { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--border-sutil); min-width: 0; scroll-margin-top: 16px; }
+    [data-opcao="a"] .pagina-album { padding: 18px 16px; border: 0; border-radius: 6px 22px 22px 6px; background: var(--bg-elevated); box-shadow: var(--shadow-soft); }
+    @media (min-width: 768px) { [data-opcao="a"] .pagina-album { padding: 24px; } }
+    [data-opcao="a"] .fig { padding: 0; border: 0; background: none; border-radius: 0; }
+    [data-opcao="a"] .fig.vaga .fig-foto { outline: 1.5px dashed var(--border-sutil); outline-offset: -1.5px; }
+    .pag-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+    .pag-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); letter-spacing: -.02em; }
+    .pag-topo span { font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .selos { display: flex; flex-wrap: wrap; gap: 12px; }
+    .selo-pagina { display: grid; justify-items: center; align-content: center; gap: 0; width: 112px; height: 112px; border-radius: 50%; border: 3px double var(--brand-passaporte); color: var(--brand-passaporte); text-align: center; transform: rotate(var(--gira, -6deg)); }
+    :root:not([data-tema="claro"]) .selo-pagina { border-color: var(--brand-dourado); color: var(--brand-dourado); }
+    @media (prefers-color-scheme: light) { :root:not([data-tema="escuro"]) .selo-pagina { border-color: var(--brand-passaporte); color: var(--brand-passaporte); } }
+    :root[data-tema="claro"] .selo-pagina { border-color: var(--brand-passaporte); color: var(--brand-passaporte); }
+    .selo-pagina strong { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--text-body); }
+    .selo-pagina span { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+    .selo-pagina.batendo { animation: carimbar var(--dur) var(--ease) both; }
+    .pag-nav { display: flex; justify-content: space-between; gap: 8px; }
+    .vazio { padding: 22px 18px; border-radius: 18px; border: 1px dashed var(--border-sutil); display: grid; gap: 10px; justify-items: start; }
+    .vazio h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); }
+    .vazio p { margin: 0; color: var(--text-secondary); max-width: 40ch; }
+    .voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--action-text); font-weight: 600; cursor: pointer; }
+    .indice { list-style: none; margin: 0; padding: 0; display: grid; }
+    .indice button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 56px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--border-sutil); background: none; color: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur) var(--ease); }
+    .indice button:hover { background: var(--bg-secondary); }
+    .indice button[aria-current="true"] { background: var(--chip-active-bg); }
+    .indice strong { font-weight: 600; overflow-wrap: anywhere; }
+    .indice .conta { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .slots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; }
+    .slots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text-secondary); }
+    .slots i.on { background: var(--success); border-color: var(--success); }
+    .indice .completa strong::after { content: " · completa"; font-weight: 500; color: var(--success); font-size: var(--text-sm); }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button[hidden] { display: none; }
+    @media (min-width: 960px) { .toast { bottom: 24px; } }
+
+    /* =========================================================================
+       A · PASSAPORTE (capa azul com selo dourado, páginas em papel)
+       ========================================================================= */
+    .passaporte { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; align-items: end; padding: 22px 20px; min-height: 220px; border-radius: 10px 22px 22px 10px; background: linear-gradient(160deg, #18448C, #103269 60%, #0B2350); color: #F5F3EE; box-shadow: var(--shadow-float), inset 6px 0 0 rgba(0, 0, 0, .18); overflow: hidden; }
+    .passaporte .contorno { position: absolute; right: -24px; top: -10px; width: 62%; max-width: 260px; height: auto; opacity: .9; }
+    .passaporte .contorno path { fill: none; stroke: var(--brand-dourado); stroke-width: 2.4; }
+    .passaporte .contorno .dentro { fill: rgba(242, 201, 107, .16); stroke: none; }
+    .passaporte .texto { grid-row: 2; position: relative; display: grid; gap: 6px; }
+    .passaporte h1 { margin: 0; font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.02; letter-spacing: -.02em; color: var(--brand-dourado); }
+    .passaporte p { margin: 0; font-size: var(--text-sm); color: #DCE5F4; }
+    .selo-ouro { grid-row: 1; justify-self: start; position: relative; display: grid; place-items: center; text-align: center; width: 92px; height: 92px; border-radius: 50%; border: 2px solid var(--brand-dourado); color: var(--brand-dourado); }
+    .selo-ouro strong { display: block; font-size: var(--text-heading); line-height: 1; font-variant-numeric: tabular-nums; }
+    .selo-ouro span { display: block; font-size: var(--text-sm); }
+    @media (min-width: 960px) {
+      [data-opcao="a"] .grade-a { grid-template-columns: 380px minmax(0, 1fr); align-items: start; gap: 36px; }
+      [data-opcao="a"] .lado-capa { position: sticky; top: 16px; display: grid; gap: 16px; }
+    }
+
+    /* =========================================================================
+       B · ESTANTE (capas por cidade/região, navegação horizontal)
+       ========================================================================= */
+    .estante-wrap { margin: 0 -16px; padding: 4px 16px 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; border-bottom: 3px solid var(--border-sutil); }
+    .estante-wrap::-webkit-scrollbar { display: none; }
+    @media (min-width: 768px) { .estante-wrap { margin: 0 -28px; padding: 4px 28px 14px; } }
+    .estante { list-style: none; margin: 0; padding: 12px 0 0; display: flex; gap: 12px; }
+    .estante li { scroll-snap-align: start; flex: none; }
+    .capa { display: grid; grid-template-rows: auto auto; gap: 8px; width: 148px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; transition: transform var(--dur) var(--ease); }
+    .capa:hover { transform: translateY(-4px); }
+    .capa[aria-pressed="true"] { transform: translateY(-10px); }
+    .capa-foto { position: relative; aspect-ratio: 3 / 4; border-radius: 6px 14px 14px 6px; overflow: hidden; background: var(--territorio-soft); box-shadow: inset 5px 0 0 rgba(0, 0, 0, .18), var(--shadow-soft); display: grid; place-items: center; }
+    .capa-foto img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(var(--cinza, 1)); transition: filter var(--dur) var(--ease); }
+    .capa-foto svg { width: 60%; height: auto; }
+    .capa-foto svg path { fill: none; stroke: var(--territorio); stroke-width: 6; }
+    .capa[aria-pressed="true"] .capa-foto { outline: 3px solid var(--brand-dourado); outline-offset: 3px; }
+    .capa-leg { display: grid; gap: 2px; }
+    .capa-leg strong { font-size: var(--text-sm); line-height: 1.25; overflow-wrap: anywhere; }
+    .capa-leg span { font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .capa .trilho { height: 4px; }
+    @media (min-width: 960px) {
+      [data-opcao="b"] .estante-wrap { overflow: visible; }
+      [data-opcao="b"] .estante { flex-wrap: wrap; }
+      [data-opcao="b"] .topo-b { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; align-items: start; }
+    }
+
+    /* =========================================================================
+       C · LEQUE DE POSTAIS (memórias em leque, páginas como postais)
+       ========================================================================= */
+    .leque { position: relative; height: 290px; margin: 8px 0 4px; }
+    .leque button { position: absolute; left: 50%; bottom: 36px; width: 150px; padding: 8px 8px 10px; border: 0; border-radius: 8px; background: #FFFFFF; color: #162032; box-shadow: var(--shadow-float); cursor: pointer; transform-origin: 50% 120%; transform: translateX(-50%) rotate(var(--r, 0deg)) translateY(var(--y, 0px)); transition: transform var(--dur) var(--ease); text-align: left; display: grid; gap: 6px; }
+    :root:not([data-tema="claro"]) .leque button { background: #F5F3EE; }
+    .leque button img, .leque button .sem { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: var(--territorio-soft); }
+    .leque button span { font-family: var(--font-serif); font-style: italic; font-size: var(--text-sm); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .leque button small { font-size: var(--text-sm); color: #4B5968; font-variant-numeric: tabular-nums; }
+    .leque.aberto button { transform: translateX(calc(-50% + var(--dx, 0px))) rotate(calc(var(--r, 0deg) / 3)) translateY(-6px); }
+    .leque button[aria-pressed="true"] { z-index: 10; transform: translateX(calc(-50% + var(--dx, 0px))) rotate(0deg) translateY(-22px) scale(1.06); }
+    .leque-vazio { height: 200px; display: grid; place-items: center; text-align: center; border: 1px dashed var(--border-sutil); border-radius: 18px; padding: 18px; color: var(--text-secondary); }
+    .postais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (min-width: 600px) { .postais { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .postal { display: grid; gap: 8px; padding: 8px 8px 10px; border-radius: 6px; background: var(--bg-elevated); box-shadow: var(--shadow-soft); transform: rotate(var(--r, 0deg)); transition: transform var(--dur) var(--ease); min-width: 0; }
+    .postal:hover { transform: rotate(0deg); }
+    .postal.vaga { background: transparent; box-shadow: none; border: 1px dashed var(--border-sutil); transform: none; }
+    .postal .fig-foto { border-radius: 3px; }
+    .postal .fig-nome { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: var(--text-body); }
+    .postal.vaga .fig-foto img { filter: grayscale(1); opacity: .45; }
+    @media (min-width: 960px) {
+      [data-opcao="c"] .grade-c { grid-template-columns: 400px minmax(0, 1fr); align-items: start; gap: 40px; }
+      [data-opcao="c"] .lado-leque { position: sticky; top: 16px; display: grid; gap: 16px; }
+      [data-opcao="c"] .leque { height: 330px; }
+      [data-opcao="c"] .leque button { width: 176px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Controles do protótipo P03">
+    <div class="studio-inner">
+      <span>P03 · Álbum · Concierge de Bordo</span>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · Passaporte</button>
+        <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-marcas" aria-pressed="false">Marcas: exemplo</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+  <nav class="v-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-pilar="explorar" aria-current="page"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/></svg></span><span>Explorar</span></button>
+    <button type="button" data-pilar="falar"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span><span data-falar-label>Falar</span></button>
+    <button type="button" data-pilar="ia" class="nav-guia"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span>Gu<span class="ia">IA</span></span></button>
+    <button type="button" data-pilar="roteiro"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/></svg></span><span>Roteiro</span></button>
+    <button type="button" data-pilar="album"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M10 7.5h5v5.5h-5z"/></svg></span><span>Álbum</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-txt"></span><button type="button" id="toast-desfazer">Desfazer</button></div>
+  <div id="live-status" class="sr" role="status" aria-live="polite"></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+  <script>
+    // Travessão vira hífen em todos os textos vindos dos dados (só em memória; data/ e o localStorage do app ficam intactos).
+    (function trocar(o) {
+      for (const k in o) {
+        if (typeof o[k] === "string") o[k] = o[k].replace(/ — /g, " - ").replace(/—/g, "-");
+        else if (o[k] && typeof o[k] === "object") trocar(o[k]);
+      }
+    })(window.VIAJADOR);
+  </script>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const OPCOES = { a: "Passaporte", b: "Estante", c: "Leque de postais" };
+      const MARCAS = { exemplo: "exemplo", aparelho: "do aparelho", vazio: "vazio", completo: "completo" };
+      const NOME_ALBUM = "Por onde andei";
+      const state = {
+        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        marcas: Object.keys(MARCAS).includes(qs.get("marcas")) ? qs.get("marcas") : "exemplo",
+        nivel: "turista",
+        pagina: null,
+        mais: new Map(),
+        menos: new Set(),
+        recem: null,
+        comemorar: null,
+        leque: false,
+        postal: null,
+      };
+
+      const CONTORNOS = {
+        uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
+        rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+      };
+      const BANDEIRAS = {
+        uy: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#fff"/><path fill="#0b5ed7" d="M0 2h27v2H0zm0 4h27v2H0zm0 4h27v2H0zm0 4h27v2H0z"/><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2.7" fill="#e59a00"/></svg>',
+        rs: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#e59a00"/><polygon points="0,0 18,0 0,18" fill="#1b7a4a"/><polygon points="18,0 27,0 9,18 0,18" fill="#c81e2b"/></svg>',
+      };
+
+      // Níveis do álbum copiados literalmente de app.js (NIVEIS_ALBUM, contaAlbum) pelo montar.py
+      function motorAlbum(jaFui) {
+  const NIVEIS_ALBUM = [
+    ["turista", "Turista", "os obrigatórios", (l) => l.prioridade === "obrigatorio"],
+    ["viajante", "Viajante", "os recomendados", (l) => l.prioridade !== "obrigatorio"],
+    ["explorador", "Explorador", "todos os lugares", () => true],
+  ];
+  const contaAlbum = (itens, f) => {
+    const alvo = itens.filter(f);
+    const feitos = alvo.filter((l) => jaFui[l.nome]);
+    return { feitos: feitos.length, total: alvo.length, pct: alvo.length ? Math.round((feitos.length / alvo.length) * 100) : 0, ultima: feitos.map((l) => jaFui[l.nome]).sort().pop() };
+  };
+        return { NIVEIS_ALBUM, contaAlbum };
+      }
+
+
+      const ICO = {
+        check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
+        estrela: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
+        voltar: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+        proximo: '<path d="M9 5.5 15.5 12 9 18.5"/>',
+        compartilhar: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+      };
+      const ico = (n, cls) => `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const hoje = () => new Date().toISOString().slice(0, 10);
+      const dataBr = (iso) => iso.split("-").reverse().join("/");
+      const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function dados() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const imgs = (p.imagens && p.imagens.lugares) || {};
+        const guiaDe = new Map((p.guia || []).map((g) => [g.lugar, g]));
+        const foto = (l) => { const g = guiaDe.get(l.nome); return g && imgs[g.id] ? `../../../../img/guia/${g.id}.jpg` : null; };
+        const coords = (l) => { const g = guiaDe.get(l.nome); return g && g.coords; };
+        const todos = p.lugares.flatMap((c) => c.itens);
+        // Já fui: base das marcas escolhidas no estúdio + o que foi marcado ou desmarcado nesta sessão (só memória)
+        const base = marcasBase(p);
+        const jaFui = {};
+        Object.keys(base).forEach((n) => { if (!state.menos.has(n)) jaFui[n] = base[n]; });
+        state.mais.forEach((v, n) => { jaFui[n] = v; });
+        const { NIVEIS_ALBUM, contaAlbum } = motorAlbum(jaFui);
+        // Comemoração local, sempre a mesma para a mesma página e nível (giria() do app)
+        const giria = (cidade, n) => { const lista = p.parabens || ["Parabéns"]; return lista[(p.cidades.indexOf(cidade) + n) % lista.length]; };
+        const nivel = NIVEIS_ALBUM.find((n) => n[0] === state.nivel) || NIVEIS_ALBUM[0];
+        return { p, semTrad, foto, coords, todos, jaFui, NIVEIS_ALBUM, contaAlbum, giria, nivel, lang: p.voz[0], doNome: `${p.artigo === "o" ? "do" : "da"} ${p.nome}` };
+      }
+      function marcasBase(p) {
+        if (state.marcas === "vazio") return {};
+        if (state.marcas === "completo") { const o = {}; p.lugares.forEach((c) => c.itens.forEach((l) => { o[l.nome] = hoje(); })); return o; }
+        if (state.marcas === "aparelho") { try { return JSON.parse(localStorage.getItem(`viajador:ja-fui:${state.pais}`)) || {}; } catch (e) { return {}; } }
+        // Exemplo: a 2ª página com todos os obrigatórios (fecha o nível Turista), 3 da 1ª e 1 recomendado aqui e ali
+        const o = {};
+        const [c1, c2, c3] = p.lugares;
+        c2.itens.filter((l) => l.prioridade === "obrigatorio").forEach((l) => { o[l.nome] = hoje(); });
+        c1.itens.slice(0, 3).forEach((l) => { o[l.nome] = hoje(); });
+        if (c3) c3.itens.filter((l) => l.prioridade !== "obrigatorio").slice(0, 1).forEach((l) => { o[l.nome] = hoje(); });
+        return o;
+      }
+
+      // ---------- Peças comuns ----------
+      function contornoMini(cod, coords) {
+        const c = CONTORNOS[cod];
+        if (!c) return "";
+        let pin = "";
+        if (Array.isArray(coords)) { const [k, x0, y0, e] = c.proj; pin = `<circle cx="${((coords[1] * k - x0) * e).toFixed(1)}" cy="${((-coords[0] - y0) * e).toFixed(1)}" r="20"/>`; }
+        return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true"><path d="${c.d}"/>${pin}</svg>`;
+      }
+      const numero = (d, l) => `nº ${d.todos.indexOf(l) + 1}`;
+      function barra(k, rot) {
+        return `<div class="barra"><span class="barra-rot">${rot}</span><span class="barra-num">${k.feitos} de ${k.total}</span>
+            <span class="trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.pct}" aria-label="${k.pct}%"><span style="transform:scaleX(${k.pct / 100})"></span></span></div>`;
+      }
+      function niveisHtml(d) {
+        return `<div class="niveis-wrap"><div class="niveis" role="group" aria-label="Nível do álbum">${d.NIVEIS_ALBUM.map(([id, rot, desc]) => `<button type="button" class="nivel-tab" data-nivel="${id}" aria-pressed="${id === d.nivel[0]}">${rot}</button>`).join("")}</div></div>`;
+      }
+      function totalHtml(d) {
+        const k = d.contaAlbum(d.todos, d.nivel[3]);
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        return `<div class="barras">${barra(k, `<strong>${d.nivel[1]}</strong> · ${d.nivel[2]}`)}
+            <p class="sub">${coladas} de ${d.todos.length} lugares ${d.doNome} no álbum. Fica só neste aparelho.</p></div>`;
+      }
+      function compartilharHtml(d) {
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        return coladas ? `<div class="acoes-linha"><button type="button" class="btn-sec" id="btn-compartilhar">${ico("compartilhar")}Compartilhar progresso</button></div>` : "";
+      }
+      function figHtml(d, l, postal, k) {
+        const fui = d.jaFui[l.nome];
+        const f = d.foto(l);
+        const obrig = l.prioridade === "obrigatorio";
+        const cls = postal ? `postal ${fui ? "" : "vaga"}` : `fig ${fui ? "colada" : "vaga"}`;
+        return `<li class="${cls}" ${postal && fui ? `style="--r:${((k * 7) % 5) - 2}deg"` : ""}>
+            <div class="fig-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : contornoMini(state.pais, d.coords(l))}</div>
+            <div class="fig-leg">
+              <span class="fig-num">${numero(d, l)}</span>
+              <span class="fig-nome" lang="${d.lang}">${esc(l.nome)}</span>
+              ${fui ? `<span class="carimbo ${state.recem === l.nome ? "batendo" : ""}">${ico("check")}<span class="sr">Já fui em </span>${dataBr(fui)}</span>`
+                : `<span class="fig-tipo">${obrig ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`}
+            </div>
+            <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""}" data-fui="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Já fui"}</button>
+          </li>`;
+      }
+      function paginaHtml(d, i, postal) {
+        const c = d.p.lugares[i];
+        const k = d.NIVEIS_ALBUM.map(([id, rot, desc, f], n) => ({ id, rot, desc, n, ...d.contaAlbum(c.itens, f) }));
+        const feitos = c.itens.filter((l) => d.jaFui[l.nome]).length;
+        const viz = (j, dir) => { const x = d.p.lugares[j]; return x ? `<button type="button" class="btn-sec" data-pagina="${j}" data-virar="${dir}">${dir === "tras" ? ico("voltar") : ""}${esc(x.cidade)}${dir === "frente" ? ico("proximo") : ""}</button>` : "<span></span>"; };
+        const selos = k.filter((x) => x.total && x.feitos === x.total);
+        const itens = postal ? [...c.itens].sort((a, b) => Boolean(d.jaFui[b.nome]) - Boolean(d.jaFui[a.nome])) : c.itens;
+        return `<article class="pagina-album" id="pagina-album" aria-labelledby="pag-t">
+            <div class="pag-topo"><h2 id="pag-t" tabindex="-1">${esc(c.cidade)}</h2><span>Página ${i + 1} de ${d.p.lugares.length} · ${feitos} de ${c.itens.length}</span></div>
+            <div class="barras">${k.map((x) => barra(x, `<strong>${x.rot}</strong> · ${x.desc}`)).join("")}</div>
+            ${selos.length ? `<div class="selos">${selos.map((x) => `<p class="selo-pagina ${state.comemorar === `${c.cidade}|${x.id}` ? "batendo" : ""}" style="--gira:${-6 + x.n * 5}deg"><strong>${x.rot}</strong><span>${dataBr(x.ultima)}</span><span lang="${d.lang}">${esc(d.giria(c.cidade, x.n))}</span></p>`).join("")}</div>` : ""}
+            <ul class="${postal ? "postais" : "figs"}" aria-label="Lugares de ${esc(c.cidade)}">${itens.map((l, n) => figHtml(d, l, postal, n)).join("")}</ul>
+            <nav class="pag-nav" aria-label="Páginas do álbum">${viz(i - 1, "tras")}${viz(i + 1, "frente")}</nav>
+          </article>`;
+      }
+      function indiceHtml(d, atual) {
+        return `<ul class="indice" aria-label="Páginas">${d.p.lugares.map((x, i) => {
+          const k = d.contaAlbum(x.itens, d.nivel[3]);
+          const completa = k.total && k.feitos === k.total;
+          return `<li><button type="button" class="${completa ? "completa" : ""}" data-pagina="${i}" ${atual === i ? 'aria-current="true"' : ""}>
+              <strong>${esc(x.cidade)}</strong><span class="conta">${k.feitos} de ${k.total}</span>
+              <span class="slots" aria-hidden="true">${x.itens.filter(d.nivel[3]).map((l) => `<i class="${d.jaFui[l.nome] ? "on" : ""}"></i>`).join("")}</span>
+            </button></li>`;
+        }).join("")}</ul>`;
+      }
+      function vazioHtml(d) {
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        if (coladas) return "";
+        return `<div class="vazio"><h2>O álbum começa no primeiro Já fui</h2><p>Marque os lugares ${d.doNome} que você conhecer. As figurinhas colam aqui e tudo fica neste aparelho.</p>
+            <button type="button" class="btn-sec" data-pagina="0">Abrir a primeira página${ico("proximo")}</button></div>`;
+      }
+
+      // ---------- A · Passaporte ----------
+      function capaPassaporte(d) {
+        const c = CONTORNOS[state.pais];
+        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+        return `<section class="passaporte" aria-labelledby="titulo-album">
+            <svg class="contorno" viewBox="-8 -8 ${c.w + 16} ${c.h + 16}" aria-hidden="true"><path class="dentro" d="${c.d}"/><path d="${c.d}"/></svg>
+            <div class="texto"><h1 id="titulo-album">${NOME_ALBUM}</h1><p>${esc(d.p.nome)} · ${d.p.lugares.length} páginas</p></div>
+            <p class="selo-ouro" aria-label="${coladas} de ${d.todos.length} lugares"><span><strong>${coladas}</strong><span>de ${d.todos.length}</span></span></p>
+          </section>`;
+      }
+      function opcaoA(d) {
+        const larga = innerWidth >= 960;
+        const pag = state.pagina === null && larga ? 0 : state.pagina;
+        if (!larga && state.pagina !== null) {
+          return `<div class="grade-a"><button type="button" class="voltar" data-capa>${ico("voltar")}Capa do álbum</button>${paginaHtml(d, state.pagina, false)}</div>`;
+        }
+        return `<div class="grade-a">
+            <div class="lado-capa">${capaPassaporte(d)}${niveisHtml(d)}${totalHtml(d)}${vazioHtml(d)}${indiceHtml(d, larga ? pag : null)}${compartilharHtml(d)}</div>
+            ${larga ? paginaHtml(d, pag, false) : ""}
+          </div>`;
+      }
+
+      // ---------- B · Estante ----------
+      function opcaoB(d) {
+        const sel = state.pagina === null ? 0 : state.pagina;
+        const capa = (x, i) => {
+          const k = d.contaAlbum(x.itens, d.nivel[3]);
+          const comFoto = x.itens.find((l) => d.foto(l));
+          return `<li><button type="button" class="capa" data-pagina="${i}" aria-pressed="${i === sel}" aria-label="${esc(x.cidade)}: ${k.feitos} de ${k.total}, ${d.nivel[1]}">
+              <span class="capa-foto" style="--cinza:${(1 - k.pct / 100).toFixed(2)}">${comFoto ? `<img src="${esc(d.foto(comFoto))}" alt="" loading="lazy">` : contornoMini(state.pais)}</span>
+              <span class="capa-leg"><strong>${esc(x.cidade)}</strong><span>${k.feitos} de ${k.total}</span><span class="trilho" aria-hidden="true"><span style="transform:scaleX(${k.pct / 100})"></span></span></span>
+            </button></li>`;
+        };
+        return `<div class="grade-b">
+            <div class="topo-b"><div class="col" style="gap:6px"><h1 class="titulo-album">${NOME_ALBUM}</h1><p class="sub">${esc(d.p.nome)} · ${d.p.lugares.length} álbuns, um por ${d.semTrad ? "região" : "cidade"}. A capa ganha cor conforme você vai.</p></div>
+              <div class="col" style="gap:12px">${niveisHtml(d)}${totalHtml(d)}${compartilharHtml(d)}</div></div>
+            <div class="estante-wrap"><ul class="estante" aria-label="Estante de álbuns">${d.p.lugares.map(capa).join("")}</ul></div>
+            ${vazioHtml(d)}
+            ${paginaHtml(d, sel, false)}
+          </div>`;
+      }
+
+      // ---------- C · Leque de postais ----------
+      function opcaoC(d) {
+        const sel = state.pagina === null ? 0 : state.pagina;
+        const recentes = d.todos.filter((l) => d.jaFui[l.nome]).sort((a, b) => d.jaFui[b.nome].localeCompare(d.jaFui[a.nome]) || d.todos.indexOf(b) - d.todos.indexOf(a)).slice(0, 5);
+        const n = recentes.length;
+        const leque = n ? `<div class="leque ${state.leque ? "aberto" : ""}" role="group" aria-label="Últimos postais">
+              ${recentes.map((l, i) => { const f = d.foto(l); const r = (i - (n - 1) / 2) * 9; const dx = (i - (n - 1) / 2) * 62; return `<button type="button" data-postal="${esc(l.nome)}" aria-pressed="${state.postal === l.nome}" style="--r:${r}deg;--dx:${dx}px;--y:${Math.abs(i - (n - 1) / 2) * 6}px;z-index:${i}">
+                ${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span class="sem">${contornoMini(state.pais, d.coords(l))}</span>`}<span lang="${d.lang}">${esc(l.nome)}</span><small>${dataBr(d.jaFui[l.nome])}</small></button>`; }).join("")}
+            </div>
+            <div class="acoes-linha"><button type="button" class="btn-sec" id="btn-leque" aria-pressed="${state.leque}">${state.leque ? "Juntar os postais" : "Abrir o leque"}</button></div>`
+          : `<div class="leque-vazio"><p>Os postais dos lugares onde você for aparecem aqui, em leque.</p></div>`;
+        const abas = `<div class="city-tabs-wrap"><div class="city-tabs" role="group" aria-label="Páginas">${d.p.lugares.map((x, i) => { const k = d.contaAlbum(x.itens, d.nivel[3]); return `<button type="button" class="city-tab" data-pagina="${i}" aria-pressed="${i === sel}">${esc(x.cidade)} <span class="num">${k.feitos}/${k.total}</span></button>`; }).join("")}</div></div>`;
+        return `<div class="grade-c">
+            <div class="lado-leque"><h1 class="titulo-album">${NOME_ALBUM}</h1>${leque}${niveisHtml(d)}${totalHtml(d)}${compartilharHtml(d)}</div>
+            <div class="col">${abas}${vazioHtml(d)}${paginaHtml(d, sel, true)}</div>
+          </div>`;
+      }
+
+      function topbarHtml(d) {
+        return `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="#conteudo-principal" class="brand" aria-label="Viajador">
+                <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                  <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                  <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                  <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+                </svg>
+                <span class="logo-txt">Viajador</span>
+              </a>
+              <nav class="nav-desktop" aria-label="Seções principais">
+                <button type="button" data-pilar="explorar">Explorar</button>
+                <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+                <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+                <button type="button" data-pilar="roteiro">Roteiro</button>
+                <button type="button" data-pilar="album" aria-current="page">Álbum</button>
+              </nav>
+              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+            </div>
+          </header>`;
+      }
+      function rodapeDeskHtml() {
+        return `
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · álbum guardado só neste aparelho</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      function renderTudo(foco) {
+        const root = document.documentElement;
+        const d = dados();
+        root.dataset.pais = state.pais;
+        root.dataset.opcao = state.opcao;
+        if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        document.title = `Viajador · Álbum · ${d.p.nome}`;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
+        document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-marcas").textContent = `Marcas: ${MARCAS[state.marcas]}`;
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        document.querySelectorAll(".v-bottom-nav [data-pilar]").forEach((b) => { if (b.dataset.pilar === "album") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
+        const corpo = state.opcao === "b" ? opcaoB(d) : state.opcao === "c" ? opcaoC(d) : opcaoA(d);
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${topbarHtml(d)}
+          <div class="pagina album">
+            ${state.opcao === "a" && (innerWidth >= 960 || state.pagina === null) ? "" : state.opcao === "a" ? `<h1 class="sr">${NOME_ALBUM}</h1>` : ""}
+            ${corpo}
+            <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
+          </div>
+          ${rodapeDeskHtml()}`;
+        state.recem = null; state.comemorar = null;
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus(); }
+      }
+
+      // ---------- Aviso com Desfazer ----------
+      const toast = document.getElementById("toast");
+      let desfazer = null, tToast = null;
+      function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
+      function mostrarToast(txt, fn, origem) {
+        document.getElementById("toast-txt").textContent = txt;
+        document.getElementById("toast-desfazer").hidden = !fn;
+        desfazer = fn ? { fn, origem } : null;
+        toast.classList.add("on");
+        clearTimeout(tToast); tToast = setTimeout(() => { toast.classList.remove("on"); desfazer = null; }, fn ? 8000 : 3000);
+      }
+      document.getElementById("toast-desfazer").addEventListener("click", () => {
+        if (!desfazer) return;
+        const { fn, origem } = desfazer; desfazer = null; toast.classList.remove("on"); fn(); avisar("Desfeito."); if (origem) { const el = document.querySelector(origem); if (el) el.focus(); }
+      });
+
+      function marcar(nome, ligar) {
+        if (ligar) { state.menos.delete(nome); state.mais.set(nome, hoje()); }
+        else { state.mais.delete(nome); state.menos.add(nome); }
+      }
+      function paginasCompletas(d) {
+        return new Set(d.p.lugares.flatMap((c) => d.NIVEIS_ALBUM.filter(([, , , f]) => { const k = d.contaAlbum(c.itens, f); return k.total && k.feitos === k.total; }).map(([id]) => `${c.cidade}|${id}`)));
+      }
+      const urlSet = (k, v) => { const u = new URL(location.href); u.searchParams.set(k, v); history.replaceState(null, "", u); };
+
+      document.addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.id === "btn-tema") { state.tema = state.tema === "sistema" ? "claro" : state.tema === "claro" ? "escuro" : "sistema"; renderTudo(); return; }
+        if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; state.pagina = null; urlSet("opcao", state.opcao); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.pagina = null; state.mais.clear(); state.menos.clear(); state.postal = null; urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-marcas") { state.marcas = { exemplo: "aparelho", aparelho: "vazio", vazio: "completo", completo: "exemplo" }[state.marcas]; state.mais.clear(); state.menos.clear(); state.postal = null; urlSet("marcas", state.marcas); renderTudo(); return; }
+        const b = t.closest("button");
+        if (!b) return;
+        if (b.dataset.nivel) { state.nivel = b.dataset.nivel; renderTudo(`[data-nivel="${b.dataset.nivel}"]`); avisar(`Nível ${b.textContent}.`); return; }
+        if (b.dataset.pagina !== undefined) {
+          const i = Number(b.dataset.pagina);
+          state.pagina = i;
+          const foco = b.classList.contains("capa") ? `.capa[data-pagina="${i}"]` : b.classList.contains("city-tab") ? `.city-tab[data-pagina="${i}"]` : b.closest(".indice") && innerWidth >= 960 ? `.indice [data-pagina="${i}"]` : "#pag-t";
+          renderTudo(foco);
+          if (foco === "#pag-t" && state.opcao !== "a") { const pg = document.getElementById("pagina-album"); if (pg) pg.scrollIntoView({ block: "start", behavior: semMovimento() ? "auto" : "smooth" }); }
+          if (state.opcao === "a" && innerWidth < 960) scrollTo(0, 0);
+          avisar(`${paises[state.pais].lugares[i].cidade}, página ${i + 1}.`);
+          return;
+        }
+        if (b.hasAttribute("data-capa")) { const volta = state.pagina; state.pagina = null; renderTudo(`.indice [data-pagina="${volta}"]`); return; }
+        if (b.dataset.fui) {
+          const nome = b.dataset.fui;
+          const d0 = dados();
+          const ligar = !d0.jaFui[nome];
+          const antes = paginasCompletas(d0);
+          marcar(nome, ligar);
+          const d1 = dados();
+          if (ligar) { state.recem = nome; const novas = [...paginasCompletas(d1)].filter((x) => !antes.has(x)); state.comemorar = novas[0] || null; }
+          const comemorou = state.comemorar;
+          renderTudo(`[data-fui="${CSS.escape(nome)}"]`);
+          if (ligar) {
+            const [cid, niv] = (comemorou || "|").split("|");
+            mostrarToast(comemorou ? `Página completa: ${d1.NIVEIS_ALBUM.find((n) => n[0] === niv)[1]} em ${cid}.` : `${nome} colado no álbum.`, () => { marcar(nome, false); renderTudo(); }, `[data-fui="${CSS.escape(nome)}"]`);
+          } else {
+            mostrarToast(`${nome} saiu do álbum.`, () => { marcar(nome, true); renderTudo(); }, `[data-fui="${CSS.escape(nome)}"]`);
+          }
+          return;
+        }
+        if (b.id === "btn-leque") { state.leque = !state.leque; document.querySelector(".leque").classList.toggle("aberto", state.leque); b.setAttribute("aria-pressed", String(state.leque)); b.textContent = state.leque ? "Juntar os postais" : "Abrir o leque"; return; }
+        if (b.dataset.postal) {
+          const nome = b.dataset.postal;
+          state.postal = state.postal === nome ? null : nome;
+          document.querySelectorAll("[data-postal]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.postal === state.postal)));
+          if (state.postal) avisar(`${nome}, ${b.querySelector("small").textContent}.`);
+          return;
+        }
+        if (b.id === "btn-compartilhar") {
+          const d = dados();
+          const k = d.contaAlbum(d.todos, d.nivel[3]);
+          const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
+          const texto = `${NOME_ALBUM} ${d.doNome}: ${coladas} de ${d.todos.length} lugares (${d.nivel[1]}: ${k.pct}%). Viajador`;
+          if (navigator.share) navigator.share({ text: texto }).catch(() => {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(texto).then(() => mostrarToast("Texto copiado para compartilhar.", null), () => mostrarToast(texto, null));
+          else mostrarToast(texto, null);
+          return;
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.opcao === "a" && state.pagina !== null && innerWidth < 960) { const volta = state.pagina; state.pagina = null; renderTudo(`.indice [data-pagina="${volta}"]`); return; }
+        // B: setas andam pela estante
+        const capa = e.target.closest && e.target.closest(".capa");
+        if (capa && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+          e.preventDefault();
+          const lista = [...document.querySelectorAll(".capa")];
+          const j = lista.indexOf(capa) + (e.key === "ArrowRight" ? 1 : -1);
+          if (lista[j]) lista[j].focus();
+        }
+      });
+      let largo = innerWidth >= 960;
+      addEventListener("resize", () => { const agora = innerWidth >= 960; if (agora !== largo) { largo = agora; renderTudo(); } });
+
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>
