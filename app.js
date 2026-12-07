@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.53";
+  const VERSAO_APP = "1.54";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -959,7 +959,7 @@
   const fotoLugar = (id) => (imgs.lugares[id] ? `img/guia/${id}.jpg` : null);
   // Versões 1600x900 (WebP) do mesmo arquivo do Commons, com o mesmo crédito. Só nas fotos grandes (destaque e ficha);
   // o .jpg de 500 px continua como base. Estão em FOTOS no sw.js, então funcionam offline (#135).
-  const FOTOS_HD = new Set(["casapueblo", "rambla", "itaimbezinho"]);
+  const FOTOS_HD = new Set(["casapueblo", "rambla", "itaimbezinho", "vale-dos-vinhedos"]);
   const srcsetHd = (id) => (FOTOS_HD.has(id) && imgs.lugares[id]
     ? ` srcset="img/guia/${id}.jpg 500w, img/guia/hd/${id}.webp 1600w" sizes="(min-width: 960px) 960px, 100vw"` : "");
   // Ícones de traço (1,75, pontas redondas) no lugar dos emojis estruturais; pintados com a cor do texto.
