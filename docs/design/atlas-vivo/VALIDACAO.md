@@ -230,3 +230,31 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
   - P03: abre no destino inteiro e no nível da tela (`Uruguai, Viajante`). Trocar para `Montevidéu` e `Turista` refaz a prévia com a porcentagem da página. O arquivo sai como `viajador-album-uy-montevideu-turista-insta.png` e, sem Web Share, como `viajador-album-uy-turista-whatsapp.png`.
 - **Inspeção dos cartões:** Stories (Montevidéu · Turista), post 4:5 (Uruguai · Explorador) e X 16:9 (Punta del Este · Viajante) sem texto sobreposto e com o alfinete no lugar certo.
 - **Limites:** os mesmos da rodada anterior. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 3 · P09 (Microinterações) e P11 (Estados vazios e chamadas) (07/12/2026)
+
+- **Matriz P09 e P11 (`144/144 OK`):** 6 larguras (320 a 1440 px), claro e escuro, UY e RS, opções A, B e C.
+  - Sem rolagem lateral, sem erro de JS e sem requisição externa.
+  - Sem Service Worker, sem `transition: all`, sem caixa alta e sem 3ª fonte.
+  - Nenhum texto menor que 13 px acima da dobra, sem emoji e sem travessão. A barra inferior tem bandeira.
+- **Interações P09 (`390/390 OK`):** 12 combinações (3 opções × UY/RS × movimento normal e reduzido).
+  - `Quero ir` com 3 toques rápidos fica ligado uma vez só. O foco fica no botão.
+  - `Já fui` com toque duplo cola uma vez só, sem a dica de segurar.
+  - Segurar 300 ms ou sair do botão cancela. Segurar 1 s tira do álbum, e `Desfazer` devolve com o foco no lugar certo.
+  - `Espaço` segurado limpa o roteiro, com o foco no título, e `Desfazer` refaz.
+  - Abas: as setas, `Home` e `End` mudam a aba e o painel. Na B, o sublinhado chega à aba e a pílula chega ao pilar.
+  - Mapa: abre com o alfinete e o foco em `Fechar`. `Esc` fecha e devolve o foco ao botão do mapa.
+  - Alvos de 44 px, nada gravado no `localStorage`. No RS, sem Ouvir, Mostrar nem sílaba.
+- **Movimento reduzido:** transições e animações a `0s` (carimbo, pulo, check, sublinhado, FLIP do C), com o mesmo estado final. Só o enchimento de segurar continua andando, a 48% em 450 ms, porque é o aviso de progresso.
+- **Foto 404 no P09:** as 6 fotos somem e fica o fundo do cartão, sem ícone de imagem quebrada.
+- **Interações P11 (`324/324 OK`):** 12 combinações (3 opções × UY/RS × 390 e 1280 px).
+  - Há 6 momentos e no máximo 1 botão principal por bloco.
+  - Fim do dia vem do motor real, com paradas e a primeira de amanhã.
+  - Busca: abre sem resultado, com 3 situações reais. `cafe` ou `chimarr` encontram resultados, e `Esc` limpa.
+  - Instalar:
+    - `Agora não` some com o cartão e põe o foco no bloco.
+    - No iPhone, aparecem 2 passos e nenhum botão de instalar.
+    - Sem suporte, aparece um texto honesto. Já instalado, não há cartão.
+  - `Trocar para` muda o território, os números e mantém o foco.
+  - Um só rodapé visível, sem repetir o menu. Nada gravado.
+- **Limites:** sem toque real em iOS/Android e sem leitor de tela. A janela de instalação do navegador não aparece em teste automático, então foi simulada. Nenhum arquivo de produção alterado.

@@ -158,6 +158,45 @@ Mesmos tokens, dados e regras; aguardando escolha.
   - O mapa se pinta com essa porcentagem. Numa cidade ou região, um alfinete dourado marca onde ela fica. Os postais são só de lugares daquele recorte e daquele nível.
   - O arquivo leva o recorte no nome, por exemplo `viajador-album-uy-montevideu-turista-stories.png`.
 
+## Onda 3 · opções de teste (P09 e P11, 07/12/2026)
+- **Pedido:** "Podemos começar a onda 3 também". Escopo do PACK: P09 e P11 com protótipo; P10 já está dentro de cada protótipo; P08 mínima; P12 adiada.
+- **P09 · Microinterações** (`P09_microinteracoes/prototipo.html?opcao=a|b|c`). Uma tela de Explorar com dados reais: abas das 4 primeiras cidades ou regiões, 6 lugares com foto, `Quero ir`, `Já fui`, mapa do lugar e `Seu roteiro`.
+  - **A · Carimbo:** `Já fui` bate um carimbo com a data no cartão (260 ms). As abas e a barra só trocam de cor.
+  - **B · Trilho que desliza:** um só sublinhado anda entre as abas, e uma só pílula anda entre os pilares da barra inferior. O `Já fui` enche da esquerda para a direita, e o mapa sobe de baixo no celular.
+  - **C · Expansão:** o cartão vira o painel do mapa (FLIP, só `transform`). O sublinhado cresce do meio, o cartão sobe 4 px ao marcar e o alfinete cai no mapa.
+  - **Comum às 3:**
+    - O marcador do `Quero ir` se enche e dá um pulo curto. O check do `Já fui` se desenha.
+    - **Segurar para confirmar** vale só em `Limpar` o roteiro e em tirar do álbum, como pede o PACK. São 900 ms com enchimento linear, por toque, mouse ou `Espaço`/`Enter`. Soltar antes ou sair do botão cancela.
+    - Um toque simples mostra `Segure ... até encher`. O toque duplo logo após marcar não mostra a dica.
+    - Ao concluir, vem o aviso com `Desfazer`, e o foco vai para um lugar que faz sentido.
+- **P11 · Estados vazios e chamadas** (`P11_ctas-e-estados-vazios/prototipo.html?opcao=a|b|c`). Seis momentos com números reais:
+  - **Os momentos:**
+    - roteiro sem paradas (obrigatórios das cidades iniciais)
+    - álbum sem postais (lugares do álbum)
+    - fim do dia, pelo `montarRoteiro()` real (paradas do dia 1 e primeira parada do dia 2)
+    - busca sem resultado, com busca real nas frases e lugares e 3 situações reais
+    - outro destino, que troca de território de verdade
+    - convite para instalar
+  - **As opções:**
+    - **A · A estrada te espera:** estrada em traço sobre papel, com variação por momento (alfinete, postal, sol, lupa, bifurcação). Tudo centralizado.
+    - **B · O mundo deixa marcas:** selo redondo com o contorno real do território, tracejado quando ainda está vazio. A partir de 600 px, fica ao lado do texto.
+    - **C · Linhas topográficas:** curvas de nível feitas do contorno real, numa coluna à direita do texto. Fecha a página com marca, uma frase e 3 links essenciais.
+  - **Convite para instalar:**
+    - É um cartão calmo, nunca modal, com `Agora não`.
+    - No Android e no PC, tem `Instalar`, que usa o `beforeinstallprompt` real quando existe.
+    - No iPhone, mostra os 2 passos do Safari e nenhum botão que finja instalar.
+    - Num navegador sem suporte, diz que o Viajador segue funcionando ali. Já instalado, o cartão não aparece.
+    - `Agora não` guarda a escolha só em memória, nenhuma chave nova.
+  - **Rodapé:** mínimo no celular (A e B), numa linha sem repetir o menu. O rodapé tipográfico do PC segue o da P10.
+- **Exceções de movimento (documentadas):**
+  - O check desenhado usa `stroke-dashoffset` (240 ms).
+  - O enchimento de segurar é linear e dura 900 ms.
+  - Com `prefers-reduced-motion`, o enchimento de segurar continua andando, porque é o aviso de progresso (só `transform`, sem deslocar nada); o resto fica parado, no mesmo estado final.
+  - O estúdio do P09 tem `Movimento: reduzido` para simular isso.
+- **P10 · Desktop próprio:** sem protótipo à parte. Já está em cada P (topbar de 1 linha, grades largas, rodapé tipográfico `Viajador`).
+- **P08 · Ilustrações:** mínima. Só SVG inline do contorno real e da marca (P11 B e C, mapa do P09), sem arquivo novo e sem crescer o cache do app.
+- **P12 · Abertura:** adiada. Nada de tela de abertura que bloqueie.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

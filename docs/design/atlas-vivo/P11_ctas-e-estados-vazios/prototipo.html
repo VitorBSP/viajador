@@ -1,0 +1,962 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 · Onda 3 · P11 · CTAs, estados vazios e encerramentos, direção Concierge de Bordo.
+     - Três opções (?opcao=a|b|c) para os mesmos momentos, com números reais de data/uy.js e data/rs.js:
+       roteiro sem paradas, álbum sem postais, fim do dia (montarRoteiro real), busca sem resultado (busca real),
+       outro território, convite para instalar e rodapé.
+       A · A estrada te espera, B · O mundo deixa marcas, C · Linhas topográficas.
+     - Estado só em memória: nada é gravado no localStorage. Zero CDN, zero Service Worker, zero emojis na UI. -->
+<html lang="pt-BR" data-pais="uy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P11 · Estados vazios e chamadas</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
+  <style>
+    /* =========================================================================
+       1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-primary: #F8F6F1;
+      --bg-secondary: #EFECE5;
+      --bg-elevated: #FFFFFF;
+      --text-primary: #162032;
+      --text-secondary: #4B5968;
+      --border-sutil: #E3DDD1;
+
+      --brand-passaporte: #103269;
+      --brand-passaporte-hover: #18448C;
+      --brand-dourado: #F2C96B;
+      --territorio: #2F6E96;
+      --territorio-soft: #E7F1F7;
+      --success: #1F5B3E;
+      --success-bg: #E3F3EA;
+      --chip-active-bg: #E6EEFB;
+      --action-text: #103269;
+      --warning: #8C5300;
+      --focus: #1B4B99;
+
+      --shadow-soft: 0 12px 32px rgba(22, 32, 50, .08), 0 2px 8px rgba(22, 32, 50, .04);
+      --shadow-float: 0 18px 44px rgba(22, 32, 50, .11), 0 2px 10px rgba(22, 32, 50, .05);
+
+      --font-serif: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --text-heading: clamp(1.5rem, 2.4vw, 2rem);
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+      --grain-opacity: .018;
+
+      --aba-linha: var(--brand-passaporte);
+    }
+    :root[data-pais="rs"] { --territorio: #2E5D40; --territorio-soft: #E4EFE8; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --bg-primary: #0C0E13;
+        --bg-secondary: #07080B;
+        --bg-elevated: #141821;
+        --text-primary: #F5F3EE;
+        --text-secondary: #A6B4C9;
+        --border-sutil: rgba(255, 255, 255, .12);
+        --territorio: #87BFE0;
+        --territorio-soft: #172738;
+        --success: #81D6A4;
+        --success-bg: #132C20;
+        --chip-active-bg: #1C2B47;
+        --action-text: #B7D2FF;
+        --warning: #F2C96B;
+        --focus: #8BB4FF;
+        --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+        --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+        --aba-linha: var(--brand-dourado);
+      }
+      :root[data-pais="rs"]:not([data-tema="claro"]) { --territorio: #7BC99A; --territorio-soft: #142B20; }
+    }
+    :root[data-tema="escuro"] {
+      color-scheme: dark;
+      --bg-primary: #0C0E13;
+      --bg-secondary: #07080B;
+      --bg-elevated: #141821;
+      --text-primary: #F5F3EE;
+      --text-secondary: #A6B4C9;
+      --border-sutil: rgba(255, 255, 255, .12);
+      --territorio: #87BFE0;
+      --territorio-soft: #172738;
+      --success: #81D6A4;
+      --success-bg: #132C20;
+      --chip-active-bg: #1C2B47;
+      --action-text: #B7D2FF;
+      --warning: #F2C96B;
+      --focus: #8BB4FF;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+      --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+      --aba-linha: var(--brand-dourado);
+    }
+    :root[data-pais="rs"][data-tema="escuro"] { --territorio: #7BC99A; --territorio-soft: #142B20; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0; position: relative;
+      background: var(--bg-primary); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55;
+      overflow-x: clip; overflow-wrap: anywhere;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+    img { display: block; max-width: 100%; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--action-text); }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Barra de estúdio (só para revisar o protótipo) */
+    .studio-bar { position: relative; z-index: 40; background: #0B111C; color: #DCE5F4; border-bottom: 1px solid rgba(255, 255, 255, .1); padding: 8px 16px; font-size: var(--text-sm); }
+    .studio-inner { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .studio-btn {
+      min-height: 34px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #F5F3EE; font-size: var(--text-sm); font-weight: 500;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .studio-btn:hover { background: rgba(255, 255, 255, .1); }
+    .studio-btn[aria-pressed="true"] { background: #F5F3EE; color: #101B29; border-color: #F5F3EE; }
+
+    /* =========================================================================
+       2. TOPBAR E GRADE DE LUGARES (mesmo vocabulário visual da P01)
+       ========================================================================= */
+    .topbar { position: relative; z-index: 15; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+    @media (min-width: 768px) { .topbar { padding: 20px 28px 16px; } }
+    .topbar-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex: none; }
+    .marca-simbolo { width: 32px; height: 32px; flex: none; }
+    .marca-sol { fill: var(--brand-dourado); }
+    .marca-raios { stroke: var(--brand-dourado); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .marca-estrada { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+    .logo-txt { font-family: var(--font-serif); font-weight: 700; font-size: 1.375rem; line-height: 1; letter-spacing: -.02em; }
+    .nav-desktop { display: none; }
+    @media (min-width: 960px) {
+      .nav-desktop { display: flex; align-items: center; gap: 4px; }
+      .nav-desktop button {
+        position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+        border: 0; border-radius: 999px; background: none; color: inherit; opacity: .76; font-size: var(--text-body); font-weight: 500; cursor: pointer;
+        transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .nav-desktop button:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+      .nav-desktop button[aria-current="page"] { opacity: 1; font-weight: 700; }
+      .nav-desktop button[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: currentColor; }
+      .nav-desktop .nav-guia { opacity: 1; font-weight: 700; }
+      .nav-desktop .nav-guia .ico { width: 15px; height: 15px; }
+    }
+    .territorio-rot { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); font-size: var(--text-sm); font-weight: 600; }
+    .bandeira { width: 20px; height: 14px; border-radius: 3px; flex: none; }
+
+    .pagina { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 16px 16px calc(108px + env(safe-area-inset-bottom)); display: grid; gap: 20px; }
+    @media (min-width: 768px) { .pagina { padding: 24px 28px calc(108px + env(safe-area-inset-bottom)); } }
+    @media (min-width: 960px) { .pagina { padding-bottom: 56px; } }
+    .pagina > * { min-width: 0; }
+    .pag-h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.04; letter-spacing: -.028em; }
+    .pag-sub { margin: 8px 0 0; color: var(--text-secondary); }
+
+    .city-tabs-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .city-tabs-wrap::-webkit-scrollbar { display: none; }
+    .city-tabs { display: inline-flex; gap: 22px; padding: 2px 2px 0; }
+    .city-tab {
+      position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease);
+    }
+    .city-tab:hover { color: var(--text-primary); }
+    .city-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .city-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+
+    .rodape-min { padding-top: 16px; border-top: 1px solid var(--border-sutil); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .rodape-desk { display: none; }
+    @media (min-width: 960px) {
+      .rodape-min { display: none; }
+      .rodape-desk { display: block; position: relative; z-index: 2; border-top: 1px solid var(--border-sutil); background: var(--bg-secondary); overflow: hidden; }
+      .rodape-desk-in { max-width: 1160px; margin: 0 auto; padding: 36px 28px 0; display: grid; gap: 20px; }
+      .rodape-desk-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; font-size: var(--text-sm); color: var(--text-secondary); }
+      .rodape-desk-row strong { color: var(--text-primary); font-weight: 600; }
+      .wordmark-cut { height: 96px; overflow: hidden; user-select: none; }
+      .wordmark-cut p {
+        margin: 0; font-family: var(--font-serif); font-style: italic; font-size: clamp(4.75rem, 11vw, 8.75rem); line-height: .9; letter-spacing: -.03em;
+        background: linear-gradient(180deg, rgba(22, 32, 50, .20) 0%, rgba(22, 32, 50, .02) 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      :root[data-tema="escuro"] .wordmark-cut p { background: linear-gradient(180deg, rgba(250, 246, 238, .26) 0%, rgba(250, 246, 238, .02) 95%); -webkit-background-clip: text; background-clip: text; }
+    }
+
+    .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .btn-sec { background: var(--bg-primary); } }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-sec:active { transform: scale(.97); }
+    .btn-sec.ativo-ouro { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+    .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .btn-sec .ico { width: 17px; height: 17px; }
+    /* Checkmark que se desenha ao marcar Já fui (P09) */
+    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur) var(--ease); }
+    .btn-sec[aria-pressed="false"] .check-desenho { opacity: .55; }
+    /* =========================================================================
+       4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
+       ========================================================================= */
+    .v-bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+      padding: 4px max(4px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+      background: var(--bg-elevated); border-top: 1px solid var(--border-sutil); box-shadow: 0 -2px 14px rgba(10, 20, 40, .08);
+    }
+    .v-bottom-nav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      white-space: nowrap; overflow-wrap: normal; letter-spacing: -.01em;
+    }
+    .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+    .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
+    .v-bottom-nav button[aria-current="page"] .nav-ico { background: var(--chip-active-bg); }
+    .v-bottom-nav .nav-guia { font-weight: 700; }
+    .v-bottom-nav .nav-guia .nav-ico {
+      width: 52px; height: 52px; margin-top: -24px; border-radius: 17px;
+      background: linear-gradient(150deg, #1B4B99, #103269); color: var(--brand-dourado);
+      box-shadow: 0 0 0 4px var(--bg-elevated), 0 8px 18px rgba(16, 50, 105, .34);
+    }
+    .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
+    .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
+    @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+
+    /* =========================================================================
+       P11 · comum às 3 opções
+       ========================================================================= */
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; }
+    @media (min-width: 960px) { .toast { bottom: 24px; } }
+
+    .p11-cab { display: grid; gap: 4px; }
+    .p11-cab h1 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.015em; }
+    .p11-cab p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+
+    .estados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+    @media (min-width: 960px) { .estados { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; } }
+    .estado { display: grid; gap: 14px; align-content: start; padding: 24px 0 28px; border-top: 1px solid var(--border-sutil); }
+    .estado-rot { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+    .vazio { display: grid; gap: 12px; justify-items: center; text-align: center; }
+    .vazio-arte { width: 100%; max-width: 280px; height: auto; display: block; }
+    .vazio h3 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+    .vazio p { margin: 0; max-width: 40ch; color: var(--text-secondary); text-wrap: pretty; }
+    .vazio-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+
+    .btn-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--brand-passaporte); color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer; transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .btn-cta:hover { background: var(--brand-passaporte-hover, #18448C); }
+    .btn-cta:active { transform: scale(.98); }
+    :root[data-tema="escuro"] .btn-cta { background: var(--brand-dourado); color: #101B29; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-cta { background: var(--brand-dourado); color: #101B29; } }
+    .btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border-sutil); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--action-text); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Busca sem resultado (busca real nas frases, gírias e lugares) */
+    .busca-p11 { position: relative; width: 100%; }
+    .busca-p11 .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+    .busca-p11 input { width: 100%; min-height: 48px; padding: 0 16px 0 46px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font: inherit; }
+    .busca-p11 input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .resultados { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; width: 100%; text-align: left; }
+    .resultados li { padding: 10px 14px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); }
+    .resultados small { display: block; color: var(--text-secondary); font-size: var(--text-sm); }
+    .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .sugestoes button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+    .sugestoes button:hover { border-color: var(--brand-passaporte); }
+
+    /* Convite para instalar: um cartão calmo, nunca modal, com Agora não */
+    .instalar-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; width: 100%; padding: 16px; border-radius: 18px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); text-align: left; }
+    .instalar-card .marca-mini { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--brand-passaporte); display: grid; place-items: center; }
+    .instalar-card .marca-mini svg { width: 34px; height: 34px; }
+    .instalar-card h3 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); }
+    .instalar-card p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+    .instalar-card .vazio-acoes { grid-column: 1 / -1; justify-content: flex-start; margin-top: 8px; }
+    .passos { grid-column: 1 / -1; margin: 4px 0 0; padding-left: 20px; color: var(--text-secondary); font-size: var(--text-sm); display: grid; gap: 4px; }
+    .passos .ico { width: 16px; height: 16px; vertical-align: -3px; }
+    .nota-inst { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
+
+    /* Rodapé mínimo do app (celular): uma linha, sem repetir o menu */
+    .rodape-min-p11 { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 18px 0 8px; border-top: 1px solid var(--border-sutil); color: var(--text-secondary); font-size: var(--text-sm); }
+    .rodape-min-p11 button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .rodape-fecho { display: none; }
+
+    /* Arte: traço fino que herda as cores do tema */
+    .arte-traco { fill: none; stroke: var(--territorio); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .arte-traco.fino { stroke-width: 1.25; opacity: .7; }
+    .arte-traco.tinta { stroke: var(--text-primary); }
+    .arte-traco.pontos { stroke-dasharray: 2 7; }
+    .arte-papel { fill: var(--bg-secondary); }
+    .arte-terra { fill: color-mix(in srgb, var(--territorio) 10%, var(--bg-elevated)); stroke: var(--territorio); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .arte-sol { fill: var(--brand-dourado); }
+    .arte-pin { fill: var(--brand-dourado); stroke: var(--brand-passaporte); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    :root[data-tema="escuro"] .arte-pin { stroke: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .arte-pin { stroke: #0C0E13; } }
+    .arte-texto { paint-order: stroke; stroke: var(--bg-primary); stroke-width: 6px; stroke-linejoin: round; fill: var(--territorio); font-family: var(--font-serif); font-style: italic; font-weight: 600; }
+
+    /* =========================================================================
+       B · O mundo deixa marcas: selo ao lado do texto, alinhado à esquerda
+       ========================================================================= */
+    @media (min-width: 600px) {
+      [data-opcao="b"] .vazio:not(.vazio-largo) { grid-template-columns: 132px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 20px; align-items: center; }
+      [data-opcao="b"] .vazio:not(.vazio-largo) .vazio-arte { grid-row: span 3; max-width: 132px; }
+      [data-opcao="b"] .vazio:not(.vazio-largo) .vazio-acoes { justify-content: flex-start; }
+    }
+    [data-opcao="b"] .vazio-arte { max-width: 150px; }
+
+    /* =========================================================================
+       C · Linhas topográficas: texto à esquerda, curvas de nível atrás; fecho com marca e links
+       ========================================================================= */
+    [data-opcao="c"] .vazio { grid-template-columns: minmax(0, 1fr) clamp(84px, 22vw, 150px); column-gap: 16px; justify-items: start; text-align: left; align-items: start; }
+    [data-opcao="c"] .vazio > * { grid-column: 1; }
+    [data-opcao="c"] .vazio-acoes { justify-content: flex-start; grid-column: 1 / -1; }
+    [data-opcao="c"] .vazio-arte { grid-column: 2; grid-row: 1 / span 2; max-width: 150px; opacity: .8; }
+    [data-opcao="c"] .vazio-largo { grid-template-columns: minmax(0, 1fr); }
+    [data-opcao="c"] .vazio p { max-width: 34ch; }
+    [data-opcao="c"] .vazio-largo .vazio-arte { display: none; }
+    [data-opcao="c"] .rodape-fecho { display: grid; gap: 14px; position: relative; overflow: hidden; isolation: isolate; padding: 28px 0 8px; border-top: 1px solid var(--border-sutil); }
+    [data-opcao="c"] .rodape-fecho .topo-fundo { position: absolute; z-index: -1; inset: 0 -10% auto auto; width: 70%; max-width: 420px; height: auto; opacity: .45; }
+    [data-opcao="c"] .rodape-fecho .fecho-marca { display: flex; align-items: center; gap: 10px; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); }
+    [data-opcao="c"] .rodape-fecho .marca-mini { width: 48px; height: 48px; border-radius: 14px; background: var(--brand-passaporte); display: grid; place-items: center; }
+    [data-opcao="c"] .rodape-fecho .fecho-marca svg { width: 34px; height: 34px; }
+    [data-opcao="c"] .rodape-fecho p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); max-width: 44ch; }
+    [data-opcao="c"] .rodape-fecho nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    [data-opcao="c"] .rodape-fecho nav button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--action-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    [data-opcao="c"] .rodape-min-p11 { display: none; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Controles do protótipo P11">
+    <div class="studio-inner">
+      <span>P11 · Estados vazios e chamadas · Concierge de Bordo</span>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · A estrada te espera</button>
+        <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-inst" aria-pressed="false">Instalar: Android e PC</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+  <nav class="v-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-pilar="explorar" aria-current="page"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/></svg></span><span>Explorar</span></button>
+    <button type="button" data-pilar="falar"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span><span data-falar-label>Falar</span></button>
+    <button type="button" data-pilar="ia" class="nav-guia"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span>Gu<span class="ia">IA</span></span></button>
+    <button type="button" data-pilar="roteiro"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/></svg></span><span>Roteiro</span></button>
+    <button type="button" data-pilar="album"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M10 7.5h5v5.5h-5z"/></svg></span><span>Álbum</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-txt"></span></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+  <script>
+    // Travessão vira hífen em todos os textos vindos dos dados (só em memória; data/ e o localStorage do app ficam intactos).
+    (function trocar(o) {
+      for (const k in o) {
+        if (typeof o[k] === "string") o[k] = o[k].replace(/ — /g, " - ").replace(/—/g, "-");
+        else if (o[k] && typeof o[k] === "object") trocar(o[k]);
+      }
+    })(window.VIAJADOR);
+  </script>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const OPCOES = { a: "A estrada te espera", b: "O mundo deixa marcas", c: "Linhas topográficas" };
+      const INST = { pronto: "Android e PC", iphone: "iPhone", sem: "Sem suporte", instalado: "Já instalado" };
+      const INICIO = { uy: ["Montevidéu", "Punta del Este"], rs: ["Metropolitana e Vales", "Serra Gaúcha"] };
+      const state = {
+        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        inst: INST[qs.get("instalar")] ? qs.get("instalar") : "pronto",
+        instDispensado: false,
+        busca: "patinete",
+      };
+      const motores = {};
+
+      const CONTORNOS = {
+        uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
+        rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+      };
+      const BANDEIRAS = {
+        uy: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#fff"/><path fill="#0b5ed7" d="M0 2h27v2H0zm0 4h27v2H0zm0 4h27v2H0zm0 4h27v2H0z"/><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2.7" fill="#e59a00"/></svg>',
+        rs: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#e59a00"/><polygon points="0,0 18,0 0,18" fill="#1b7a4a"/><polygon points="18,0 27,0 9,18 0,18" fill="#c81e2b"/></svg>',
+      };
+
+      // Motor do roteiro copiado literalmente de app.js (montarRoteiro, diasParaIncluir e auxiliares) pelo montar.py
+      function motorRoteiro(pais) {
+        const pontos = () => pais.guia || [];
+  function distanciaKm(a, b) {
+    const rad = (g) => (g * Math.PI) / 180;
+    const dLat = rad(b[0] - a[0]);
+    const dLng = rad(b[1] - a[1]);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.sqrt(h));
+  }
+  const formatarDist = (km) => (km < 1 ? `${Math.round(km * 100) * 10} m` : `${km < 10 ? km.toFixed(1).replace(".", ",") : Math.round(km)} km`);
+  const TURNOS = [["manha", "Manhã", 210], ["tarde", "Tarde", 270], ["noite", "Noite", 180]]; // minutos úteis de cada turno
+  const MIN_PADRAO = 90;
+  const DIA_INTEIRO = 270; // acima disso, o lugar ocupa manhã e tarde
+  const BATE_VOLTA = 180; // estrada de até 3h cabe no mesmo dia de um passeio de dia inteiro
+  const DIAS_MAX = 30; // o roteiro vai de 1 a 30 dias
+  const formatarTempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`);
+  // Estrada: distância em linha reta x 1,3 (curvas da estrada), a 70 km/h de média, arredondada a 10 min.
+  const estradaEntre = (a, b) => {
+    if (!a || !b) return null;
+    const km = distanciaKm(a, b) * 1.3;
+    return { km: Math.round(km), min: Math.max(10, Math.round(km / 70 * 6) * 10) };
+  };
+  const lugarPorNome = (nome) => { for (const c of pais.lugares) for (const l of c.itens) if (l.nome === nome) return { l, cidade: c.cidade }; return null; };
+  const coordsDoLugar = (l) => l.coords || (pontos().find((g) => g.lugar === l.nome) || {}).coords;
+
+  function centroDe(itens) {
+    const cs = itens.map((x) => x.coords).filter(Boolean);
+    return cs.length ? [cs.reduce((s, c) => s + c[0], 0) / cs.length, cs.reduce((s, c) => s + c[1], 0) / cs.length] : null;
+  }
+  // Ordena pelo vizinho mais próximo, a partir do primeiro da lista.
+  // Com `inicio`, o primeiro é o mais perto dali (de onde a pessoa está); sem ele, o primeiro da lista.
+  function porProximidade(lista, coordsDe, inicio = null) {
+    const resto = [...lista];
+    const ordem = [];
+    if (resto.length) {
+      let i = 0;
+      if (inicio) {
+        let melhor = Infinity;
+        resto.forEach((x, j) => { const c = coordsDe(x); const d = c ? distanciaKm(inicio, c) : Infinity; if (d < melhor) { melhor = d; i = j; } });
+      }
+      ordem.push(resto.splice(i, 1)[0]);
+    }
+    while (resto.length) {
+      const atual = coordsDe(ordem[ordem.length - 1]);
+      let i = 0;
+      if (atual) {
+        let melhor = Infinity;
+        resto.forEach((x, j) => { const c = coordsDe(x); const d = c ? distanciaKm(atual, c) : Infinity; if (d < melhor) { melhor = d; i = j; } });
+      }
+      ordem.push(resto.splice(i, 1)[0]);
+    }
+    return ordem;
+  }
+
+  // `so`: só estes lugares (roteiro Do meu jeito). `sem`: lugares que ficam de fora (os que a pessoa já visitou).
+  // `limiteEstrada`: fração máxima do tempo gasta em estrada (0.25 = 25%); null, sem limite.
+  // `podeTirarObrig`: no "Do meu jeito", o limite tira pelo maior desvio, sem olhar a prioridade.
+  // No automático, sai primeiro o recomendado; o obrigatório só sai se ainda passar do limite.
+  // `forcar`: lugares que a pessoa escolheu numa troca; entram na frente, como os obrigatórios.
+  function montarRoteiro(cidades, dias, { so = null, sem = null, forcar = null, limiteEstrada = null, podeTirarObrig = false } = {}) {
+    let grupos = pais.lugares.filter((c) => cidades.includes(c.cidade)).map((c) => ({
+      cidade: c.cidade,
+      itens: c.itens.filter((l) => (!so || so.has(l.nome)) && !(sem && sem.has(l.nome))).map((l) => ({
+        l, cidade: c.cidade, obrig: l.prioridade === "obrigatorio" || Boolean(forcar && forcar.has(l.nome)), noite: l.turno === "noite",
+        min: l.minutos || MIN_PADRAO, coords: coordsDoLugar(l),
+      })),
+    })).filter((g) => g.itens.length);
+    grupos.forEach((g) => { g.centro = centroDe(g.itens); });
+    grupos = porProximidade(grupos, (g) => g.centro);
+
+    // Escolha: primeiro o obrigatório, depois o recomendado, um de cada cidade por vez, até o tempo acabar.
+    // A estrada entre as cidades entra na conta; a de dentro da cidade, numa folga de 20%.
+    const estradaGrupos = grupos.slice(1).reduce((s, g, i) => s + ((estradaEntre(grupos[i].centro, g.centro) || {}).min || 0), 0);
+    const tempo = { dia: dias * (TURNOS[0][2] + TURNOS[1][2]) * 0.8 - estradaGrupos, noite: dias * TURNOS[2][2] };
+    const escolhidos = new Set();
+    const recomendados = []; // na ordem em que entraram, para tirar do fim se faltar espaço
+    const caber = (x) => {
+      const k = x.noite ? "noite" : "dia";
+      if (x.min > tempo[k]) return false;
+      escolhidos.add(x); tempo[k] -= x.min;
+      if (!x.obrig) recomendados.push(x);
+      return true;
+    };
+    const revezar = (filas) => {
+      for (let i = 0; filas.some((f) => i < f.length); i++) filas.forEach((f) => { if (f[i]) caber(f[i]); });
+    };
+    const obrig = grupos.flatMap((g) => g.itens.filter((x) => x.obrig));
+    revezar(grupos.map((g) => g.itens.filter((x) => x.obrig)));
+    revezar(grupos.map((g) => g.itens.filter((x) => !x.obrig)));
+
+    // Distribuição: cada dia tem três turnos com tempo útil; a estrada até o próximo lugar entra no turno dele.
+    function agendar(conjunto, nDias) {
+      const agenda = Array.from({ length: nDias }, () => TURNOS.map(([id, , cap]) => ({ id, cap, usado: 0, itens: [] })));
+      let d = 0, t = 0, antes = null;
+      const avancar = () => { t++; if (t > 1) { t = 0; d++; } };
+      const noites = [];
+      const fora = [];
+      for (const g of grupos) {
+        const meus = g.itens.filter((x) => conjunto.has(x));
+        const deDia = meus.filter((x) => !x.noite).sort((a, b) => b.obrig - a.obrig);
+        // Passeio de dia inteiro começa de manhã: o obrigatório vem antes dos curtos quando a cidade começa de manhã;
+        // o recomendado de dia inteiro fica para o fim, depois do que é obrigatório. A ordem por proximidade vale só
+        // para os curtos, a partir de onde a pessoa está: os de dia inteiro são bate-voltas e não entram no caminho.
+        const longos = deDia.filter((x) => x.min > DIA_INTEIRO && x.obrig);
+        const longosRec = deDia.filter((x) => x.min > DIA_INTEIRO && !x.obrig);
+        const curtos = porProximidade(deDia.filter((x) => x.min <= DIA_INTEIRO), (x) => x.coords, antes);
+        const fila = d < nDias && t === 0 && agenda[d][0].usado === 0
+          ? [...longos, ...curtos, ...longosRec]
+          : [...curtos.slice(0, 1), ...longos, ...curtos.slice(1), ...longosRec];
+        for (const x of fila) {
+          // A estrada vem antes do lugar. Até 1h30, vai inteira num turno; mais que isso, passa de um turno para o outro.
+          // Passeio de dia inteiro é um bate-volta: o dia começa de manhã, já com a estrada até ele.
+          const estrada = antes ? estradaEntre(antes, x.coords) : null;
+          let resto = estrada && estrada.min >= 20 ? estrada.min : 0;
+          if (x.min > DIA_INTEIRO && resto <= BATE_VOLTA && d < nDias && (t !== 0 || agenda[d][0].usado > 0)) { t = 0; d++; }
+          if (x.min > DIA_INTEIRO && resto && resto <= BATE_VOLTA && d < nDias) { agenda[d][0].itens.push({ estrada, ate: x }); resto = 0; }
+          // Estrada curta e lugar vão juntos: se os dois não cabem no turno, passam para o próximo.
+          if (resto && resto <= 90 && x.min <= DIA_INTEIRO) {
+            while (d < nDias && agenda[d][t].usado > 0 && agenda[d][t].usado + resto + x.min > agenda[d][t].cap) avancar();
+          }
+          let primeira = true;
+          while (resto > 0 && d < nDias) {
+            const tu = agenda[d][t];
+            const livre = tu.cap - tu.usado;
+            if (primeira && resto <= 90 && livre < resto && tu.usado > 0) { avancar(); continue; }
+            const usa = Math.min(livre, resto);
+            if (usa > 0) {
+              tu.itens.push(primeira ? { estrada, ate: x } : { estradaSegue: x });
+              tu.usado += usa;
+              resto -= usa;
+              primeira = false;
+            }
+            if (tu.usado >= tu.cap) avancar();
+          }
+          const dur = Math.min(x.min, DIA_INTEIRO);
+          if (x.min > DIA_INTEIRO) {
+            if (d < nDias && (t !== 0 || agenda[d][0].usado > 0) && !agenda[d][0].itens.some((y) => y.ate === x)) { t = 0; d++; }
+          } else {
+            while (d < nDias && agenda[d][t].usado + dur > agenda[d][t].cap && agenda[d][t].usado > 0) avancar();
+          }
+          if (d >= nDias) { fora.push(x); continue; }
+          const turno = agenda[d][t];
+          turno.itens.push(x);
+          turno.usado += dur;
+          if (t === 0 && x.min <= DIA_INTEIRO && turno.usado > turno.cap) {
+            agenda[d][1].itens.push({ continua: x });
+            agenda[d][1].usado += turno.usado - turno.cap;
+            turno.usado = turno.cap;
+          }
+          if (x.min > DIA_INTEIRO) { agenda[d][1].itens.push({ continua: x }); agenda[d][1].usado = agenda[d][1].cap; t = 0; d++; }
+          else if (turno.usado >= turno.cap) avancar();
+          antes = x.coords || antes;
+        }
+        meus.filter((x) => x.noite).forEach((x) => noites.push(x));
+      }
+      // Noite: só nas noites em que o dia termina na cidade do lugar (é lá que o viajante dorme).
+      const cidadeDaNoite = (dia) => {
+        const deDia = [...dia[0].itens, ...dia[1].itens].map((y) => y.cidade || (y.continua && y.continua.cidade) || (y.ate && y.ate.cidade) || (y.estradaSegue && y.estradaSegue.cidade)).filter(Boolean);
+        return deDia[deDia.length - 1];
+      };
+      agenda.forEach((dia, i) => { dia.cidade = cidadeDaNoite(dia) || (i ? agenda[i - 1].cidade : grupos[0] && grupos[0].cidade); });
+      // Se a estrada continua no dia seguinte, a pessoa dorme no caminho: nada de passeio à noite.
+      agenda.forEach((dia, i) => { dia.naEstrada = Boolean(agenda[i + 1] && agenda[i + 1][0].itens[0] && agenda[i + 1][0].itens[0].estradaSegue); });
+      for (const x of noites) {
+        const dia = agenda.find((dia) => !dia.naEstrada && dia.cidade === x.cidade && dia[2].usado + x.min <= dia[2].cap);
+        if (!dia) { fora.push(x); continue; }
+        dia[2].itens.push(x); dia[2].usado += x.min;
+      }
+      // A estrada até um lugar que ficou de fora também sai.
+      agenda.forEach((dia) => dia.forEach((tu) => { tu.itens = tu.itens.filter((y) => !fora.includes(y.ate || y.estradaSegue)); }));
+      return { agenda, fora };
+    }
+
+    // Se algum obrigatório não coube nos dias, sai o último recomendado que entrou, até ele caber.
+    let r = agendar(escolhidos, dias);
+    while (r.fora.some((x) => x.obrig) && recomendados.length) {
+      escolhidos.delete(recomendados.pop());
+      r = agendar(escolhidos, dias);
+    }
+    // Limite de estrada: enquanto a estrada passar do limite, sai o lugar a que se chega com mais estrada
+    // (primeiro os recomendados; no "Do meu jeito", depois os obrigatórios escolhidos).
+    const estradaDe = (agenda) => {
+      let estrada = 0, visita = 0;
+      agenda.forEach((dia) => dia.forEach((tu) => tu.itens.forEach((y) => {
+        if (y.estrada) estrada += y.estrada.min;
+        else if (y.l) visita += y.min;
+      })));
+      return { estrada, visita, fracao: estrada + visita ? estrada / (estrada + visita) : 0 };
+    };
+    const longe = [];
+    let conta = estradaDe(r.agenda);
+    while (limiteEstrada !== null && conta.fracao > limiteEstrada) {
+      // Desvio de cada lugar no caminho: ir até ele e seguir, menos ir direto do anterior ao seguinte.
+      // Sai o que mais encurta a estrada; um lugar isolado (mesmo o primeiro) sai antes de um grupo de vizinhos.
+      const caminho = [];
+      r.agenda.forEach((dia) => [dia[0], dia[1]].forEach((tu) => tu.itens.forEach((y) => { if (y.l && y.coords && !caminho.includes(y)) caminho.push(y); })));
+      const min = (a, b) => (a && b ? (estradaEntre(a.coords, b.coords) || {}).min || 0 : 0);
+      const desvio = (i) => min(caminho[i - 1], caminho[i]) + min(caminho[i], caminho[i + 1]) - min(caminho[i - 1], caminho[i + 1]);
+      const candidatos = caminho.map((x, i) => [x, desvio(i)]).filter(([, d]) => d > 0)
+        .sort((a, b) => (podeTirarObrig ? 0 : a[0].obrig - b[0].obrig) || (b[1] - a[1]));
+      if (!candidatos.length) break;
+      const [sai] = candidatos[0];
+      escolhidos.delete(sai);
+      longe.push(sai);
+      r = agendar(escolhidos, dias);
+      conta = estradaDe(r.agenda);
+    }
+    // Depois do corte, sobra tempo: entram os lugares mais perto dos que ficaram, enquanto couberem
+    // nos dias e a estrada seguir dentro do limite. Assim o dia fica cheio sem ir longe.
+    // Quem entra não pode diminuir os obrigatórios do roteiro: contar só o total de fora deixava um
+    // recomendado tomar a vaga de um obrigatório. Um obrigatório que entra pode trocar de lugar com outro.
+    if (limiteEstrada !== null && conta.fracao <= limiteEstrada) {
+      const noPlano = () => [...escolhidos].filter((x) => x.coords);
+      const perto = (x) => (x.coords ? Math.min(Infinity, ...noPlano().map((y) => (estradaEntre(x.coords, y.coords) || {}).min || 0)) : 0);
+      const obrigFora = (plano) => plano.fora.filter((y) => y.obrig).length;
+      const fila = grupos.flatMap((g) => g.itens).filter((x) => !escolhidos.has(x) && !r.fora.includes(x))
+        .map((x) => [x, perto(x)]).sort((a, b) => b[0].obrig - a[0].obrig || a[1] - b[1]).map(([x]) => x);
+      for (const x of fila) {
+        escolhidos.add(x);
+        const t = agendar(escolhidos, dias);
+        const c = estradaDe(t.agenda);
+        if (t.fora.length <= r.fora.length && obrigFora(t) <= obrigFora(r) + (x.obrig ? 1 : 0) && c.fracao <= limiteEstrada) { r = t; conta = c; if (longe.includes(x)) longe.splice(longe.indexOf(x), 1); }
+        else escolhidos.delete(x);
+      }
+    }
+    r.fora.forEach((x) => escolhidos.delete(x));
+    const faltam = obrig.filter((x) => !escolhidos.has(x));
+    const sobras = grupos.flatMap((g) => g.itens.filter((x) => !x.obrig && !escolhidos.has(x)));
+    return { agenda: r.agenda, faltam, sobras, escolhidos, longe, estrada: conta };
+  }
+  let ultimoAviso = { chave: null, valor: null };
+  function diasParaIncluir(cidades, dias, opcoes, avisados) {
+    const chave = JSON.stringify([pais.codigo, cidades, dias, [...(opcoes.sem || [])].sort(), [...(opcoes.forcar || [])].sort(), opcoes.limiteEstrada]);
+    if (ultimoAviso.chave === chave) return ultimoAviso.valor;
+    const tentativas = [];
+    let valor = null;
+    for (let d = dias + 1; d <= DIAS_MAX && !valor; d++) {
+      const t = montarRoteiro(cidades, d, opcoes);
+      const fora = new Set(t.faltam.map((y) => y.l));
+      const semTempo = t.faltam.filter((y) => !t.longe.includes(y)).map((y) => y.l);
+      tentativas.push({ d, fora, semTempo, longe: new Set(t.longe.map((y) => y.l)) });
+      if (!avisados.some((x) => fora.has(x.l)) && !semTempo.length) valor = { dias: d, nunca: [], pelaEstrada: false };
+    }
+    if (!valor) {
+      const nunca = avisados.map((x) => x.l).filter((l) => tentativas.every((k) => k.fora.has(l)));
+      const resto = avisados.map((x) => x.l).filter((l) => !nunca.includes(l));
+      const ok = resto.length && tentativas.find((k) => !resto.some((l) => k.fora.has(l)) && k.semTempo.every((l) => nunca.includes(l)));
+      const ultima = tentativas[tentativas.length - 1];
+      valor = { dias: ok ? ok.d : null, nunca, pelaEstrada: Boolean(ultima && nunca.length) && nunca.every((l) => ultima.longe.has(l)) };
+    }
+    ultimoAviso = { chave, valor };
+    return valor;
+  }
+        return { montarRoteiro, diasParaIncluir, formatarTempo, formatarDist, estradaEntre, lugarPorNome, coordsDoLugar, distanciaKm, TURNOS, MIN_PADRAO, DIA_INTEIRO, DIAS_MAX };
+      }
+
+
+      const ICO = {
+        busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+        compartilhar: '<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11v8.5h12V11"/>',
+        mais: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+        instalar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+      };
+      const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+      const MARCA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z" fill="#F2C96B"/><g fill="none" stroke="#F2C96B" stroke-width="2.4" stroke-linecap="round"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></svg>`;
+
+      function dados() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const m = motores[state.pais] || (motores[state.pais] = motorRoteiro(p));
+        const outroId = state.pais === "uy" ? "rs" : "uy";
+        const outro = paises[outroId];
+        const todos = p.lugares.flatMap((c) => c.itens.map((l) => ({ ...l, cidade: c.cidade })));
+        const frases = (p.situacoes || []).flatMap((s) => (s.frases || []).map((f) => ({ ...f, situacao: s.titulo })));
+        const cidades = INICIO[state.pais].filter((c) => p.cidades.includes(c));
+        const obrig = todos.filter((l) => cidades.includes(l.cidade) && l.prioridade === "obrigatorio").length;
+        const de = (x) => (x.artigo === "o" ? "do" : "da");
+        return { p, semTrad, m, outroId, outro, todos, frases, cidades, obrig, de, lang: p.voz[0] };
+      }
+      // Fim do dia: sai do montarRoteiro() real, 2 dias nas cidades iniciais
+      function fimDoDia(d) {
+        const r = d.m.montarRoteiro(d.cidades, 2, { sem: new Set(), forcar: new Set(), limiteEstrada: 0.25 });
+        const lugares = (dia) => dia.flatMap((tu) => tu.itens).filter((y) => y && y.l && !y.estrada && !y.estradaSegue && !y.continua).map((y) => y.l);
+        const d1 = lugares(r.agenda[0] || []), d2 = lugares(r.agenda[1] || []);
+        return { n: d1.length, cidade: (r.agenda[0] && r.agenda[0].cidade) || d.cidades[0], amanha: d2[0] && d2[0].nome };
+      }
+      function buscar(d, q) {
+        const t = norm(q).trim();
+        if (t.length < 2) return [];
+        const r = [];
+        d.frases.forEach((f) => { if (norm(f.es).includes(t) || norm(f.pt).includes(t)) r.push({ titulo: d.semTrad ? f.pt : f.es, sub: d.semTrad ? f.situacao : f.pt, lang: d.lang }); });
+        d.todos.forEach((l) => { if (norm(l.nome).includes(t)) r.push({ titulo: l.nome, sub: l.cidade, lang: d.lang }); });
+        return r;
+      }
+
+      // ---------- Arte das 3 opções (traço fino, cores do tema) ----------
+      function contorno(d, cls, extra, pais) {
+        const c = CONTORNOS[pais || state.pais];
+        return c ? `<path class="${cls}" d="${c.d}" ${extra || ""}/>` : "";
+      }
+      function caixaContorno(pais) { const c = CONTORNOS[pais || state.pais]; return c ? { w: c.w, h: c.h } : { w: 400, h: 400 }; }
+      // A · estrada em perspectiva sobre papel, com variações por momento
+      function arteA(tipo) {
+        const forquilha = tipo === "outro";
+        const horizonte = 70;
+        const extra = {
+          roteiro: `<path class="arte-traco pontos" d="M140 ${horizonte - 8}V30"/><circle class="arte-pin" cx="140" cy="26" r="7"/>`,
+          album: `<rect class="arte-traco tinta" x="176" y="22" width="54" height="40" rx="4" transform="rotate(6 203 42)"/><rect class="arte-traco fino pontos" x="56" y="26" width="46" height="34" rx="4" transform="rotate(-5 79 43)"/>`,
+          fim: `<path class="arte-sol" d="M116 ${horizonte}a24 24 0 0 1 48 0Z"/>`,
+          busca: `<circle class="arte-traco tinta" cx="196" cy="38" r="13"/><path class="arte-traco tinta" d="m205 47 9 9"/>`,
+          outro: "",
+        }[tipo] || "";
+        const estrada = forquilha
+          ? `<path class="arte-traco" d="M128 ${horizonte}L96 150M152 ${horizonte}L184 150"/><path class="arte-traco fino" d="M140 ${horizonte + 6}v10M140 ${horizonte + 26}v12"/><path class="arte-traco" d="M140 ${horizonte + 44}L70 150M140 ${horizonte + 44}L210 150" opacity=".5"/>`
+          : `<path class="arte-traco" d="M128 ${horizonte}L80 150M152 ${horizonte}L200 150"/><path class="arte-traco fino" d="M140 ${horizonte + 8}v10M140 ${horizonte + 30}v14M140 ${horizonte + 58}v16"/>`;
+        return `<svg class="vazio-arte" viewBox="0 0 280 150" aria-hidden="true">
+            <rect class="arte-papel" x="0" y="0" width="280" height="150" rx="18"/>
+            ${extra}
+            <path class="arte-traco tinta" d="M16 ${horizonte}H264"/>
+            ${estrada}
+          </svg>`;
+      }
+      // B · selo com o contorno real do território
+      function arteB(d, tipo) {
+        const { w, h } = caixaContorno();
+        const lado = Math.max(w, h), cx = w / 2, cy = h / 2, R = lado * 0.78;
+        const vazio = tipo === "album" || tipo === "busca";
+        const meio = {
+          roteiro: `<circle class="arte-pin" cx="${cx}" cy="${cy}" r="${lado * 0.07}"/>`,
+          album: "",
+          fim: `<text class="arte-texto" x="${cx}" y="${cy + lado * 0.08}" text-anchor="middle" font-size="${lado * 0.2}">Dia 1</text>`,
+          busca: "",
+          outro: "",
+        }[tipo] || "";
+        const outro = tipo === "outro" && CONTORNOS[d.outroId] ? (() => { const c2 = CONTORNOS[d.outroId]; const s = (lado * 0.62) / Math.max(c2.w, c2.h); return `<g transform="translate(${cx + R * 0.38} ${cy + R * 0.32}) rotate(8) scale(${s.toFixed(3)}) translate(${-c2.w / 2} ${-c2.h / 2})"><path class="arte-terra" d="${c2.d}"/></g>`; })() : "";
+        return `<svg class="vazio-arte" viewBox="${cx - R - 8} ${cy - R - 8} ${2 * R + 16} ${2 * R + 16}" aria-hidden="true">
+            <circle class="arte-traco ${vazio ? "pontos" : ""}" cx="${cx}" cy="${cy}" r="${R}"/>
+            <circle class="arte-traco fino" cx="${cx}" cy="${cy}" r="${R * 0.9}"/>
+            <g transform="translate(${cx} ${cy}) scale(${vazio ? 0.62 : 0.68}) translate(${-cx} ${-cy})" ${vazio ? 'opacity=".45"' : ""}>${contorno(d, vazio ? "arte-traco pontos" : "arte-terra")}</g>
+            ${meio}${outro}
+          </svg>`;
+      }
+      // C · curvas de nível: o contorno real repetido em escalas menores
+      function arteC(d, tipo, classe) {
+        const pais = tipo === "outro" ? d.outroId : state.pais;
+        const { w, h } = caixaContorno(pais);
+        const cx = w / 2, cy = h / 2;
+        const niveis = [1, 0.8, 0.6, 0.42, 0.26].map((s, i) => `<g transform="translate(${cx} ${cy}) scale(${s}) rotate(${i * 4}) translate(${-cx} ${-cy})">${contorno(d, i ? "arte-traco fino" : "arte-traco", "", pais)}</g>`).join("");
+        const pin = tipo === "roteiro" || tipo === "fim" ? `<circle class="arte-pin" cx="${cx}" cy="${cy}" r="${Math.max(w, h) * 0.035}"/>` : "";
+        return `<svg class="${classe || "vazio-arte"}" viewBox="-12 -12 ${w + 24} ${h + 24}" aria-hidden="true">${niveis}${pin}</svg>`;
+      }
+      const arte = (d, tipo) => state.opcao === "a" ? arteA(tipo) : state.opcao === "b" ? arteB(d, tipo) : arteC(d, tipo);
+
+      // ---------- Momentos ----------
+      function roteiroVazio(d) {
+        return `<section class="estado" aria-labelledby="e1"><h2 class="estado-rot" id="e1">Roteiro, antes da primeira parada</h2>
+            <div class="vazio">${arte(d, "roteiro")}
+              <h3>A estrada te espera</h3>
+              <p>Diga quantos dias e por onde começar. Em ${esc(d.cidades.join(" e "))} são ${d.obrig} lugares que ninguém deveria perder.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="roteiro">Montar meu primeiro roteiro</button></div>
+            </div></section>`;
+      }
+      function albumVazio(d) {
+        return `<section class="estado" aria-labelledby="e2"><h2 class="estado-rot" id="e2">Álbum, antes do primeiro postal</h2>
+            <div class="vazio">${arte(d, "album")}
+              <h3>Seu álbum ainda não tem postais</h3>
+              <p>Quando visitar um lugar, toque em Já fui e ele vira postal. São ${d.todos.length} lugares no álbum ${d.de(d.p)} ${esc(d.p.nome)}.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="perto">Ver o que está perto</button></div>
+            </div></section>`;
+      }
+      function fimHtml(d) {
+        const f = fimDoDia(d);
+        return `<section class="estado" aria-labelledby="e3"><h2 class="estado-rot" id="e3">Fim do dia, no roteiro</h2>
+            <div class="vazio">${arte(d, "fim")}
+              <h3>Fim do dia 1</h3>
+              <p>${plural(f.n, "parada", "paradas")} ${d.semTrad ? "na região" : "em"} ${esc(f.cidade)}.${f.amanha ? ` Amanhã começa em <span lang="${d.lang}">${esc(f.amanha)}</span>, de manhã.` : ""}</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="dia2">Ver o dia 2</button><button type="button" class="btn-link" data-acao="marcar">Marcar onde já fui</button></div>
+            </div></section>`;
+      }
+      function buscaHtml(d) {
+        const r = buscar(d, state.busca);
+        const sug = (d.p.situacoes || []).slice(0, 3);
+        const corpo = !state.busca.trim()
+          ? `<p>Digite uma palavra para buscar.</p>`
+          : r.length
+            ? `<ul class="resultados">${r.slice(0, 4).map((x) => `<li><span lang="${x.lang}">${esc(x.titulo)}</span><small>${esc(x.sub)}</small></li>`).join("")}</ul>${r.length > 4 ? `<p>${plural(r.length - 4, "outro resultado", "outros resultados")}</p>` : ""}`
+            : `<div class="vazio vazio-largo" id="sem-resultado">${arte(d, "busca")}
+                <h3>Nada para “${esc(state.busca.trim())}”</h3>
+                <p>Tente uma palavra só, sem acento, ou comece por uma situação:</p>
+                <div class="sugestoes">${sug.map((s) => `<button type="button" data-situacao="${esc(s.titulo)}">${esc(s.titulo)}</button>`).join("")}</div>
+                <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="guia">${ico("guia")}Perguntar ao GuIA</button></div>
+              </div>`;
+        return `<section class="estado" aria-labelledby="e4"><h2 class="estado-rot" id="e4">Busca sem resultado</h2>
+            <label class="busca-p11">${ico("busca")}<span class="sr">Buscar ${d.semTrad ? "expressões" : "frases"} e lugares</span><input type="search" id="busca" value="${esc(state.busca)}" autocomplete="off" enterkeyhint="search"></label>
+            <div id="busca-res" aria-live="polite">${corpo}</div></section>`;
+      }
+      function outroHtml(d) {
+        const o = d.outro;
+        const lug = o.lugares.reduce((s, c) => s + c.itens.length, 0);
+        const fr = (o.situacoes || []).reduce((s, x) => s + (x.frases || []).length, 0);
+        const oSemTrad = /^pt/i.test((o.voz && o.voz[0]) || "");
+        return `<section class="estado" aria-labelledby="e5"><h2 class="estado-rot" id="e5">Outro destino</h2>
+            <div class="vazio">${arte(d, "outro")}
+              <h3>Depois ${d.de(d.p)} ${esc(d.p.nome)}, ${o.artigo === "o" ? "o" : "a"} ${esc(o.nome)}</h3>
+              <p>${lug} lugares e ${fr} ${oSemTrad ? "expressões gaúchas" : "frases em espanhol"}, no mesmo app. Abre sem internet depois da primeira visita.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="trocar">Trocar para ${esc(o.nome)}</button></div>
+            </div></section>`;
+      }
+      function instalarHtml() {
+        let corpo;
+        if (state.inst === "instalado") corpo = `<p class="nota-inst">Já instalado: o convite não aparece.</p>`;
+        else if (state.inst === "sem") corpo = `<p class="nota-inst">Este navegador não instala apps. O Viajador segue funcionando aqui, inclusive sem internet depois da primeira visita.</p>`;
+        else if (state.instDispensado) corpo = `<p class="nota-inst">Convite dispensado. Ele volta só quando você abrir o Viajador de novo.</p>`;
+        else if (state.inst === "iphone") corpo = `<div class="instalar-card" id="instalar-card"><span class="marca-mini">${MARCA}</span><h3>Viajador na tela de início</h3>
+              <p>No Safari, em dois toques:</p>
+              <ol class="passos"><li>Toque em Compartilhar ${ico("compartilhar")}</li><li>Escolha Adicionar à Tela de Início ${ico("mais")}</li></ol>
+              <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="dispensar">Agora não</button></div></div>`;
+        else corpo = `<div class="instalar-card" id="instalar-card"><span class="marca-mini">${MARCA}</span><h3>Viajador na tela de início</h3>
+              <p>Abre como app e funciona sem internet depois da primeira visita.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="instalar">${ico("instalar")}Instalar</button><button type="button" class="btn-link" data-acao="dispensar">Agora não</button></div></div>`;
+        return `<section class="estado" aria-labelledby="e6"><h2 class="estado-rot" id="e6">Convite para instalar</h2>${corpo}</section>`;
+      }
+      function rodapeHtml(d) {
+        return `<footer class="rodape-min-p11" aria-label="Rodapé"><span>Viajador por Duck AI</span><span>Tudo fica neste aparelho</span><button type="button" data-acao="creditos">Créditos das fotos</button></footer>
+          <footer class="rodape-fecho" aria-label="Rodapé">${arteC(d, "fecho", "topo-fundo")}
+            <div class="fecho-marca"><span class="marca-mini">${MARCA}</span>Viajador</div>
+            <p>Feito para quem viaja. Funciona sem internet, sem cadastro e sem rastreadores.</p>
+            <nav aria-label="Links essenciais"><button type="button" data-acao="creditos">Créditos das fotos</button><button type="button" data-acao="privacidade">Privacidade</button><button type="button" data-acao="sobre">Sobre o Duck AI</button></nav>
+          </footer>`;
+      }
+
+      function topbarHtml(d) {
+        return `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="#conteudo-principal" class="brand" aria-label="Viajador">
+                <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                  <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                  <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                  <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+                </svg>
+                <span class="logo-txt">Viajador</span>
+              </a>
+              <nav class="nav-desktop" aria-label="Seções principais">
+                <button type="button" data-pilar="explorar" aria-current="page">Explorar</button>
+                <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+                <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+                <button type="button" data-pilar="roteiro">Roteiro</button>
+                <button type="button" data-pilar="album">Álbum</button>
+              </nav>
+              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+            </div>
+          </header>`;
+      }
+      function rodapeDeskHtml() {
+        return `
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · tudo fica só neste aparelho</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      function renderTudo(foco) {
+        const root = document.documentElement;
+        const d = dados();
+        root.dataset.pais = state.pais;
+        root.dataset.opcao = state.opcao;
+        if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        document.title = `Viajador · P11 · ${d.p.nome}`;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
+        document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-inst").textContent = `Instalar: ${INST[state.inst]}`;
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${topbarHtml(d)}
+          <div class="pagina p11">
+            <header class="p11-cab"><h1>Quando ainda não tem nada</h1><p>Seis momentos com os números reais ${d.de(d.p)} ${esc(d.p.nome)}</p></header>
+            <div class="estados">
+              ${roteiroVazio(d)}${albumVazio(d)}${fimHtml(d)}${buscaHtml(d)}${outroHtml(d)}${instalarHtml()}
+            </div>
+            ${rodapeHtml(d)}
+          </div>
+          ${rodapeDeskHtml()}`;
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus({ preventScroll: true }); }
+      }
+      function renderBusca() {
+        const d = dados();
+        const tmp = document.createElement("div");
+        tmp.innerHTML = buscaHtml(d);
+        document.getElementById("busca-res").replaceWith(tmp.querySelector("#busca-res"));
+      }
+
+      let toastTimer = null;
+      function toast(txt) {
+        const t = document.getElementById("toast");
+        document.getElementById("toast-txt").textContent = txt;
+        t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 3800);
+      }
+      // Instalação real quando o navegador oferecer (Chrome, Edge, Android)
+      let pedidoInstalar = null;
+      addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedidoInstalar = e; });
+
+      const urlSet = (k, v) => { const u = new URL(location.href); u.searchParams.set(k, v); history.replaceState(null, "", u); };
+      document.addEventListener("input", (e) => { if (e.target.id === "busca") { state.busca = e.target.value; renderBusca(); } });
+      document.addEventListener("click", (e) => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; urlSet("opcao", state.opcao); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-tema") { state.tema = { sistema: "claro", claro: "escuro", escuro: "sistema" }[state.tema]; urlSet("tema", state.tema); renderTudo(); return; }
+        if (t.id === "btn-inst") { state.inst = { pronto: "iphone", iphone: "sem", sem: "instalado", instalado: "pronto" }[state.inst]; state.instDispensado = false; urlSet("instalar", state.inst); renderTudo(); return; }
+        if (t.dataset.situacao) { toast(`No app, abre a situação ${t.dataset.situacao}.`); return; }
+        const a = t.dataset.acao;
+        if (!a) return;
+        const d = dados();
+        if (a === "trocar") { state.pais = d.outroId; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo('[data-acao="trocar"]'); toast(`Agora no ${dados().p.nome}.`); return; }
+        if (a === "dispensar") { state.instDispensado = true; renderTudo(); const s = document.getElementById("e6"); s.tabIndex = -1; s.focus(); toast("Tudo bem. Dá para instalar depois pelo menu do navegador."); return; }
+        if (a === "instalar") {
+          if (pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar.userChoice.finally(() => { pedidoInstalar = null; }); }
+          else toast("No app, aqui abre a janela de instalação do navegador.");
+          return;
+        }
+        const MSG = {
+          roteiro: `No app, abre o Roteiro com ${d.cidades.join(" e ")} e 3 dias.`,
+          perto: "No app, abre Perto de você e pede o GPS só nessa hora.",
+          dia2: "No app, rola até o dia 2 do roteiro.",
+          marcar: "No app, abre a lista de paradas de hoje para marcar Já fui.",
+          guia: "No app, abre o GuIA com essa pergunta. Precisa de internet.",
+          creditos: "No app, abre os créditos de cada foto.",
+          privacidade: "Nada sai do aparelho: sem conta, sem rastreadores.",
+          sobre: "No app, abre a página do Duck AI.",
+        };
+        if (MSG[a]) toast(MSG[a]);
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.id === "busca") { state.busca = ""; e.target.value = ""; renderBusca(); } });
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>
