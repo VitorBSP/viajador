@@ -65,6 +65,16 @@ Mesmos tokens, dados e regras das ondas anteriores; aguardando escolha.
 - **P06-C · Pato viajante:** avatar do pato de `img/duck-loading.webp`; caderno de perguntas, cartões de lugar com foto e sugestões por tema; no PC, índice "Nesta conversa".
 - **Comum ao P06:** sem IA no protótipo. A resposta é montada com o texto real do guia e diz isso (`Demonstração: resposta montada com o texto do guia, sem IA.`); cota de 30 por dia; estado sem internet pelo estúdio e pelos eventos reais do navegador.
 
+## Prontidão multi-território de P02 e P05 (07/12/2026)
+Preparação para `ar` e `sp` (`#145`), sem criar nenhum território agora e sem tocar em `data/`.
+- **Lista dos dados:** os destinos vêm de `Object.values(window.VIAJADOR.paises)` (filtrando objetos com `codigo` e `lugares`), na ordem em que os arquivos carregam. O território inicial sem `?pais=` é o primeiro da lista, não mais `uy` fixo. No P05, o botão Território percorre a mesma lista.
+- **Preposições pelo `artigo` do `data/SCHEMA.md`:** um único `prep(p, "em" | "de" | "a")` cobre `o`, `a`, `os` e `as`, e sem artigo escreve `em São Paulo`, `de São Paulo`. Substitui os ternários `o`/`a`, que escreveriam `na São Paulo`.
+- **Fallbacks sem arte própria:** sem `BANDEIRAS[cod]`, nenhuma bandeira (o `p.bandeira` dos dados é emoji e a UI não usa emoji). Sem `CURTO[cod]`, a sigla vem do código (`SP`). Sem `CONTORNOS[cod]`, um pino neutro no lugar do contorno na lista, e o território fica fora do atlas. Quando ele é o destino escolhido, o desenho do atlas sai e ficam só a legenda e as marcas, para o mapa não mostrar um lugar que não está nele; ao voltar para um destino com contorno, o desenho volta.
+- **Cor sem acento próprio:** território sem `--mapa-<cod>` usa `--action-text` (Passaporte no claro, `#B7D2FF` no escuro). O azul Passaporte puro sumia no tema escuro.
+- **Capa sem preferência:** sem `HERO_PREF[cod]`, a capa da opção B é o 1º ponto do guia com foto cujo lugar é `obrigatorio`, depois qualquer um com foto.
+- **Textos:** a nota offline conta os destinos (`Os 4 destinos abrem do aparelho`). O idioma da lista vem de `voz` (`pt` → `Vocabulário local em português`; `es` → `Frases em espanhol com pronúncia`), e o RS mantém `Vocabulário gaúcho em português`.
+- **Para o app (Fase 3):** os mesmos 5 pontos valem para `app.js`. Os novos territórios precisam do acento de cor (`--mapa-<cod>` e `:root[data-pais=<cod>]`), do contorno e, se quiser, da bandeira em SVG. Isso fica como pendência no Kanban.
+
 ## Onda 2 · opções de teste (P03 e P04, 07/12/2026)
 Mesmos tokens, dados e regras; aguardando escolha.
 - **P03-A · Passaporte:** capa azul Passaporte com o contorno do destino em ouro e o selo `x de N`; cada cidade (UY) ou região (RS) é uma página de papel. No PC, capa e índice fixos à esquerda e a página aberta à direita.

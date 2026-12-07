@@ -347,6 +347,9 @@
     .destino-contorno { width: 56px; height: 56px; display: grid; place-items: center; }
     .destino-contorno svg { width: 52px; height: 52px; overflow: visible; }
     .destino-contorno path { fill: var(--cs); stroke: var(--c); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+    .destino-contorno circle { fill: var(--c); }
+    .capa-foto .capa-vazia circle { fill: rgba(242, 201, 107, .85); }
+    .destino { --c: var(--action-text); --cs: var(--chip-active-bg); }
     .destino[data-cod="uy"] { --c: var(--mapa-uy); --cs: var(--mapa-uy-soft); }
     .destino[data-cod="rs"] { --c: var(--mapa-rs); --cs: var(--mapa-rs-soft); }
     .destino-txt { display: grid; gap: 3px; min-width: 0; }
@@ -431,6 +434,7 @@
     .capa-foto.sem-foto .capa-vazia { display: grid; }
     .capa:has(input:checked) .capa-foto { outline-color: var(--sel-bg); }
     .capa:has(input:focus-visible) .capa-foto { outline: 3px solid var(--focus); }
+    .capa { --c: var(--action-text); }
     .capa[data-cod="uy"] { --c: var(--mapa-uy); }
     .capa[data-cod="rs"] { --c: var(--mapa-rs); }
     .capa-txt { display: grid; gap: 2px; min-width: 0; }
@@ -561,9 +565,10 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
-      const CODS = ["uy", "rs"].filter((c) => paises[c]);
+      // Territórios vêm dos dados, na ordem em que os arquivos carregam: ar/sp (#145) entram sem mexer aqui.
+      const CODS = Object.values(paises).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
       const state = {
-        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         semFoto: qs.get("semfoto") === "1",
         escolha: null,
@@ -583,6 +588,15 @@
       };
       const CURTO = { uy: "UY", rs: "RS" };
       const HERO_PREF = { uy: "casapueblo", rs: "itaimbezinho" };
+      const LINGUA = { rs: "Vocabulário gaúcho em português" };
+      // Fallbacks para território sem arte própria: sem bandeira (p.bandeira é emoji e a UI não usa emoji),
+      // sigla pelo código e, no lugar do contorno, um pino neutro.
+      const bandeira = (cod) => BANDEIRAS[cod] || "";
+      const curto = (cod) => CURTO[cod] || String(cod).toUpperCase();
+      const PINO_NEUTRO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43s-13-12.4-13-22.5a13 13 0 0 1 26 0C37 30.6 24 43 24 43Z"/><circle cx="24" cy="20.5" r="4.5"/></svg>';
+      // Preposição + artigo do data/SCHEMA.md (o, a, os, as; sem artigo: "em São Paulo", "de São Paulo").
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
       const ICO = {
         chevron: '<path d="m6 9 6 6 6-6"/>',
         seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -610,7 +624,7 @@
           catalogo: p.lugares.reduce((s, c) => s + c.itens.length, 0),
           cidades: comGuia,
           rotCidades: semTrad ? "regiões" : "cidades",
-          lingua: semTrad ? "Vocabulário gaúcho em português" : "Frases em espanhol com pronúncia",
+          lingua: LINGUA[cod] || (semTrad ? "Vocabulário local em português" : /^es/i.test((p.voz && p.voz[0]) || "") ? "Frases em espanhol com pronúncia" : "Frases no idioma local com pronúncia"),
           pontos: (p.guia || []).filter((g) => Array.isArray(g.coords) && g.coords.length === 2),
           marcas: marcasDe(cod),
         };
@@ -649,13 +663,14 @@
         }
         return out;
       }
-      const GEO = Object.fromEntries(CODS.map((c) => [c, geoDoContorno(c)]));
-      const todos = CODS.flatMap((c) => GEO[c]);
+      const COM_CONTORNO = CODS.filter((c) => CONTORNOS[c]);
+      const GEO = Object.fromEntries(COM_CONTORNO.map((c) => [c, geoDoContorno(c)]));
+      const todos = COM_CONTORNO.flatMap((c) => GEO[c]);
       const minLon = Math.min(...todos.map((p) => p[1])), maxLon = Math.max(...todos.map((p) => p[1]));
       const minLat = Math.min(...todos.map((p) => p[0])), maxLat = Math.max(...todos.map((p) => p[0]));
       const VB_W = 400, PAD = 18;
-      const escala = (VB_W - PAD * 2) / ((maxLon - minLon) * KC);
-      const VB_H = Math.round((maxLat - minLat) * escala + PAD * 2);
+      const escala = todos.length ? (VB_W - PAD * 2) / ((maxLon - minLon) * KC) : 1;
+      const VB_H = todos.length ? Math.round((maxLat - minLat) * escala + PAD * 2) : VB_W;
       const proj = ([lat, lon]) => [PAD + (lon - minLon) * KC * escala, PAD + (maxLat - lat) * escala];
       const pathDe = (cod) => "M" + GEO[cod].map((p) => proj(p).map((v) => v.toFixed(1)).join(" ")).join(" ") + "Z";
       const centro = (cod) => {
@@ -664,7 +679,9 @@
       };
 
       function atlasSvg(escolhido) {
-        const grupos = CODS.map((cod) => {
+        // Destino sem contorno (ou nenhum contorno): sem desenho, só a legenda, para o mapa não mostrar um lugar que não está nele.
+        if (!GEO[escolhido]) return `<p class="atlas-legenda-viva num" id="atlas-legenda-viva">${legendaViva(escolhido)}</p><p class="atlas-marcas num" id="atlas-marcas">${marcasTxt(resumo(escolhido).marcas)}</p>`;
+        const grupos = COM_CONTORNO.map((cod) => {
           const r = resumo(cod);
           const ordem = (g) => (r.marcas.fui.has(g.lugar) ? 2 : r.marcas.quero.has(g.lugar) ? 1 : 0);
           const pts = [...r.pontos].sort((a, b) => ordem(a) - ordem(b)).map((g) => {
@@ -688,6 +705,7 @@
 
       // Aproxima um pouco do destino escolhido, sem esconder o outro (os dois cabem no quadro)
       function camera(cod) {
+        if (!GEO[cod]) return "transform: none;";
         const [cx, cy] = centro(cod);
         const s = 1.06;
         const tx = (VB_W / 2 - cx) * 0.1, ty = (VB_H / 2 - cy) * 0.1;
@@ -700,6 +718,7 @@
 
       function contornoMini(cod) {
         const c = CONTORNOS[cod];
+        if (!c) return PINO_NEUTRO;
         return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true"><path d="${c.d}"/></svg>`;
       }
 
@@ -727,7 +746,10 @@
       function fotoCapa(cod) {
         const p = paises[cod];
         const imgs = (p.imagens && p.imagens.lugares) || {};
-        const id = HERO_PREF[cod];
+        // Sem capa escolhida: o 1º ponto do guia com foto cujo lugar é obrigatório, depois qualquer um com foto.
+        const lugarObrig = new Set(p.lugares.flatMap((c) => c.itens).filter((l) => l.prioridade === "obrigatorio").map((l) => l.nome));
+        const comFoto = (p.guia || []).filter((x) => imgs[x.id]);
+        const id = HERO_PREF[cod] || ((comFoto.find((x) => lugarObrig.has(x.lugar)) || comFoto[0] || {}).id);
         const g = (p.guia || []).find((x) => x.id === id);
         return imgs[id] && g && !state.semFoto ? { src: `../../../../img/guia/${id}.jpg`, lugar: g.lugar, autor: imgs[id].autor } : null;
       }
@@ -755,13 +777,13 @@
         const r = resumo(escolhido);
         const mesmo = escolhido === state.pais;
         const btn = document.getElementById("btn-confirmar");
-        btn.innerHTML = mesmo ? `Continuar ${r.p.artigo === "o" ? "no" : "na"} ${esc(r.nome)}` : `Trocar para ${esc(r.nome)}${ico("seta")}`;
+        btn.innerHTML = mesmo ? `Continuar ${esc(prep(r.p, "em"))}` : `Trocar para ${esc(r.nome)}${ico("seta")}`;
         btn.hidden = state.opcao === "a";
         const nota = document.getElementById("atlas-nota");
         nota.classList.toggle("offline", !navigator.onLine);
         nota.innerHTML = navigator.onLine
           ? (state.opcao === "a" ? `${ico("aparelho")}<span>Escolha um destino no mapa ou na lista para trocar; dá para desfazer. Funciona sem internet.</span>` : `${ico("aparelho")}<span>Funciona sem internet. Quero ir e Já fui ficam guardados por destino.</span>`)
-          : `${ico("offline")}<span>Sem internet agora. Os dois destinos abrem do aparelho; só a GuIA espera a rede.</span>`;
+          : `${ico("offline")}<span>Sem internet agora. ${CODS.length === 1 ? "O destino abre" : CODS.length === 2 ? "Os dois destinos abrem" : `Os ${CODS.length} destinos abrem`} do aparelho; só a GuIA espera a rede.</span>`;
       }
 
       function abrirAtlas(origem) {
@@ -782,9 +804,11 @@
 
       function escolher(cod) {
         if (!paises[cod]) return;
+        const trocaDesenho = !GEO[cod] !== !GEO[state.escolha];
         state.escolha = cod;
+        if (trocaDesenho && state.opcao !== "b") document.getElementById("atlas-mapa").innerHTML = atlasSvg(cod);
         document.querySelectorAll(".terr").forEach((g) => g.classList.toggle("escolhido", g.dataset.terr === cod));
-        document.querySelectorAll(".terr-nome").forEach((t, i) => t.classList.toggle("escolhido", CODS[i] === cod));
+        document.querySelectorAll(".terr-nome").forEach((t, i) => t.classList.toggle("escolhido", COM_CONTORNO[i] === cod));
         const cam = document.getElementById("atlas-cam");
         if (cam) cam.setAttribute("style", camera(cod));
         const leg = document.getElementById("atlas-legenda-viva");
@@ -829,7 +853,7 @@
         });
         const trio = [];
         const vistas = new Set();
-        const pref = pontos.find((x) => x.g.id === HERO_PREF[state.pais]);
+        const pref = pontos.find((x) => x.g.id === HERO_PREF[state.pais]); // sem preferência: cai no 1º obrigatório com foto
         [pref, ...pontos.filter((x) => x.l.prioridade === "obrigatorio" && x.foto), ...pontos].filter(Boolean).forEach((x) => {
           if (trio.length < 3 && !vistas.has(x.l.cidade)) { vistas.add(x.l.cidade); trio.push(x); }
         });
@@ -838,7 +862,7 @@
 
       function segmentadoHtml() {
         return `<fieldset class="seg-territorio" id="seg-territorio"><legend>Destino da viagem</legend>${CODS.map((cod) => `
-            <label class="seg-opcao"><input type="radio" name="territorio" value="${cod}" ${cod === state.pais ? "checked" : ""}>${BANDEIRAS[cod]}<span class="nome-longo">${esc(paises[cod].nome)}</span><span class="nome-curto" aria-hidden="true">${CURTO[cod]}</span></label>`).join("")}</fieldset>`;
+            <label class="seg-opcao"><input type="radio" name="territorio" value="${cod}" ${cod === state.pais ? "checked" : ""}>${bandeira(cod)}<span class="nome-longo">${esc(paises[cod].nome)}</span><span class="nome-curto" aria-hidden="true">${esc(curto(cod))}</span></label>`).join("")}</fieldset>`;
       }
       let timerAviso = null;
       function trocarDireto(novo, anterior, desfeito) {
@@ -852,9 +876,9 @@
         if (radio) radio.focus(); else { const sel = document.getElementById("btn-territorio"); if (sel) sel.focus(); }
         const aviso = document.getElementById("aviso-troca");
         clearTimeout(timerAviso);
-        if (desfeito) { aviso.hidden = true; state.anterior = null; document.getElementById("live-status").textContent = `De volta ${paises[novo].artigo === "o" ? "ao" : "à"} ${paises[novo].nome}.`; return; }
+        if (desfeito) { aviso.hidden = true; state.anterior = null; document.getElementById("live-status").textContent = `De volta ${prep(paises[novo], "a")}.`; return; }
         state.anterior = anterior;
-        document.getElementById("aviso-troca-txt").textContent = `Agora ${paises[novo].artigo === "o" ? "no" : "na"} ${paises[novo].nome}.`;
+        document.getElementById("aviso-troca-txt").textContent = `Agora ${prep(paises[novo], "em")}.`;
         aviso.hidden = false;
         timerAviso = setTimeout(() => { if (!aviso.contains(document.activeElement)) aviso.hidden = true; }, 8000);
       }
@@ -881,7 +905,7 @@
         }
         document.title = `Viajador · ${r.nome}`;
         document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = r.semTrad ? "Vocabulário" : "Falar"; });
-        const doPais = `${r.p.artigo === "o" ? "do" : "da"} ${r.nome}`;
+        const doPais = prep(r.p, "de");
 
         document.getElementById("conteudo-principal").innerHTML = `
           <header class="topbar">
@@ -902,8 +926,8 @@
                 <button type="button" data-pilar="album">Álbum</button>
               </nav>
               ${state.opcao === "c" ? segmentadoHtml() : `<button type="button" class="sel-territorio" id="btn-territorio" aria-haspopup="dialog" aria-label="Destino: ${esc(r.nome)}. Trocar destino">
-                ${BANDEIRAS[state.pais] || ""}
-                <span class="nome-longo">${esc(r.nome)}</span><span class="nome-curto">${CURTO[state.pais]}</span>
+                ${bandeira(state.pais)}
+                <span class="nome-longo">${esc(r.nome)}</span><span class="nome-curto">${esc(curto(state.pais))}</span>
                 ${ico("chevron")}
               </button>`}
             </div>
