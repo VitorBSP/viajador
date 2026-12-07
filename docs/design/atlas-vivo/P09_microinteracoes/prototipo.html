@@ -440,8 +440,13 @@
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
       const OPCOES = { a: "Carimbo", b: "Trilho que desliza", c: "Expansão" };
       const SEGURAR_MS = 900;
+      // Multi-território (#145): lista dos dados, preposição pelo artigo do SCHEMA e fallbacks sem arte própria.
+      const CODS = Object.values(paises).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
+      const proximo = (cod) => CODS[(CODS.indexOf(cod) + 1) % CODS.length];
       const state = {
-        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
         movimento: qs.get("movimento") === "reduzido" ? "reduzido" : "normal",
@@ -562,7 +567,7 @@
                 <button type="button" data-pilar="roteiro">Roteiro</button>
                 <button type="button" data-pilar="album">Álbum</button>
               </nav>
-              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+              <span class="territorio-rot">${BANDEIRAS[state.pais] || ""}<span>${esc(d.p.nome)}</span></span>
             </div>
           </header>`;
       }
@@ -653,7 +658,7 @@
           const ponto = ([lat, lon]) => [(lon * k - x0) * e, (-lat - y0) * e];
           const outros = aba.itens.filter((y) => y !== l && Array.isArray(d.coords(y)));
           const [ax, ay] = ponto(d.coords(l));
-          mapa = `<svg class="mapa-lugar" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="${esc(l.nome)} no mapa ${d.p.artigo === "o" ? "do" : "da"} ${esc(d.p.nome)}">
+          mapa = `<svg class="mapa-lugar" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="${esc(l.nome)} no mapa ${esc(prep(d.p, "de"))}">
               <path class="contorno" d="${c.d}"/>
               ${outros.map((y) => { const [px, py] = ponto(d.coords(y)); return `<circle class="pin" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6"/>`; }).join("")}
               <circle class="pin-ativo" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="12"/>
@@ -751,7 +756,7 @@
       document.addEventListener("click", (e) => {
         const t = e.target;
         if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; urlSet("opcao", state.opcao); renderTudo(); return; }
-        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.aba = 0; exemplo(); urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = proximo(state.pais); state.aba = 0; exemplo(); urlSet("pais", state.pais); renderTudo(); return; }
         if (t.id === "btn-tema") { state.tema = { sistema: "claro", claro: "escuro", escuro: "sistema" }[state.tema]; urlSet("tema", state.tema); renderTudo(); return; }
         if (t.id === "btn-movimento") { state.movimento = state.movimento === "normal" ? "reduzido" : "normal"; urlSet("movimento", state.movimento); renderTudo(); return; }
         const b = t.closest("button");

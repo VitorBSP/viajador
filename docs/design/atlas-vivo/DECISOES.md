@@ -197,6 +197,17 @@ Mesmos tokens, dados e regras; aguardando escolha.
 - **P08 · Ilustrações:** mínima. Só SVG inline do contorno real e da marca (P11 B e C, mapa do P09), sem arquivo novo e sem crescer o cache do app.
 - **P12 · Abertura:** adiada. Nada de tela de abertura que bloqueie.
 
+## Onda 3 · prontidão multi-território de P09 e P11 (07/12/2026)
+Mesmo padrão do P02/P05 (`#145`), sem criar território e sem tocar em `data/`.
+- **Território inicial e troca:** o território inicial vem da lista dos dados, `Object.values(window.VIAJADOR.paises)`, e não mais de `uy` fixo. O botão Território do estúdio e o "Outro destino" do P11 vão para o próximo da lista, em vez de alternar `uy`↔`rs`.
+- **Preposições:** pelo `artigo` do `SCHEMA.md` (`prep`). Saem "no mapa de São Paulo", "álbum de São Paulo", "Depois de São Paulo, a Argentina" e "Agora em São Paulo".
+- **Fallbacks:**
+  - sem `BANDEIRAS[cod]`, nenhuma bandeira;
+  - sem `INICIO[cod]` no P11, as 2 primeiras cidades do território;
+  - o idioma do outro destino vem de `voz`; o RS mantém "expressões gaúchas".
+  - Sem contorno, o mapa do lugar (P09) não aparece e o selo do P11-B fica um círculo vazio. Isso já existia e continua.
+- **Escolha das opções A/B/C:** não mudou; segue esperando o Vítor.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

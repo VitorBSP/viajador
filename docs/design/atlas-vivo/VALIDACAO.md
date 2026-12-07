@@ -258,3 +258,20 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
   - `Trocar para` muda o território, os números e mantém o foco.
   - Um só rodapé visível, sem repetir o menu. Nada gravado.
 - **Limites:** sem toque real em iOS/Android e sem leitor de tela. A janela de instalação do navegador não aparece em teste automático, então foi simulada. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 3 · Prontidão multi-território de P09 e P11 (07/12/2026)
+
+Chromium headless + Playwright, HTTP local, sem Service Worker. Script: [`scripts/validar-onda3.mjs`](scripts/validar-onda3.mjs), com os mesmos critérios do `validar-onda1.mjs`.
+
+- **Matriz UY/RS (`144/144 OK`):** P09 e P11 × 3 opções × 6 viewports × claro/escuro × UY/RS.
+- **Matriz SP/AR de teste (`144/144 OK`):** a mesma, com `sp` (sem artigo, contorno e bandeira) e `ar` (`artigo: "a"`) injetados só no navegador. Nenhuma preposição errada.
+- **Interações (`7/7 OK`):**
+  - P11 UY mostra "Depois do Uruguai, o Rio Grande do Sul".
+  - Multi P11: RS aponta "São Paulo", com "expressões locais"; `Trocar` vai para SP com "Agora em São Paulo" e aponta "Depois de São Paulo, a Argentina", com "frases em espanhol" e "álbum de São Paulo".
+  - Multi P09: o botão Território percorre `uy → rs → sp → ar → uy`; o rótulo do mapa não usa preposição errada.
+  - P09 e P11 no RS sem `lang="es"`.
+  - HTTP 404 nas fotos e troca offline sem erro de JS.
+- **Inspeção visual:** P09 `390` claro SP, P11 `1440` escuro SP (opção B, selo vazio sem contorno) e P11 `390` claro UY.
+- **Produção:** `node --test tests/*.test.mjs` 38/38 e `validar.py` 0 erros. Nenhum arquivo de produção alterado.
+- **Limites:** só Chromium no Linux, sem leitor de tela e sem toque real (segurar para confirmar testado só com mouse pela sessão anterior).
+

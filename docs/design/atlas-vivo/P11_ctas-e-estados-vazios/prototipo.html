@@ -388,8 +388,14 @@
       const OPCOES = { a: "A estrada te espera", b: "O mundo deixa marcas", c: "Linhas topográficas" };
       const INST = { pronto: "Android e PC", iphone: "iPhone", sem: "Sem suporte", instalado: "Já instalado" };
       const INICIO = { uy: ["Montevidéu", "Punta del Este"], rs: ["Metropolitana e Vales", "Serra Gaúcha"] };
+      // Multi-território (#145): lista dos dados, preposição pelo artigo do SCHEMA e fallbacks sem arte própria.
+      const CODS = Object.values((window.VIAJADOR && window.VIAJADOR.paises) || {}).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
+      const proximo = (cod) => CODS[(CODS.indexOf(cod) + 1) % CODS.length];
+
       const state = {
-        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
         inst: INST[qs.get("instalar")] ? qs.get("instalar") : "pronto",
@@ -682,13 +688,14 @@
         const p = paises[state.pais];
         const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
         const m = motores[state.pais] || (motores[state.pais] = motorRoteiro(p));
-        const outroId = state.pais === "uy" ? "rs" : "uy";
+        const outroId = proximo(state.pais);
         const outro = paises[outroId];
         const todos = p.lugares.flatMap((c) => c.itens.map((l) => ({ ...l, cidade: c.cidade })));
         const frases = (p.situacoes || []).flatMap((s) => (s.frases || []).map((f) => ({ ...f, situacao: s.titulo })));
-        const cidades = INICIO[state.pais].filter((c) => p.cidades.includes(c));
+        // Sem cidades iniciais escolhidas: as 2 primeiras do território.
+        const cidades = (INICIO[state.pais] || p.cidades.slice(0, 2)).filter((c) => p.cidades.includes(c));
         const obrig = todos.filter((l) => cidades.includes(l.cidade) && l.prioridade === "obrigatorio").length;
-        const de = (x) => (x.artigo === "o" ? "do" : "da");
+        const de = (x) => (CONTRAI.de[x.artigo] || "de");
         return { p, semTrad, m, outroId, outro, todos, frases, cidades, obrig, de, lang: p.voz[0] };
       }
       // Fim do dia: sai do montarRoteiro() real, 2 dias nas cidades iniciais
@@ -815,8 +822,8 @@
         const oSemTrad = /^pt/i.test((o.voz && o.voz[0]) || "");
         return `<section class="estado" aria-labelledby="e5"><h2 class="estado-rot" id="e5">Outro destino</h2>
             <div class="vazio">${arte(d, "outro")}
-              <h3>Depois ${d.de(d.p)} ${esc(d.p.nome)}, ${o.artigo === "o" ? "o" : "a"} ${esc(o.nome)}</h3>
-              <p>${lug} lugares e ${fr} ${oSemTrad ? "expressões gaúchas" : "frases em espanhol"}, no mesmo app. Abre sem internet depois da primeira visita.</p>
+              <h3>Depois ${esc(prep(d.p, "de"))}, ${esc(o.artigo ? o.artigo + " " : "")}${esc(o.nome)}</h3>
+              <p>${lug} lugares e ${fr} ${o.codigo === "rs" ? "expressões gaúchas" : oSemTrad ? "expressões locais" : /^es/i.test((o.voz && o.voz[0]) || "") ? "frases em espanhol" : "frases no idioma local"}, no mesmo app. Abre sem internet depois da primeira visita.</p>
               <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="trocar">Trocar para ${esc(o.nome)}</button></div>
             </div></section>`;
       }
@@ -862,7 +869,7 @@
                 <button type="button" data-pilar="roteiro">Roteiro</button>
                 <button type="button" data-pilar="album">Álbum</button>
               </nav>
-              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+              <span class="territorio-rot">${BANDEIRAS[state.pais] || ""}<span>${esc(d.p.nome)}</span></span>
             </div>
           </header>`;
       }
@@ -935,7 +942,7 @@
         const a = t.dataset.acao;
         if (!a) return;
         const d = dados();
-        if (a === "trocar") { state.pais = d.outroId; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo('[data-acao="trocar"]'); toast(`Agora no ${dados().p.nome}.`); return; }
+        if (a === "trocar") { state.pais = d.outroId; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo('[data-acao="trocar"]'); toast(`Agora ${prep(dados().p, "em")}.`); return; }
         if (a === "dispensar") { state.instDispensado = true; renderTudo(); const s = document.getElementById("e6"); s.tabIndex = -1; s.focus(); toast("Tudo bem. Dá para instalar depois pelo menu do navegador."); return; }
         if (a === "instalar") {
           if (pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar.userChoice.finally(() => { pedidoInstalar = null; }); }
