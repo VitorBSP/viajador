@@ -1,6 +1,6 @@
 // Service worker do Viajador: com internet usa sempre a versão nova; sem internet, o cache.
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
-const VERSAO = "viajador-1.53"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-1.54"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
   "styles.css",
@@ -79,7 +79,7 @@ const FOTOS = [
   "img/pessoas/oribe.jpg", "img/pessoas/paez.jpg", "img/pessoas/rada.jpg", "img/pessoas/rivera.jpg", "img/pessoas/seregni.jpg",
   "img/pessoas/suarez.jpg", "img/pessoas/torres.jpg", "img/pessoas/valverde.jpg", "img/pessoas/varela.jpg", "img/pessoas/zorrilla.jpg",
   "img/arte/origem.jpg",
-  "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp",
+  "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp", "img/guia/hd/vale-dos-vinhedos.webp",
 ];
 // Mesma URL do <link> em index.html.
 const FONTES_CSS = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap";
