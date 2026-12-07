@@ -305,6 +305,10 @@
     .btn-ico-salvar:hover { border-color: var(--brand-passaporte); }
     .btn-ico-salvar:active { transform: scale(.95); }
     .btn-ico-salvar .ico { width: 20px; height: 20px; }
+    /* P09 escolhido: o check se desenha ao salvar o roteiro */
+    .check-traco { stroke-dasharray: 20; stroke-dashoffset: 0; }
+    .recem-salvo .check-traco { animation: tracar .24s var(--ease) both; }
+    @keyframes tracar { from { stroke-dashoffset: 20; } }
     .btn-ico-salvar.ativo { background: var(--chip-active-bg); border-color: transparent; color: var(--action-text); }
     .dia-chip strong { display: inline-flex; align-items: center; gap: 5px; }
     .dia-certo-ico { width: 14px; height: 14px; color: var(--warning); }
@@ -875,7 +879,7 @@
         trocar: '<path d="M7 4v14m0 0-3-3m3 3 3-3"/><path d="M17 20V6m0 0-3 3m3-3 3 3"/>',
         tirar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         calendario: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-        check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
+        check: '<path class="check-traco" d="m5.5 12.5 4 4 9-9.5"/>',
         menos: '<path d="M6 12h12"/>',
         mais: '<path d="M12 6v12M6 12h12"/>',
         baixo: '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
@@ -1126,7 +1130,7 @@
         if (!P.r) return "";
         const atual = escolhaAtual(P);
         const salvo = state.salvos.some((x) => mesmaEscolha(x, atual));
-        return `<button type="button" class="btn-ico-salvar ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${salvo}" aria-label="${salvo ? "Roteiro salvo" : "Salvar roteiro"}" title="${salvo ? "Salvo" : "Salvar roteiro"}">${ico(salvo ? "check" : "marcador")}</button>`;
+        return `<button type="button" class="btn-ico-salvar ${salvo ? "ativo" : ""} ${salvo && state.salvoRecem ? "recem-salvo" : ""}" id="btn-salvar" aria-pressed="${salvo}" aria-label="${salvo ? "Roteiro salvo" : "Salvar roteiro"}" title="${salvo ? "Salvo" : "Salvar roteiro"}">${ico(salvo ? "check" : "marcador")}</button>`;
       }
       function meusHtml(d, P) {
         if (!state.salvos.length) return "";
@@ -1142,7 +1146,7 @@
         const atual = P.r ? escolhaAtual(P) : null;
         const salvo = atual && state.salvos.some((x) => mesmaEscolha(x, atual));
         return `<div class="salvos">
-            ${P.r ? `<button type="button" class="btn-sec ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${Boolean(salvo)}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo" : "Salvar roteiro"}</button>` : ""}
+            ${P.r ? `<button type="button" class="btn-sec ${salvo ? "ativo" : ""} ${salvo && state.salvoRecem ? "recem-salvo" : ""}" id="btn-salvar" aria-pressed="${Boolean(salvo)}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo" : "Salvar roteiro"}</button>` : ""}
             ${state.salvos.length ? `<details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
               <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
                 <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Automático"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
@@ -1440,7 +1444,8 @@
           const dias = `${atual.dias} ${atual.dias === 1 ? "dia" : "dias"}`;
           const nome = atual.modo === "meu" ? `Do meu jeito: ${atual.lugares.length} lugares, ${dias}` : `${atual.cidades.join(", ")}: ${dias}`;
           state.salvos.unshift({ ...atual, nome, em: new Date().toISOString().slice(0, 10) });
-          renderTudo("#btn-salvar"); mostrarToast("Roteiro salvo em Meus roteiros.", null); return;
+          state.salvoRecem = true; renderTudo("#btn-salvar"); state.salvoRecem = false;
+          mostrarToast("Roteiro salvo em Meus roteiros.", null); return;
         }
         if (b.dataset.abrirSalvo !== undefined) {
           const x = state.salvos[Number(b.dataset.abrirSalvo)];

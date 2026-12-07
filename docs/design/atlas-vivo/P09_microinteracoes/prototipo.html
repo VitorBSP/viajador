@@ -245,7 +245,7 @@
        ========================================================================= */
     .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
     .toast button[hidden] { display: none; }
     @media (min-width: 960px) { .toast { bottom: 24px; } }
 
@@ -318,6 +318,8 @@
     .roteiro-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); }
     .roteiro-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
     .roteiro-lista li { padding: 6px 12px; border-radius: 999px; background: var(--bg-secondary); font-size: var(--text-sm); }
+    .roteiro-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .recem-salvo .check-traco { animation: tracar .24s var(--ease) both; }
     .roteiro-vazio { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
 
     /* Mapa do lugar */
@@ -342,16 +344,19 @@
     .nav-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-elevated); }
 
     /* =========================================================================
-       A · Carimbo: Já fui bate um carimbo no cartão; abas e barra só trocam de cor
+       A · Carimbo com expansão (escolhida): o carimbo é o próprio Já fui; o cartão sobe ao carimbar,
+       o cartão vira o painel do mapa, o sublinhado cresce do meio e o alfinete cai no mapa
        ========================================================================= */
     [data-opcao="a"] .lugar-corpo { position: relative; }
-    [data-opcao="a"] .lugar:has(.carimbo-fui) .lugar-nome { padding-right: 104px; }
-    [data-opcao="a"] .carimbo-fui { position: absolute; top: 10px; right: 12px; display: inline-grid; justify-items: center; margin: 0; padding: 2px 10px 3px; border: 3px double var(--territorio); border-radius: 10px; color: var(--territorio); font-family: var(--font-serif); font-style: italic; font-size: var(--text-sm); line-height: 1.2; transform: rotate(-4deg); justify-self: start; }
+    [data-opcao="a"] .lugar:has(.carimbo-fui) .lugar-nome { padding-right: 112px; }
+    [data-opcao="a"] .carimbo-fui { position: absolute; top: 8px; right: 10px; overflow: hidden; isolation: isolate; display: inline-grid; justify-items: center; align-content: center; min-width: 96px; min-height: 48px; margin: 0; padding: 3px 12px 4px; border: 3px double var(--territorio); border-radius: 10px; background: transparent; color: var(--territorio); font-family: var(--font-serif); font-style: italic; font-size: var(--text-sm); line-height: 1.2; transform: rotate(-4deg); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
     [data-opcao="a"] .carimbo-fui strong { font-size: var(--text-body); }
+    [data-opcao="a"] .carimbo-fui > span:not(.segurar-fundo), [data-opcao="a"] .carimbo-fui > strong { position: relative; z-index: 1; }
+    /* Segurar o carimbo apaga a tinta da esquerda para a direita */
+    .carimbo-fui > .segurar-fundo { position: absolute; z-index: 2; background: var(--bg-elevated); opacity: .78; }
+    [data-opcao="a"] .lugar.recem { animation: erguer .3s var(--ease); }
     [data-opcao="a"] .recem .carimbo-fui { animation: carimbar .26s cubic-bezier(.3, 1.4, .5, 1) both; }
     @keyframes carimbar { from { transform: rotate(-12deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
-    [data-opcao="a"] .painel[open] { animation: surgir var(--dur) var(--ease); }
-    @keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
 
     /* =========================================================================
        B · Trilho que desliza: um só sublinhado e uma só pílula andam até o item tocado
@@ -379,19 +384,19 @@
     /* =========================================================================
        C · Expansão: o cartão vira o painel do mapa; o sublinhado cresce do meio
        ========================================================================= */
-    [data-opcao="c"] .aba::after { transform: scaleX(0); opacity: 1; }
-    [data-opcao="c"] .aba[aria-selected="true"]::after { transform: scaleX(1); }
+    :is([data-opcao="a"], [data-opcao="c"]) .aba::after { transform: scaleX(0); opacity: 1; }
+    :is([data-opcao="a"], [data-opcao="c"]) .aba[aria-selected="true"]::after { transform: scaleX(1); }
     [data-opcao="c"] .lugar.recem { animation: erguer .3s var(--ease); }
     @keyframes erguer { 40% { transform: translateY(-4px); box-shadow: var(--shadow-float); } }
-    [data-opcao="c"] .mapa-lugar .pin-ativo { transform-box: fill-box; transform-origin: center; }
-    [data-opcao="c"] .painel[open] .pin-ativo { animation: pino-cai .3s var(--ease) .12s both; }
+    :is([data-opcao="a"], [data-opcao="c"]) .mapa-lugar .pin-ativo { transform-box: fill-box; transform-origin: center; }
+    :is([data-opcao="a"], [data-opcao="c"]) .painel[open] .pin-ativo { animation: pino-cai .3s var(--ease) .12s both; }
     @keyframes pino-cai { from { transform: translateY(-14px); opacity: 0; } }
 
     /* Movimento reduzido (do sistema ou simulado no estúdio): estados finais iguais, sem animar */
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; } }
     :root[data-movimento="reduzido"] *, :root[data-movimento="reduzido"] *::before, :root[data-movimento="reduzido"] *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
     /* Exceção: o enchimento de Segurar é o próprio aviso de progresso (linear, sem deslocar nada); sem ele, segurar ficaria às cegas */
-    :root .acao.segurando .segurar-fundo { transition: transform var(--seg, 900ms) linear !important; }
+    :root .segurando .segurar-fundo { transition: transform var(--seg, 900ms) linear !important; }
   </style>
 </head>
 <body>
@@ -438,8 +443,8 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
-      const OPCOES = { a: "Carimbo", b: "Trilho que desliza", c: "Expansão" };
-      const SEGURAR_MS = 900;
+      const OPCOES = { a: "Carimbo com expansão", b: "Trilho que desliza", c: "Expansão" };
+      const SEGURAR_MS = 600;
       const state = {
         pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
@@ -450,6 +455,8 @@
         fui: new Map(),
         recem: null,
         pulo: null,
+        salvoChave: null,
+        salvoRecem: false,
         pilar: "explorar",
         aberto: null,
         iniciado: null,
@@ -509,28 +516,32 @@
         const quero = state.quero.has(l.nome);
         const fui = state.fui.get(l.nome);
         const recem = state.recem === l.nome;
-        const botaoFui = fui
+        // Na A, o Já fui fica por último: ao virar carimbo ele some sem empurrar o mapa para baixo do dedo
+        const carimbo = state.opcao === "a" && fui;
+        const botaoFui = carimbo ? "" : fui
           ? `<button type="button" class="acao fui ${recem ? "recem" : ""}" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui: ${esc(l.nome)}. Segure para tirar do álbum" aria-describedby="dica-segurar">${ico("check")}<span>Já fui</span><span class="segurar-fundo" aria-hidden="true"></span></button>`
           : `<button type="button" class="acao fui" data-fui="${esc(l.nome)}" aria-pressed="false" aria-label="Já fui: ${esc(l.nome)}"><span>Já fui</span></button>`;
         return `<li class="lugar ${recem && fui ? "recem" : ""}" data-lugar="${esc(l.nome)}">
             <div class="lugar-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy" onerror="this.hidden=true">` : contornoMini(d, l)}</div>
             <div class="lugar-corpo">
               <h3 class="lugar-nome" lang="${d.lang}">${esc(l.nome)}</h3>
-              ${fui ? `<p class="carimbo-fui" aria-hidden="true"><strong>Já fui</strong><span>${dataBr(fui)}</span></p>` : ""}
+              ${carimbo ? `<button type="button" class="carimbo-fui" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui em ${dataBr(fui)}: ${esc(l.nome)}. Segure o carimbo para tirar do álbum" aria-describedby="dica-segurar"><strong>Já fui</strong><span>${dataBr(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>` : ""}
               <div class="lugar-acoes">
                 <button type="button" class="acao ${state.pulo === l.nome ? "pulo-alvo" : ""}" data-quero="${esc(l.nome)}" aria-pressed="${quero}" aria-label="Quero ir: ${esc(l.nome)}">${ico("marcador", state.pulo === l.nome ? "pulo" : "")}<span>Quero ir</span></button>
-                ${botaoFui}
+                ${state.opcao === "a" ? "" : botaoFui}
                 <button type="button" class="acao acao-icone" data-mapa="${esc(l.nome)}" aria-label="Ver ${esc(l.nome)} no mapa" title="Ver no mapa">${ico("mapa")}</button>
+                ${state.opcao === "a" ? botaoFui : ""}
               </div>
             </div>
           </li>`;
       }
       function roteiroHtml(d) {
         const lista = [...state.quero];
+        const salvo = lista.length > 0 && state.salvoChave === lista.join("|");
         return `<section class="roteiro-box" aria-labelledby="rot-t">
             <div class="roteiro-topo">
               <h2 id="rot-t">Seu roteiro · ${lista.length} ${lista.length === 1 ? "lugar" : "lugares"}</h2>
-              ${lista.length ? `<button type="button" class="acao" data-segurar="limpar" aria-label="Limpar o roteiro. Segure para confirmar" aria-describedby="dica-segurar">${ico("lixo")}<span>Limpar</span><span class="segurar-fundo" aria-hidden="true"></span></button>` : ""}
+              ${lista.length ? `<div class="roteiro-botoes"><button type="button" class="acao ${salvo && state.salvoRecem ? "recem-salvo" : ""}" id="btn-salvar" aria-pressed="${salvo}">${ico(salvo ? "check" : "marcador")}<span>${salvo ? "Salvo" : "Salvar"}</span></button><button type="button" class="acao" data-segurar="limpar" aria-label="Limpar o roteiro. Segure para confirmar" aria-describedby="dica-segurar">${ico("lixo")}<span>Limpar</span><span class="segurar-fundo" aria-hidden="true"></span></button></div>` : ""}
             </div>
             ${lista.length ? `<ul class="roteiro-lista">${lista.map((n) => `<li lang="${d.lang}">${esc(n)}</li>`).join("")}</ul>` : `<p class="roteiro-vazio">Toque em Quero ir para montar o roteiro.</p>`}
           </section>`;
@@ -603,7 +614,7 @@
             ${abasHtml(d)}
             <div id="area-lista">${listaHtml(d)}</div>
             <div id="area-roteiro">${roteiroHtml(d)}</div>
-            <p class="dica-segurar" id="dica-segurar">Para tirar do álbum ou limpar o roteiro, segure o botão até encher.</p>
+            <p class="dica-segurar" id="dica-segurar">${state.opcao === "a" ? "Para tirar do álbum, segure o carimbo até apagar. Para limpar o roteiro, segure Limpar." : "Para tirar do álbum ou limpar o roteiro, segure o botão até encher."}</p>
             <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
           </div>
           ${rodapeDeskHtml()}`;
@@ -675,7 +686,7 @@
         dlg.showModal();
         document.getElementById("btn-fechar-mapa").focus();
         // C: o painel nasce do cartão (FLIP, só transform)
-        if (state.opcao === "c" && !semMovimento() && dlg.animate) {
+        if ((state.opcao === "a" || state.opcao === "c") && !semMovimento() && dlg.animate) {
           const card = btn.closest(".lugar").getBoundingClientRect(), fim = dlg.getBoundingClientRect();
           const sx = card.width / fim.width, sy = card.height / fim.height;
           const dx = card.left - fim.left, dy = card.top - fim.top;
@@ -718,6 +729,8 @@
       function concluirSegurar(btn) {
         segurando = null; acabouDeSegurar = true; setTimeout(() => { acabouDeSegurar = false; }, 400);
         btn.classList.remove("segurando");
+        // Vibração curta onde o aparelho permite (Android); no iPhone e no PC não vibra
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
         if (btn.dataset.segurar === "limpar") {
           const antes = [...state.quero];
           state.quero.clear();
@@ -757,8 +770,14 @@
         const b = t.closest("button");
         if (!b) return;
         if (b.dataset.segurar) {
-          if (!acabouDeSegurar && Date.now() - marcadoEm > 700) { mostrarToast(b.dataset.segurar === "limpar" ? "Segure Limpar até encher." : "Segure Já fui até encher para tirar do álbum.", null); }
+          if (!acabouDeSegurar && Date.now() - marcadoEm > 700) { mostrarToast(b.dataset.segurar === "limpar" ? "Segure Limpar até encher." : b.classList.contains("carimbo-fui") ? "Segure o carimbo até apagar para tirar do álbum." : "Segure Já fui até encher para tirar do álbum.", null); }
           return;
+        }
+        if (b.id === "btn-salvar") {
+          const chave = [...state.quero].join("|");
+          if (state.salvoChave === chave) { state.salvoChave = null; renderLista("#btn-salvar"); mostrarToast("Tirado de Meus roteiros.", () => { state.salvoChave = chave; renderLista(); }, "#btn-salvar"); return; }
+          state.salvoChave = chave; state.salvoRecem = true; renderLista("#btn-salvar"); state.salvoRecem = false;
+          mostrarToast("Roteiro salvo em Meus roteiros.", null); return;
         }
         if (b.dataset.quero) {
           const nome = b.dataset.quero;

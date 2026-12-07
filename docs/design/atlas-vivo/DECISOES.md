@@ -197,6 +197,21 @@ Mesmos tokens, dados e regras; aguardando escolha.
 - **P08 · Ilustrações:** mínima. Só SVG inline do contorno real e da marca (P11 B e C, mapa do P09), sem arquivo novo e sem crescer o cache do app.
 - **P12 · Abertura:** adiada. Nada de tela de abertura que bloqueie.
 
+## Escolhas da Onda 3 (07/12/2026)
+- **P09: A · Carimbo, fundida com a C · Expansão.** Pedido: "Quero uma fusão de Carimbo com Expansão da melhor maneira possível." A opção A virou `Carimbo com expansão`:
+  - **O carimbo é o próprio `Já fui`.** Ao marcar, o botão cheio some e fica só o carimbo com a data, no canto do cartão, enquanto o cartão sobe 4 px. Pedido: "Tirar o botão Já fui cheio quando já tem carimbo".
+  - **Para tirar do álbum, segura-se o carimbo.** A tinta se apaga da esquerda para a direita e depois vem `Desfazer`. O carimbo é um botão de 96 × 48 px com nome e data para leitor de tela.
+  - **Da Expansão:**
+    - O cartão vira o painel do mapa (FLIP, só `transform`) e o alfinete cai no lugar.
+    - O sublinhado das abas cresce do meio.
+  - **Ordem dos botões na A:** `Quero ir`, mapa e `Já fui` por último. Assim, quando o `Já fui` vira carimbo, nada desliza para baixo do dedo e um toque duplo não abre o mapa.
+- **P09 · Geral:**
+  - **Segurar ficou em 600 ms** (antes 900).
+  - **Vibração curta (30 ms)** ao concluir o segurar, onde o aparelho permite: Android sim, iPhone e PC não.
+  - **Check desenhado ao salvar o roteiro:** no `Salvar` do `Seu roteiro` do P09 e no `Salvar roteiro` do P04 (ícone no celular, botão no PC).
+- **P11: A · A estrada te espera.** Na busca sem resultado, `Perguntar ao GuIA` vem primeiro, como botão principal e já com a palavra buscada. Embaixo fica "O GuIA responde com internet. Sem internet, comece por uma situação:" e as 3 situações reais.
+- **Arquivo único:** abre nas opções escolhidas (P09 A, P11 A). As opções B e C seguem no protótipo para comparação.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

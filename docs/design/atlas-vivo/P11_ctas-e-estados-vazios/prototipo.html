@@ -800,9 +800,9 @@
             ? `<ul class="resultados">${r.slice(0, 4).map((x) => `<li><span lang="${x.lang}">${esc(x.titulo)}</span><small>${esc(x.sub)}</small></li>`).join("")}</ul>${r.length > 4 ? `<p>${plural(r.length - 4, "outro resultado", "outros resultados")}</p>` : ""}`
             : `<div class="vazio vazio-largo" id="sem-resultado">${arte(d, "busca")}
                 <h3>Nada para “${esc(state.busca.trim())}”</h3>
-                <p>Tente uma palavra só, sem acento, ou comece por uma situação:</p>
+                <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="guia" aria-label="Perguntar ao GuIA sobre ${esc(state.busca.trim())}">${ico("guia")}Perguntar ao GuIA</button></div>
+                <p>O GuIA responde com internet. Sem internet, comece por uma situação:</p>
                 <div class="sugestoes">${sug.map((s) => `<button type="button" data-situacao="${esc(s.titulo)}">${esc(s.titulo)}</button>`).join("")}</div>
-                <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="guia">${ico("guia")}Perguntar ao GuIA</button></div>
               </div>`;
         return `<section class="estado" aria-labelledby="e4"><h2 class="estado-rot" id="e4">Busca sem resultado</h2>
             <label class="busca-p11">${ico("busca")}<span class="sr">Buscar ${d.semTrad ? "expressões" : "frases"} e lugares</span><input type="search" id="busca" value="${esc(state.busca)}" autocomplete="off" enterkeyhint="search"></label>
@@ -947,7 +947,7 @@
           perto: "No app, abre Perto de você e pede o GPS só nessa hora.",
           dia2: "No app, rola até o dia 2 do roteiro.",
           marcar: "No app, abre a lista de paradas de hoje para marcar Já fui.",
-          guia: "No app, abre o GuIA com essa pergunta. Precisa de internet.",
+          guia: `No app, abre o GuIA com a pergunta “${state.busca.trim()}”. Precisa de internet.`,
           creditos: "No app, abre os créditos de cada foto.",
           privacidade: "Nada sai do aparelho: sem conta, sem rastreadores.",
           sobre: "No app, abre a página do Duck AI.",

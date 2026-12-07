@@ -258,3 +258,16 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
   - `Trocar para` muda o território, os números e mantém o foco.
   - Um só rodapé visível, sem repetir o menu. Nada gravado.
 - **Limites:** sem toque real em iOS/Android e sem leitor de tela. A janela de instalação do navegador não aparece em teste automático, então foi simulada. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 3 · Escolhas aplicadas: P09-A (Carimbo com expansão) e P11-A (07/12/2026)
+
+- **Matriz P04, P09 e P11 (`216/216 OK`):** mesmos critérios da rodada anterior.
+- **Interações P09 (`468/468 OK`):**
+  - Na A, `Já fui` vira o carimbo e o botão cheio some. O carimbo é um botão de 44 px ou mais, e o foco fica nele.
+  - Um segundo toque no mesmo ponto não duplica e não abre o mapa.
+  - Segurar 700 ms tira do álbum (limite de 600 ms) e vibra 1 vez. Segurar 300 ms ou sair do botão cancela.
+  - `Salvar` no `Seu roteiro` desenha o check (`tracar`) e mantém o foco. Os demais testes continuam passando.
+- **P04:** `Salvar roteiro` desenha o check no celular (ícone) e no PC (botão). Interações `125/125 OK`.
+- **Interações P11 (`348/348 OK`):** na busca sem resultado, `Perguntar ao GuIA` é o botão principal, vem antes das situações e leva a palavra buscada.
+- **Arquivos únicos:** Onda 3 `84/84` e Onda 2 `140/140`, refeito com o check do P04.
+- **Limites:** a vibração foi simulada (`navigator.vibrate`) e não foi testada num Android real; o iPhone não vibra. Nenhum arquivo de produção alterado.
