@@ -310,6 +310,10 @@
     .segurar-fundo { position: absolute; inset: 0; background: var(--warning); opacity: .22; transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); pointer-events: none; }
     .segurando .segurar-fundo { transform: scaleX(1); transition: transform var(--seg, 900ms) linear; }
     .acao[aria-pressed="true"] .segurar-fundo { background: var(--bg-elevated); opacity: .55; }
+    /* Dica no cartão carimbado: some depois que a pessoa tira um carimbo pela primeira vez */
+    .dica-carimbo { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--border-sutil); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.35; }
+    .dica-carimbo .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
+    .dica-carimbo strong { color: var(--text-primary); font-weight: 600; }
     .dica-segurar { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
 
     /* Seu roteiro (limpar só segurando) */
@@ -462,6 +466,8 @@
         pulo: null,
         salvoChave: null,
         salvoRecem: false,
+        dicaEm: null,
+        aprendeuTirar: false,
         pilar: "explorar",
         aberto: null,
         iniciado: null,
@@ -481,6 +487,7 @@
         check: '<path class="check-traco" d="m5.5 12.5 4 4 9-9.5"/>',
         mapa: '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
         fechar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
+        segurar: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="12" r="3.2"/>',
         lixo: '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
         guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
       };
@@ -509,6 +516,7 @@
         if (it[1]) state.quero.add(it[1].nome);
         if (it[2]) state.quero.add(it[2].nome);
         if (it[0]) state.fui.set(it[0].nome, hoje());
+        state.dicaEm = it[0] ? it[0].nome : null;
       }
 
       function contornoMini(d, l) {
@@ -530,13 +538,14 @@
             <div class="lugar-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy" onerror="this.hidden=true">` : contornoMini(d, l)}</div>
             <div class="lugar-corpo">
               <h3 class="lugar-nome" lang="${d.lang}">${esc(l.nome)}</h3>
-              ${carimbo ? `<button type="button" class="carimbo-fui" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui em ${dataBr(fui)}: ${esc(l.nome)}. Segure o carimbo para tirar do álbum" aria-describedby="dica-segurar"><strong>Já fui</strong><span>${dataBr(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>` : ""}
+              ${carimbo ? `<button type="button" class="carimbo-fui" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui em ${dataBr(fui)}: ${esc(l.nome)}. Segure o carimbo para tirar do álbum" aria-describedby="dica-segurar" title="Segure para tirar do álbum"><strong>Já fui</strong><span>${dataBr(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>` : ""}
               <div class="lugar-acoes">
                 <button type="button" class="acao ${state.pulo === l.nome ? "pulo-alvo" : ""}" data-quero="${esc(l.nome)}" aria-pressed="${quero}" aria-label="Quero ir: ${esc(l.nome)}">${ico("marcador", state.pulo === l.nome ? "pulo" : "")}<span>Quero ir</span></button>
                 ${state.opcao === "a" ? "" : botaoFui}
                 <button type="button" class="acao acao-icone" data-mapa="${esc(l.nome)}" aria-label="Ver ${esc(l.nome)} no mapa" title="Ver no mapa">${ico("mapa")}</button>
                 ${state.opcao === "a" ? botaoFui : ""}
               </div>
+              ${carimbo && !state.aprendeuTirar && state.dicaEm === l.nome ? `<p class="dica-carimbo">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong> até ele apagar.</span></p>` : ""}
             </div>
           </li>`;
       }
@@ -745,6 +754,7 @@
         } else {
           const nome = btn.dataset.nome, data = state.fui.get(nome);
           state.fui.delete(nome);
+          if (btn.classList.contains("carimbo-fui")) state.aprendeuTirar = true;
           renderLista(`[data-fui="${CSS.escape(nome)}"]`);
           mostrarToast(`${nome} saiu do álbum.`, () => { state.fui.set(nome, data); renderLista(); }, `[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`);
         }
@@ -796,9 +806,9 @@
         if (b.dataset.fui) {
           const nome = b.dataset.fui;
           if (state.fui.has(nome)) return;
-          state.fui.set(nome, hoje()); state.recem = nome; marcadoEm = Date.now();
+          state.fui.set(nome, hoje()); state.recem = nome; state.dicaEm = nome; marcadoEm = Date.now();
           renderLista(`[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`);
-          mostrarToast(`${nome} colado no álbum.`, () => { state.fui.delete(nome); renderLista(); }, `[data-fui="${CSS.escape(nome)}"]`);
+          mostrarToast(state.opcao === "a" ? `${nome} colado no álbum. Para tirar, segure o carimbo.` : `${nome} colado no álbum.`, () => { state.fui.delete(nome); renderLista(); }, `[data-fui="${CSS.escape(nome)}"]`);
           return;
         }
         if (b.dataset.mapa) { abrirMapa(b, b.dataset.mapa); return; }

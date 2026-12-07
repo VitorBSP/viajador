@@ -223,6 +223,16 @@ Mesmo padrão do P02/P05 (`#145`), sem criar território e sem tocar em `data/`.
   - Sem contorno, o mapa do lugar (P09) não aparece e o selo do P11-B fica um círculo vazio. Isso já existia e continua.
 - **Escolha das opções A/B/C:** feita na seção "Escolhas da Onda 3" (P09 A com a C, P11 A); a prontidão vale para as 3 opções.
 
+## Onda 3 aprovada (07/12/2026)
+- **P09-A (Carimbo com expansão) e P11-A aprovados.** Pedido: "No P09 só deixar mais claro como tirar do Já fui, pode ser algum aviso em algum lugar. De resto, aprovado!"
+- **Como tirar do `Já fui`, em três lugares:**
+  - **Dica no cartão:** no último cartão carimbado aparece uma linha com ícone: "Para tirar do álbum, **segure o carimbo** até ele apagar." Ela começa no lugar que já vem carimbado e muda para cada carimbo novo.
+    - É uma linha simples, separada por um tracejado, sem caixa dentro do cartão.
+    - Some depois que a pessoa tira um carimbo pela primeira vez. Isso fica só em memória, sem chave nova no `localStorage`.
+  - **Aviso ao carimbar:** "Mercado del Puerto colado no álbum. Para tirar, segure o carimbo.", com `Desfazer`.
+  - **No PC:** passar o mouse no carimbo mostra "Segure para tirar do álbum".
+- Continuam valendo: o toque simples no carimbo, que avisa "Segure o carimbo até apagar para tirar do álbum.", o rótulo para leitor de tela e a linha do fim da página.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

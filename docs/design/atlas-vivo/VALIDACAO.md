@@ -289,3 +289,13 @@ Chromium headless + Playwright, HTTP local, sem Service Worker. Script: [`script
 - **Produção:** `node --test tests/*.test.mjs` 38/38 e `validar.py` 0 erros. Nenhum arquivo de produção alterado.
 - **Limites:** só Chromium no Linux, sem leitor de tela e sem toque real (segurar para confirmar testado só com mouse pela sessão anterior).
 
+
+## Fase 2 · Onda 3 · Aprovação: dica de como tirar do Já fui no P09-A (07/12/2026)
+
+- **Matriz P09 (`72/72 OK`)** e **validador da Onda 3** (`144/144` UY e RS, `144/144` com sp e ar de teste, `7/7` interações).
+- **Interações P09 (`496/496 OK`):**
+  - Na A, a dica aparece só no cartão carimbado. Ao carimbar outro lugar, vai para o cartão novo, e o aviso diz "segure o carimbo".
+  - O carimbo tem a legenda "Segure para tirar do álbum".
+  - Depois de tirar um carimbo segurando, a dica some. B e C não mostram a dica.
+- **Arquivo único da Onda 3:** `84/84`.
+- **Limites:** os mesmos de antes. Nenhum arquivo de produção alterado.
