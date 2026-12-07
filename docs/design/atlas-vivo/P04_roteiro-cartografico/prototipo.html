@@ -260,7 +260,8 @@
     .segmentado button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 1px 4px rgba(10, 20, 40, .12); }
     /* Escolhas sempre à vista e discretas: modo em abas de texto e uma faixa só com dias e cidades (rola no celular) */
     .controles { gap: 2px; }
-    .modos { display: flex; gap: 18px; border-bottom: 1px solid var(--border-sutil); overflow-x: auto; scrollbar-width: none; }
+    .linha-modos { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-sutil); }
+    .modos { flex: 1 1 auto; min-width: 0; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; }
     .modos::-webkit-scrollbar { display: none; }
     .modo-tab { position: relative; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap; font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease); }
     .modo-tab:hover { color: var(--text-primary); }
@@ -279,6 +280,10 @@
     .chip:hover { color: var(--text-primary); background: var(--bg-secondary); }
     .chip[aria-pressed="true"] { background: var(--chip-active-bg); color: var(--action-text); font-weight: 600; }
     .chip .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+    .chip[aria-pressed="true"] .ico { opacity: .7; }
+    .chip-mais { border: 1px dashed var(--border-sutil); }
+    .chip-mais[aria-expanded="true"] { background: var(--bg-secondary); color: var(--text-primary); }
+    .menu-cidades { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 16px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); }
     .passo { flex: none; display: inline-flex; align-items: center; gap: 0; }
     .passo button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .passo button:hover { background: var(--bg-secondary); color: var(--text-primary); }
@@ -287,18 +292,13 @@
     .passo output { min-width: 52px; text-align: center; font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 
     /* Resumo no estilo Revista de Bordo: linhas finas pontilhadas, números alinhados */
-    .resumo { margin: 0; display: grid; gap: 0; }
-    .resumo div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px dotted var(--text-secondary); }
-    .resumo div:first-child { border-top: 1px dotted var(--text-secondary); }
-    .resumo dt { color: var(--text-secondary); font-size: var(--text-sm); }
-    .resumo dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+    .resumo { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 0; padding: 10px 0; border-top: 1px solid var(--border-sutil); border-bottom: 1px solid var(--border-sutil); }
+    .resumo div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 0; padding: 0 4px; text-align: center; }
+    .resumo dd { white-space: nowrap; }
+    .resumo div + div { border-left: 1px solid var(--border-sutil); }
+    .resumo dt { color: var(--text-secondary); font-size: var(--text-sm); white-space: nowrap; }
+    .resumo dd { margin: 0; font-weight: 700; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
     .resumo .passou { color: var(--warning); }
-    @media (max-width: 959px) {
-      .resumo { grid-template-columns: 1fr 1fr; column-gap: 16px; }
-      .resumo div { display: grid; gap: 0; padding: 8px 0; }
-      .resumo div:nth-child(2) { border-top: 1px dotted var(--text-secondary); }
-      .resumo dd { text-align: left; }
-    }
     .nota { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
     .aviso-caixa { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--bg-secondary); border: 1px solid var(--border-sutil); display: grid; gap: 10px; font-size: var(--text-sm); }
     .aviso-caixa p { margin: 0; }
@@ -563,6 +563,7 @@
       // Começo de cada território: duas cidades vizinhas e 4 dias, para aparecer estrada entre elas
       const INICIO = { uy: ["Montevidéu", "Punta del Este"], rs: ["Metropolitana e Vales", "Serra Gaúcha"] };
       const state = {
+        menuCidades: false,
         pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
@@ -1047,21 +1048,23 @@
         const meuDisp = P.meus.size > 0;
         const lista = P.meu
           ? `<span class="faixa-rot" id="rot-limite">Estrada até</span><span class="chips-faixa" role="group" aria-labelledby="rot-limite" style="display:contents">${[[0.15, "15%"], [0.25, "25%"], [0.4, "40%"], [null, "Sem limite"]].map(([v, rot]) => `<button type="button" class="chip" data-limite="${v === null ? "" : v}" aria-pressed="${state.limite === v}">${state.limite === v ? ico("check") : ""}${rot}</button>`).join("")}</span>`
-          : `<span class="chips-faixa" role="group" aria-label="${d.semTrad ? "Regiões" : "Cidades"}" style="display:contents">${d.p.cidades.map((c) => `<button type="button" class="chip" data-cidade="${esc(c)}" aria-pressed="${state.cidades.includes(c)}">${state.cidades.includes(c) ? ico("check") : ""}${esc(c)}</button>`).join("")}</span>`;
+          : `<span class="chips-faixa" role="group" aria-label="${d.semTrad ? "Regiões escolhidas" : "Cidades escolhidas"}" style="display:contents">${state.cidades.map((c) => `<button type="button" class="chip" data-cidade="${esc(c)}" aria-pressed="true" aria-label="Tirar ${esc(c)}">${esc(c)}${ico("tirar")}</button>`).join("")}</span>${d.p.cidades.some((c) => !state.cidades.includes(c)) ? `<button type="button" class="chip chip-mais" id="btn-mais-cidade" aria-expanded="${state.menuCidades}" aria-controls="menu-cidades">${ico("mais")}${d.semTrad ? "Região" : "Cidade"}</button>` : ""}`;
         return `<div class="controles" id="controles" role="group" aria-label="Escolhas do roteiro">
-            <div class="modos" role="group" aria-label="Como montar">
-              <button type="button" class="modo-tab" data-modo="auto" aria-pressed="${!P.meu}">Montar pra mim</button>
-              <button type="button" class="modo-tab" data-modo="meu" aria-pressed="${P.meu}">Do meu jeito${meuDisp ? ` · ${P.meus.size}` : ""}</button>
-            </div>
-            <div class="faixa-escolhas">
+            <div class="linha-modos">
+              <div class="modos" role="group" aria-label="Como montar">
+                <button type="button" class="modo-tab" data-modo="auto" aria-pressed="${!P.meu}">Automático</button>
+                <button type="button" class="modo-tab" data-modo="meu" aria-pressed="${P.meu}">Do meu jeito${meuDisp ? ` · ${P.meus.size}` : ""}</button>
+              </div>
               <div class="passo" role="group" aria-label="Dias de viagem">
                 <button type="button" data-dias="-1" aria-label="Menos um dia" ${state.dias <= 1 ? "disabled" : ""}>${ico("menos")}</button>
                 <output id="dias-out" aria-live="polite">${state.dias} ${state.dias === 1 ? "dia" : "dias"}</output>
                 <button type="button" data-dias="1" aria-label="Mais um dia" ${state.dias >= d.m.DIAS_MAX ? "disabled" : ""}>${ico("mais")}</button>
               </div>
-              <span class="divisor" aria-hidden="true"></span>
+            </div>
+            <div class="faixa-escolhas">
               ${lista}
             </div>
+            ${!P.meu && state.menuCidades ? `<div class="menu-cidades" id="menu-cidades" role="group" aria-label="${d.semTrad ? "Somar região" : "Somar cidade"}">${d.p.cidades.filter((c) => !state.cidades.includes(c)).map((c) => `<button type="button" class="chip" data-cidade="${esc(c)}" aria-pressed="false">${ico("mais")}${esc(c)}</button>`).join("")}</div>` : ""}
             ${state.modo === "meu" && !meuDisp ? `<p class="nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático.</p>` : ""}
           </div>`;
       }
@@ -1088,7 +1091,7 @@
         return `<article class="destaque-dia" aria-labelledby="dest-${dia.i}">
             <div class="proxima-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : contornoMini(state.pais, x.y.coords)}</div>
             <div class="proxima-corpo">
-              <p class="quando">${ico(x.turno)}Destaque do dia · ${rot ? rot[1] : ""} · ${tempo}</p>
+              <p class="quando">${ico(x.turno)}${rot ? rot[1] : ""} · ${tempo}</p>
               <h3 id="dest-${dia.i}" lang="${d.lang}">${esc(l.nome)}</h3>
               <p class="dica-txt">${esc(l.dica)}</p>
               ${certo ? `<p class="dia-certo">${ico("calendario")}${certo}</p>` : ""}
@@ -1104,10 +1107,10 @@
         const atual = P.r ? escolhaAtual(P) : null;
         const salvo = atual && state.salvos.some((x) => mesmaEscolha(x, atual));
         return `<div class="salvos">
-            ${P.r ? `<button type="button" class="btn-sec ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${Boolean(salvo)}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo em Meus roteiros" : "Salvar em Meus roteiros"}</button>` : ""}
+            ${P.r ? `<button type="button" class="btn-sec ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${Boolean(salvo)}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo" : "Salvar roteiro"}</button>` : ""}
             ${state.salvos.length ? `<details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
               <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
-                <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Montar pra mim"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
+                <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Automático"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
                 <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" aria-label="Apagar o roteiro ${esc(x.nome)}">${ico("lixo")}</button>
               </li>`).join("")}</ul></details>` : ""}
           </div>`;
@@ -1121,21 +1124,21 @@
         const visita = esc_.reduce((s, x) => s + x.min, 0);
         const pct = Math.round(r.estrada.fracao * 100);
         const lim = P.limite === null ? null : Math.round(P.limite * 100);
+        const jant = jantaresDe(P);
         return `<dl class="resumo" aria-label="Resumo do roteiro">
-            <div><dt>Dias</dt><dd>${state.dias}</dd></div>
-            <div><dt>Paradas</dt><dd>${r.escolhidos.size}${P.meu && r.escolhidos.size < P.meus.size ? ` de ${P.meus.size}` : ""}${obrig ? ` · ${obrig} ${obrig === 1 ? "obrigatória" : "obrigatórias"}` : ""}</dd></div>
-            <div><dt>Tempo nos lugares</dt><dd>${d.m.formatarTempo(visita)}</dd></div>
-            <div><dt>Jantares sugeridos</dt><dd>${jantaresDe(P)}</dd></div>
-            <div><dt>Estrada no tempo</dt><dd class="${lim !== null && pct > lim ? "passou" : ""}">${pct}%${lim !== null ? ` · limite ${lim}%` : ""}</dd></div>
-          </dl>
-          <p class="nota">Estrada estimada: linha reta x 1,3 a 70 km/h.</p>`;
+            <div><dt>${state.dias === 1 ? "dia" : "dias"}</dt><dd>${state.dias}</dd></div>
+            <div title="${obrig} ${obrig === 1 ? "obrigatória" : "obrigatórias"}"><dt>paradas</dt><dd>${r.escolhidos.size}${P.meu && r.escolhidos.size < P.meus.size ? `/${P.meus.size}` : ""}</dd></div>
+            <div><dt>de visita</dt><dd>${d.m.formatarTempo(visita)}</dd></div>
+            <div><dt>${jant === 1 ? "jantar" : "jantares"}</dt><dd>${jant}</dd></div>
+            <div title="Estrada estimada: linha reta x 1,3 a 70 km/h${lim !== null ? `. Limite ${lim}%` : ""}."><dt>estrada</dt><dd class="${lim !== null && pct > lim ? "passou" : ""}">${pct}%</dd></div>
+          </dl>`;
       }
 
       function avisosHtml(d, P) {
         const partes = [];
         const certos = P.r ? P.dias.flatMap((dia) => dia.paradas.filter((x) => diaCerto(x.y.l)).map((x) => ({ x, dia }))) : [];
-        if (certos.length) partes.push(`<div class="aviso-caixa aviso-dia">${ico("calendario")}<p>${certos.map(({ x, dia }) => `<strong lang="${d.lang}">${esc(x.y.l.nome)}</strong> está no Dia ${dia.i + 1}. ${diaCerto(x.y.l)}`).join(" ")}</p></div>`);
-        if (P.visitados) partes.push(`<p class="nota">${P.visitados} ${P.visitados === 1 ? "lugar onde você já foi ficou" : "lugares onde você já foi ficaram"} de fora.</p>`);
+        if (certos.length) partes.push(`<div class="aviso-caixa aviso-dia">${ico("calendario")}<p>${certos.map(({ x, dia }) => `<strong lang="${d.lang}">${esc(x.y.l.nome)}</strong>, Dia ${dia.i + 1}: ${diaCerto(x.y.l).replace("Encaixe", "encaixe")}`).join(" ")}</p></div>`);
+        if (P.visitados) partes.push(`<p class="nota">Sem ${P.visitados === 1 ? "o lugar" : `os ${P.visitados} lugares`} onde você já foi.</p>`);
         if (P.semTempo.length) partes.push(`<div class="aviso-caixa"><p><strong>Não cabe todo o obrigatório.</strong> Ficou de fora: ${P.semTempo.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p><p>${esc(P.comoIncluir)}</p>${P.aviso && P.aviso.dias ? `<div class="acoes-linha"><button type="button" class="btn-sec" data-dias-para="${P.aviso.dias}">Usar ${P.aviso.dias} dias</button></div>` : ""}</div>`);
         if (P.longeObrig.length) partes.push(`<p class="nota">Longe demais para o limite de 25% de estrada: ${P.longeObrig.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p>`);
         if (P.meu && P.naoCouberam.length) partes.push(`<div class="aviso-caixa"><p><strong>Cabem ${P.r.escolhidos.size} de ${P.meus.size} lugares.</strong> ${P.diasPrecisos <= d.m.DIAS_MAX ? `Para todos, uns ${P.diasPrecisos} dias.` : ""}</p>
@@ -1414,12 +1417,15 @@
           renderTudo(state.salvos.length ? "#meus-roteiros summary" : "#btn-salvar");
           mostrarToast(`Apagado: ${x.nome}.`, () => { state.salvos.splice(i, 0, x); state.salvosAberto = true; renderTudo(); }, `[data-abrir-salvo="${i}"]`); return;
         }
-        if (b.dataset.modo) { state.modo = b.dataset.modo; state.dia = 0; state.feitos.clear(); renderTudo(`[data-modo="${b.dataset.modo}"]`); avisar(state.modo === "meu" ? "Do meu jeito: só os lugares marcados com Quero ir." : "Montar pra mim."); return; }
+        if (b.dataset.modo) { state.modo = b.dataset.modo; state.dia = 0; state.feitos.clear(); renderTudo(`[data-modo="${b.dataset.modo}"]`); avisar(state.modo === "meu" ? "Do meu jeito: só os lugares marcados com Quero ir." : "Automático."); return; }
+        if (b.id === "btn-mais-cidade") { state.menuCidades = !state.menuCidades; renderTudo(state.menuCidades ? "#menu-cidades button" : "#btn-mais-cidade"); return; }
         if (b.dataset.cidade !== undefined && b.classList.contains("chip")) {
           const c = b.dataset.cidade;
-          state.cidades = state.cidades.includes(c) ? state.cidades.filter((x) => x !== c) : [...state.cidades, c];
-          state.dia = 0; state.feitos.clear();
-          renderTudo(`[data-cidade="${CSS.escape(c)}"]`);
+          const tirou = state.cidades.includes(c);
+          state.cidades = tirou ? state.cidades.filter((x) => x !== c) : [...state.cidades, c];
+          state.dia = 0; state.feitos.clear(); state.menuCidades = false;
+          const vizinho = tirou ? (state.cidades.length ? `.chips-faixa [data-cidade="${CSS.escape(state.cidades[0])}"]` : "#btn-mais-cidade") : `[data-cidade="${CSS.escape(c)}"]`;
+          renderTudo(vizinho);
           avisar(P.r ? `${P.r.escolhidos.size} paradas em ${state.dias} dias.` : "Nenhuma cidade escolhida.");
           return;
         }
@@ -1486,6 +1492,7 @@
       document.addEventListener("keydown", (e) => {
         const g = e.target.closest && e.target.closest("[data-pino]");
         if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selecionar(g.dataset.pino, true); return; }
+        if (e.key === "Escape" && state.menuCidades) { state.menuCidades = false; renderTudo("#btn-mais-cidade"); return; }
         if (e.key === "Escape" && state.aberto) {
           const nome = state.aberto; state.aberto = null;
           const btn = document.querySelector(`[data-abrir="${CSS.escape(nome)}"]`);

@@ -205,3 +205,18 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
   - RS: abre o cartão e não mostra Ouvir, Mostrar nem Voz lenta.
 - **Movimento reduzido no P03:** mapa, página, figurinha nova e holográfico ficam sem animação, e não há confete.
 - **Limites:** sem toque real em iOS/Android, sem leitor de tela, reconhecimento de fala e GPS reais não testados (simulados). Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 2 · 2ª rodada de ajustes (07/12/2026)
+
+- **Matriz P03 e P04 (`144/144 OK`) e P02, P05, P06 e P07 (`288/288 OK`):** mesmos critérios da rodada anterior.
+- **Motor do roteiro:** igual ao do `app.js` em 10 de 10 casos. Movimento reduzido no P03 continua sem animação e sem confete.
+- **Interações P03 e P04 (`120/120 OK`):**
+  - P03-A leque: os 5 últimos postais na capa do celular; o postal abre a página do lugar, com foco no título e a figurinha realçada. No PC, o leque fica na folha esquerda sem sair da página.
+  - P03-A suas fotos: vaga sem botão de foto; a foto escolhida entra na figurinha (`blob:`), com foco no botão e aviso "Fica só neste aparelho"; `Voltar à foto do guia` e `Desfazer`. Nada gravado no `localStorage`.
+  - P03 compartilhar: abre a escolha com 5 destinos e foco no marcado; prévia real em `1080 × 1920` (Stories), `1600 × 900` (X) e `1080 × 1350` (post do Instagram); nada sai só de abrir; `Esc` fecha e devolve o foco; `Compartilhar` manda `viajador-album-uy-insta.png`. No PC sem Web Share de arquivo, baixa `viajador-album-uy-whatsapp.png` e avisa.
+  - P04-A: escolhas com 110 px ou menos e alvos de 44 px; só as cidades marcadas como chips; `+ Cidade` abre a lista com foco, `Esc` fecha e devolve o foco, somar pela lista fecha a lista; resumo em faixa com jantar; aviso de domingo mais curto.
+- **Interações P06 e P07 (`60/60 OK`):**
+  - P06-C PC: saudação acima do campo e o campo acima das sugestões; `Nova conversa` da lateral desligada sem conversa; pergunta em balão à direita, sem itálico; histórico na lateral; `Nova conversa` limpa e foca o campo.
+  - P07: os testes anteriores passam com os atalhos na linha da busca.
+- **Arquivo único:** `140/140` (a capa do P03-A agora tem fotos, no leque). Abre nas opções escolhidas. O compartilhar gera o PNG `1080 × 1920` também via `file://`.
+- **Limites:** sem toque real em iOS/Android e sem leitor de tela. O menu de compartilhar foi simulado; não foi testado com o Instagram, o Facebook, o X ou o WhatsApp de verdade. Nenhum arquivo de produção alterado.

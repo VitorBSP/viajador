@@ -251,7 +251,21 @@
     #area { grid-template-columns: minmax(0, 1fr); }
     #area > *, .grade-a, .grade-b, .grade-c { min-width: 0; }
     .grade-a, .grade-b, .grade-c { display: grid; gap: 14px; }
-    @media (min-width: 960px) { .temas { display: flex; flex-wrap: wrap; } .temas-wrap { overflow: visible; } .atalhos { max-width: 520px; } }
+    .area { display: grid; gap: 16px; min-width: 0; }
+    @media (min-width: 960px) {
+      .temas { display: flex; flex-wrap: wrap; } .temas-wrap { overflow: visible; }
+      /* PC: os 4 atalhos ficam na mesma linha da busca, sem sobra de espaço ao lado */
+      .falar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+      .falar > *, .area > * { grid-column: 1 / -1; }
+      .falar > .subabas-wrap { grid-row: 1; }
+      .falar > .busca { grid-row: 2; grid-column: 1; align-self: center; }
+      .area { display: contents; }
+      .area > .atalhos-sec { grid-row: 2; grid-column: 2; }
+      .falar:not(:has(.atalhos-sec)) > .busca { grid-column: 1 / -1; }
+      .atalhos-sec .atalhos { display: flex; gap: 8px; max-width: none; }
+      .atalhos-sec .rapida { flex-direction: row; min-height: 48px; padding: 0 18px; gap: 8px; white-space: nowrap; }
+      .atalhos-sec .rapida .ico { width: 20px; height: 20px; }
+    }
     .subabas-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
     .subabas-wrap::-webkit-scrollbar { display: none; }
     .subabas { display: inline-flex; gap: 22px; }
@@ -273,7 +287,6 @@
     .busca input::placeholder { color: var(--text-secondary); }
     .busca input:focus { border-color: var(--brand-passaporte); outline: none; }
     .busca input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    @media (min-width: 960px) { .busca { max-width: 520px; } }
     .busca.com-voz input { padding-right: 56px; }
     .busca-voz { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
     .busca-voz .ico { position: static; transform: none; width: 20px; height: 20px; color: currentColor; pointer-events: none; }
@@ -457,8 +470,6 @@
       [data-opcao="c"] .grade-c { display: grid; grid-template-columns: 236px minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: start; }
       [data-opcao="c"] .lado-c { position: sticky; top: 20px; }
       [data-opcao="c"] .lado-c nav { display: block; }
-      [data-opcao="c"] .lado-c .atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      [data-opcao="c"] .lado-c .rapida { min-height: 60px; }
       [data-opcao="c"] .lado-c .indice-temas { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--border-sutil); max-height: calc(100vh - 300px); overflow-y: auto; }
       [data-opcao="c"] .grade-c:not(.sem-trad) .linha-aberta { display: none; }
       [data-opcao="c"] .grade-c.sem-trad { grid-template-columns: 236px minmax(0, 1fr); }
@@ -848,7 +859,7 @@
       // Celular: tocar na linha abre o cartão ali mesmo (como em A), com Mostrar num botão.
       // PC: situações numa lista lateral; um clique na linha já põe a frase no painel de alto contraste ao lado.
       function opcaoC(L, d) {
-        const atalhos = d.rapidas.length && !state.busca && state.aba === "situacoes" ? `<section aria-label="Mostrar rápido"><div class="atalhos">${d.rapidas.map((r) => `
+        const atalhos = d.rapidas.length && !state.busca && state.aba === "situacoes" ? `<section class="atalhos-sec" aria-label="Mostrar rápido"><div class="atalhos">${d.rapidas.map((r) => `
           <button type="button" class="rapida" data-rapida="${esc(r.chave)}">${ico(r.ico)}<span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${d.lang}">${esc(r.f.es)}</span></span></button>`).join("")}</div></section>` : "";
         state.sel = Math.min(state.sel, Math.max(0, L.itens.length - 1));
         const linhas = L.itens.map((f, i) => {
@@ -878,8 +889,8 @@
             <div class="acoes">${btnOuvir(f, state.sel, "primaria")}${btnMostrar(state.sel).replace("Mostrar", "Tela cheia")}${btnSalvar(f, state.sel)}</div>
           </aside>` : "";
         const conversor = !state.busca && !d.semTrad && state.aba === "situacoes" && d.p.moeda ? conversorHtml(d) : "";
-        return `<div class="grade-c ${d.semTrad ? "sem-trad" : ""}">
-            <aside class="lado-c" aria-label="Atalhos e ${d.semTrad ? "temas" : "situações"}">${atalhos}${conversor}${indiceHtml(d)}</aside>
+        return `${atalhos}<div class="grade-c ${d.semTrad ? "sem-trad" : ""}">
+            <aside class="lado-c" aria-label="${d.semTrad ? "Temas" : "Conversor e situações"}">${conversor}${indiceHtml(d)}</aside>
             <section aria-labelledby="lista-h" style="display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)">
               <div class="so-cel" style="min-width:0">${temasHtml(d)}</div>
               ${cabecalhoLista(L, d)}
@@ -905,7 +916,7 @@
         let html;
         if (L.conversas) html = `<h2 class="lista-h" id="lista-h">Conversas prontas</h2><p class="pag-sub" style="margin:0">O que dizer e o que vão te responder, na ordem em que acontece.</p>${conversasHtml(L.conversas)}`;
         else if (state.opcao === "a") {
-          const atalhos = d.rapidas.length && !state.busca && state.aba === "situacoes" ? `<section aria-label="Frases rápidas"><div class="atalhos">${d.rapidas.map((r) => `
+          const atalhos = d.rapidas.length && !state.busca && state.aba === "situacoes" ? `<section class="atalhos-sec" aria-label="Frases rápidas"><div class="atalhos">${d.rapidas.map((r) => `
             <button type="button" class="rapida" data-rapida="${esc(r.chave)}">${ico(r.ico)}<span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${d.lang}">${esc(r.f.es)}</span></span></button>`).join("")}</div></section>` : "";
           html = `${atalhos}${!state.busca && state.aba === "situacoes" && d.p.moeda ? conversorHtml(d) : ""}${opcaoA(L, d)}`;
         }
@@ -941,7 +952,7 @@
               <input id="campo-busca" type="search" autocomplete="off" enterkeyhint="search" placeholder="${d.semTrad ? "Buscar palavra ou expressão" : "Buscar em português ou espanhol"}" value="${esc(state.busca)}">
               ${TEM_VOZ_BUSCA ? `<button type="button" class="busca-voz" id="btn-voz" aria-pressed="false" aria-label="Buscar falando" title="Buscar falando (pode usar a internet)">${ico("microfone")}</button>` : ""}
             </div>
-            <div id="area" style="display:grid;gap:16px;min-width:0"></div>
+            <div id="area" class="area"></div>
             <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
           </div>
           ${rodapeDeskHtml()}`;

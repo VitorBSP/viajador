@@ -112,6 +112,36 @@ Mesmos tokens, dados e regras; aguardando escolha.
   - **Busca por voz:** um microfone na busca, só onde o navegador tem reconhecimento de fala. Escuta em português e avisa quando falta permissão ou internet; no Chrome, o reconhecimento costuma usar a internet.
   - **Voz lenta:** um botão `Voz lenta` no cabeçalho da lista e no Mostrar, que muda a fala de `0,85` para `0,6`. Vale nas 3 opções. No RS não aparece, porque lá não há Ouvir.
 
+## Ajustes da Onda 2, 2ª rodada (07/12/2026)
+- **P03-A · Leque de postais dentro do Passaporte.** Pedido: "pensar em algo em como utilizar o Leque de Postais em algum local."
+  - Os 5 últimos `Já fui` aparecem num leque com o título `Últimos postais`: no celular, logo abaixo da capa; no PC, na folha da esquerda, embaixo do mapa. Cada postal mostra só a foto e o nome; a data vai no rótulo de acessibilidade.
+  - Tocar num postal abre a página daquele lugar virando para a frente e realça a figurinha por quase 2 segundos.
+- **P03-A · Suas fotos.** Pedido: "as pessoas subirem as próprias fotos".
+  - Cada figurinha colada ganha um botão de câmera ao lado do `Já fui`. A foto escolhida entra no lugar da foto do guia, com a mesma faixa e o mesmo carimbo, e nada escrito por cima. Vaga não aceita foto: primeiro você vai, depois põe a sua.
+  - Com foto própria, o botão vira `Voltar à foto do guia`, com `Desfazer`.
+  - **Onde fica a foto:** no protótipo, só na memória da página (some ao recarregar). **Fase 3:** guardar no IndexedDB do aparelho, reduzida para 1600 px em JPEG, sem login e sem servidor. O `localStorage` não muda (fotos não cabem nele), e as chaves de hoje ficam intactas.
+- **P03 · Compartilhar por rede.** Pedido: stories do Instagram, post do Instagram, post do Facebook, X e WhatsApp.
+  - `Compartilhar o álbum` abre uma janela com a prévia real e 5 destinos, cada um no tamanho certo: Stories do Instagram e Status do WhatsApp `1080 × 1920` (9:16), post do Instagram e do Facebook `1080 × 1350` (4:5), post no X `1600 × 900` (16:9).
+  - A imagem leva o mapa pintado, a porcentagem e até 3 postais dos últimos lugares, com as fotos da própria pessoa quando ela pôs.
+  - `Compartilhar` abre o menu de compartilhar do aparelho com o arquivo; onde ele não aceita arquivo (a maioria dos PCs), baixa o PNG e avisa. `Baixar imagem` sempre baixa. `Esc` fecha e devolve o foco.
+  - **Sem logos das redes:** cada destino mostra o nome e um retângulo na proporção do formato.
+  - **Limite honesto da web:** um site não posta direto no Stories, no feed ou no X. Ele entrega a imagem pronta ao menu do aparelho, e a pessoa escolhe o app ali. Postar sem esse passo exigiria login em cada rede e uma API de cada uma.
+- **Precisa de login? Não, para nada disso.** As fotos ficam no aparelho e o compartilhar usa o menu do próprio aparelho. Login só vira necessário para: (1) ver o mesmo álbum em outro aparelho, (2) um link público do álbum para abrir no navegador, (3) backup das fotos na nuvem. Essas 3 entram na camada futura `Duck AI PRO` com o Supabase que já existe, sem tirar nada do que é gratuito e offline.
+- **P04-A · Menos texto nas escolhas.** Pedido: "ainda está com muito texto nas opções."
+  - O passo de dias subiu para a linha das abas, à direita. As abas viraram `Automático` e `Do meu jeito`. O nome do modo do app continua `Do meu jeito`, porque as mensagens do motor citam esse nome.
+  - Cidades: só aparecem as escolhidas, cada uma com um `×` para tirar, e um `+ Cidade` (`+ Região` no RS) abre as outras logo abaixo. `Esc` fecha a lista e devolve o foco.
+  - O resumo virou uma faixa de 5 números (`4 dias · 23 paradas · 27h40 de visita · 1 jantar · 7% estrada`). As obrigatórias e o cálculo da estrada (linha reta x 1,3 a 70 km/h) foram para a dica do número.
+  - Textos menores: `Salvar roteiro` e `Salvo`, `Sem os 2 lugares onde você já foi`, aviso `Feria de Tristán Narvaja, Dia 1: encaixe este num domingo` e destaque só com turno e tempo.
+- **P06-C · PC no formato dos assistentes de conversa.** Pedido: "só ajuste no PC, deixe mais parecido com o GPT."
+  - Lateral fixa à esquerda com `Nova conversa` e a lista de perguntas da conversa.
+  - Sem conversa: `Para onde vamos hoje?` no meio da tela, com o campo logo embaixo e as sugestões em cartões de 2 colunas.
+  - Com conversa: a pergunta num balão claro à direita, a resposta solta na coluna, o campo fixo embaixo e `O GuIA pode errar. Confirme horários e preços no local.` centralizado sob ele. O cabeçalho ficou numa linha só (pato, `GuIA Turístico`, estado e `Duck AI PRO`).
+  - O celular não mudou.
+- **P07-C · Sem vazio ao lado dos atalhos.** Pedido: "falta ajustes nos ícones só para não ficar um vazio."
+  - No PC, os 4 atalhos (`Banheiro`, `Conta`, `Foto`, `Ajuda`) ficam na mesma linha da busca, com ícone ao lado do nome, e a busca ocupa o resto da largura. Vale para A e C.
+  - Na C, a lateral ficou só com o conversor e as situações. No RS, sem atalhos, a busca usa a linha inteira.
+- **Arquivo único:** abre cada protótipo na opção escolhida (P03 A, P04 A, P06 C, P07 C). Antes, todos abriam na A.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

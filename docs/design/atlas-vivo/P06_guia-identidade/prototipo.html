@@ -414,16 +414,61 @@
     .tema-sug li button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--border-sutil); background: none; color: var(--text-primary); text-align: left; cursor: pointer; transition: background-color var(--dur) var(--ease); }
     .tema-sug li button:hover { background: var(--bg-secondary); }
     .tema-sug li .ico { color: var(--text-secondary); }
-    .indice-conversa { display: none; }
+    .indice-conversa, .saudacao, .nota-entrada { display: none; }
+    /* C no PC: desenho de assistente de conversa (lateral com histórico, coluna central, campo no meio quando vazio) */
     @media (min-width: 1024px) {
-      [data-opcao="c"] .guia-grade { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: start; }
-      [data-opcao="c"] .guia-col { margin: 0; }
-      [data-opcao="c"] .indice-conversa { display: grid; gap: 4px; position: sticky; top: 20px; }
-      .indice-conversa h2 { margin: 0 0 6px; font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); }
-      .indice-conversa ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--border-sutil); }
-      .indice-conversa a { display: block; padding: 6px 12px; margin-left: -1px; border-left: 2px solid transparent; font-size: var(--text-sm); color: var(--text-secondary); text-decoration: none; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
-      .indice-conversa a:hover { color: var(--text-primary); border-left-color: var(--aba-linha); }
-      .indice-conversa p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+      [data-opcao="c"] .guia-pag { max-width: none; padding: 0 28px 0 0; }
+      [data-opcao="c"] .guia-grade { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 28px; align-items: start; }
+      [data-opcao="c"] .indice-conversa {
+        display: flex; flex-direction: column; gap: 4px; position: sticky; top: 12px; height: calc(100vh - 24px); min-height: 420px; overflow-y: auto;
+        padding: 12px; border-radius: 0 20px 20px 0; background: var(--bg-secondary);
+      }
+      .nova-conversa {
+        display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; margin-bottom: 14px; border-radius: 12px; border: 0; background: none;
+        color: var(--text-primary); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: background-color var(--dur) var(--ease);
+      }
+      .nova-conversa:hover:not([disabled]) { background: var(--bg-elevated); }
+      .nova-conversa[disabled] { color: var(--text-secondary); cursor: default; }
+      .nova-conversa .ico { width: 20px; height: 20px; }
+      .indice-conversa h2 { margin: 0 0 4px; padding: 0 12px; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+      .indice-conversa ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+      .indice-conversa a { display: block; padding: 10px 12px; border-radius: 10px; font-size: var(--text-sm); color: var(--text-primary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--dur) var(--ease); }
+      .indice-conversa a:hover { background: var(--bg-elevated); }
+      .indice-conversa p { margin: 0; padding: 0 12px; font-size: var(--text-sm); color: var(--text-secondary); }
+
+      [data-opcao="c"] .guia-col { display: flex; flex-direction: column; gap: 18px; min-height: calc(100vh - 140px); }
+      [data-opcao="c"] .guia-cab { order: 0; gap: 10px; }
+      [data-opcao="c"] .guia-cab .avatar.pato { width: 36px; height: 36px; }
+      [data-opcao="c"] .guia-cab h1 { font-size: var(--text-body); font-family: var(--font-sans); font-weight: 700; letter-spacing: 0; }
+      [data-opcao="c"] .guia-cab .estado { margin: 0; }
+      [data-opcao="c"] .aviso { order: 1; }
+      [data-opcao="c"] .conversa { order: 2; gap: 28px; }
+      [data-opcao="c"] .chips { order: 3; }
+      [data-opcao="c"] .entrada { order: 4; margin-top: auto; }
+      [data-opcao="c"] .nota-fim { display: none; }
+      [data-opcao="c"] .nota-entrada { display: block; margin: 0; text-align: center; font-size: var(--text-sm); color: var(--text-secondary); }
+      [data-opcao="c"] .entrada-opcoes { justify-content: center; }
+      [data-opcao="c"] .entrada-opcoes [data-limpar] { display: none; }
+
+      /* Vazio: saudação, campo e sugestões no centro da coluna */
+      [data-opcao="c"] .guia-col.vazia .lead { display: none; }
+      [data-opcao="c"] .guia-col.vazia .saudacao { order: 2; display: block; margin: auto 0 4px; text-align: center; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.015em; }
+      [data-opcao="c"] .guia-col.vazia .entrada { order: 3; position: static; margin-top: 0; padding: 0; background: none; }
+      [data-opcao="c"] .guia-col.vazia .temas-sug { order: 4; margin-bottom: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      [data-opcao="c"] .guia-col.vazia .tema-sug, [data-opcao="c"] .guia-col.vazia .tema-sug ul { display: contents; }
+      [data-opcao="c"] .guia-col.vazia .tema-sug h2 { display: none; }
+      [data-opcao="c"] .guia-col.vazia .tema-sug li button {
+        height: 100%; min-height: 56px; padding: 12px 14px; border: 1px solid var(--border-sutil); border-radius: 16px; background: var(--bg-elevated);
+        transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+      }
+      [data-opcao="c"] .guia-col.vazia .tema-sug li button:hover { background: var(--bg-secondary); border-color: var(--border-sutil); }
+
+      /* Com conversa: pergunta em balão claro à direita, resposta solta na coluna */
+      [data-opcao="c"] .entrada-caderno { border-bottom: 0; padding-bottom: 0; gap: 14px; }
+      [data-opcao="c"] .pergunta-h {
+        justify-self: end; max-width: 78%; padding: 10px 16px; border-radius: 20px; background: var(--bg-secondary);
+        font-family: var(--font-sans); font-style: normal; font-weight: 400; font-size: var(--text-body); line-height: 1.45; letter-spacing: 0;
+      }
       .fotos-lugares { margin: 0; padding: 0; }
     }
     .v-bottom-nav .nav-ico { position: relative; }
@@ -512,6 +557,7 @@
         check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
         info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>',
         offline: '<path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.8M2 9.5a15 15 0 0 1 4.3-2.6M22 9.5A15 15 0 0 0 10.7 5.1"/><circle cx="12" cy="19.5" r="1"/>',
+        nova: '<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="m16.5 4.5 3 3L12 15l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>',
         seta: '<path d="M9 5.5 15.5 12 9 18.5"/>',
         foto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-4.5-4.5L7.5 18.5"/>',
       };
@@ -699,6 +745,7 @@
             ${anel()}
             <button type="submit" class="campo-btn enviar" aria-label="Perguntar" ${bloqueado() ? "disabled" : ""}>${ico("enviar")}</button>
           </form>
+          ${state.opcao === "c" ? `<p class="nota-entrada">O GuIA pode errar. Confirme horários e preços no local.</p>` : ""}
           <div class="entrada-opcoes">
             <label><input type="checkbox" id="ler-voz" ${state.lerEmVoz ? "checked" : ""}>Ler as respostas em voz alta</label>
             ${state.conversa.length ? `<button type="button" class="link-btn" data-limpar>Nova conversa</button>` : ""}
@@ -727,7 +774,7 @@
         }
         if (state.opcao === "c") {
           const perguntas = state.conversa.filter((m) => m.quem === "eu");
-          return `<nav class="indice-conversa" aria-label="Nesta conversa"><h2>Nesta conversa</h2>${perguntas.length ? `<ol>${perguntas.map((m, k) => `<li><a href="#pergunta-${k}">${esc(m.texto)}</a></li>`).join("")}</ol>` : `<p>As perguntas feitas ficam listadas aqui.</p>`}</nav>`;
+          return `<nav class="indice-conversa" aria-label="Conversas do GuIA"><button type="button" class="nova-conversa" data-nova ${state.conversa.length ? "" : "disabled"}>${ico("nova")}Nova conversa</button><h2>Nesta conversa</h2>${perguntas.length ? `<ol>${perguntas.map((m, k) => `<li><a href="#pergunta-${k}">${esc(m.texto)}</a></li>`).join("")}</ol>` : `<p>Suas perguntas aparecem aqui.</p>`}</nav>`;
         }
         return "";
       }
@@ -781,7 +828,7 @@
           <div class="guia-pag">
             <div class="guia-grade">
               ${state.opcao === "c" ? ladoHtml(d) : ""}
-              <div class="guia-col">
+              <div class="guia-col ${temConversa ? "" : "vazia"}">
                 <header class="guia-cab">
                   ${avatar(false)}
                   <div class="guia-cab-txt">
@@ -791,11 +838,12 @@
                   <details class="pro"><summary>Duck AI PRO</summary><p>No futuro, o Duck AI PRO deve trazer GuIA sem limite de perguntas e sincronização entre aparelhos. Sem data definida, e nada do que já é gratuito sai do app.</p></details>
                 </header>
                 ${avisoHtml(d)}
+                ${state.opcao === "c" && !temConversa ? `<p class="saudacao" aria-hidden="true">Para onde vamos hoje?</p>` : ""}
                 ${temConversa ? `<section class="conversa" aria-label="Conversa" aria-live="polite">${conversaHtml(d)}</section>` : `
                   <p class="lead">Pergunte sobre os lugares, a história e ${d.semTrad ? "o jeito de falar daqui" : "como falar"}. As respostas usam o conteúdo do Viajador.</p>
                   ${sugestoesHtml(d)}`}
                 ${temConversa && restantes.length && !bloqueado() ? `<div class="chips" role="group" aria-label="Outras perguntas">${restantes.map((s) => `<button type="button" class="chip" data-sugestao="${esc(s)}">${esc(s)}</button>`).join("")}</div>` : ""}
-                <p class="nota">O guia pode errar. Confirme horários e preços no local. ${state.livres ? `Restam ${state.livres} de ${LIMITE_IA} perguntas hoje neste aparelho` : "Acabaram as perguntas de hoje neste aparelho"}, e elas passam pelo Google Gemini.</p>
+                <p class="nota nota-fim">O guia pode errar. Confirme horários e preços no local. ${state.livres ? `Restam ${state.livres} de ${LIMITE_IA} perguntas hoje neste aparelho` : "Acabaram as perguntas de hoje neste aparelho"}, e elas passam pelo Google Gemini.</p>
                 ${entradaHtml(d)}
               </div>
               ${state.opcao === "b" ? ladoHtml(d) : ""}
@@ -862,7 +910,7 @@
         if (t.id === "btn-cota") { state.livres = state.livres > 2 ? 2 : state.livres > 0 ? 0 : LIMITE_IA; render(); return; }
         const sug = t.closest("[data-sugestao]");
         if (sug) { perguntar(sug.dataset.sugestao); return; }
-        if (t.closest("[data-limpar]")) { if ("speechSynthesis" in window) speechSynthesis.cancel(); state.conversa = []; state.rumo = 0; render("#pergunta"); avisar("Nova conversa."); return; }
+        if (t.closest("[data-limpar], [data-nova]")) { if ("speechSynthesis" in window) speechSynthesis.cancel(); state.conversa = []; state.rumo = 0; render("#pergunta"); avisar("Nova conversa."); return; }
         const ler = t.closest("[data-ler]");
         if (ler) { const m = state.conversa[Number(ler.dataset.ler)]; if (m) narrar(m.texto); return; }
         const q = t.closest("[data-quero]");
