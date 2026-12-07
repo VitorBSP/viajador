@@ -1,6 +1,6 @@
 // Service worker do Viajador: com internet usa sempre a versão nova; sem internet, o cache.
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
-const VERSAO = "viajador-1.54"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-1.55"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
   "styles.css",
@@ -18,6 +18,10 @@ const NUCLEO = [
   "img/duck-loading.jpg",
   "img/duck-loading.webm",
   "img/duck-loading.mp4",
+  "assets/fontes/fontes.css",
+  "assets/fontes/fraunces-latin-wght-normal.woff2",
+  "assets/fontes/fraunces-latin-wght-italic.woff2",
+  "assets/fontes/inter-latin-wght-normal.woff2",
   "img/arte/inicio.svg",
   "img/arte/origem-rs.svg",
   "img/arte/ia.svg",
@@ -81,27 +85,6 @@ const FOTOS = [
   "img/arte/origem.jpg",
   "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp", "img/guia/hd/vale-dos-vinhedos.webp",
 ];
-// Mesma URL do <link> em index.html.
-const FONTES_CSS = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap";
-const HOSTS_FONTES = ["fonts.googleapis.com", "fonts.gstatic.com"];
-
-// Na 1ª visita a página busca as fontes antes de o SW assumir, então elas são baixadas aqui.
-// Só os subconjuntos latinos: o resto nunca é usado. Sem fontes o app segue funcionando.
-async function guardarFontes(cache) {
-  try {
-    const resp = await fetch(FONTES_CSS);
-    if (!resp.ok) return;
-    const css = await resp.clone().text();
-    const urls = [];
-    for (const [, subset, bloco] of css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*{[^}]*})/g)) {
-      const url = /url\((https:[^)]+)\)/.exec(bloco);
-      if (url && (subset === "latin" || subset === "latin-ext")) urls.push(url[1]);
-    }
-    await Promise.all([...new Set(urls)].map((u) => cache.add(u)));
-    await cache.put(FONTES_CSS, resp);
-  } catch (e) {}
-}
-
 async function guardarFotos(cache) {
   const LOTE = 10;
   for (let i = 0; i < FOTOS.length; i += LOTE) {
@@ -113,7 +96,6 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSAO);
     await cache.addAll(NUCLEO.map((u) => new Request(u, { cache: "reload" })));
-    await guardarFontes(cache);
     await guardarFotos(cache);
     await self.skipWaiting();
   })());
@@ -126,16 +108,6 @@ self.addEventListener("activate", (event) => {
     await self.clients.claim();
   })());
 });
-
-// Fontes não mudam: cache primeiro. As respostas do Google variam por Sec-Fetch-*, daí o ignoreVary.
-async function primeiroCache(request) {
-  const cache = await caches.open(VERSAO);
-  const salvo = await cache.match(request, { ignoreVary: true });
-  if (salvo) return salvo;
-  const resp = await fetch(request);
-  if (resp.ok || resp.type === "opaque") cache.put(request, resp.clone());
-  return resp;
-}
 
 // Páginas e dados: rede primeiro, para nunca misturar versões. Internet lenta ou ausente cai no cache.
 const ESPERA_REDE = 3500;
@@ -181,9 +153,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(trechoDoCache(request));
     return;
   }
-  if (HOSTS_FONTES.includes(url.hostname)) {
-    event.respondWith(primeiroCache(request));
-  } else if (url.origin === self.location.origin) {
+  if (url.origin === self.location.origin) {
     // O app tem uma página só (rotas no #): toda navegação usa a raiz.
     event.respondWith(redePrimeiro(request.mode === "navigate" ? new URL("./", self.location).href : request));
   }
