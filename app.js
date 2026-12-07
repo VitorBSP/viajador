@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.51";
+  const VERSAO_APP = "1.52";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -489,6 +489,15 @@
   const DIA_INTEIRO = 270; // acima disso, o lugar ocupa manhã e tarde
   const BATE_VOLTA = 180; // estrada de até 3h cabe no mesmo dia de um passeio de dia inteiro
   const DIAS_MAX = 30; // o roteiro vai de 1 a 30 dias
+  // Aviso de dia certo: só quando o dia da semana vem depois de uma preposição ("aos domingos", "às segundas",
+  // "só domingo"). Assim "Igreja de São Domingos" ou "a segunda capital" não viram aviso.
+  const DIAS_SEMANA = [["domingo", "num domingo"], ["sábado", "num sábado"], ["segunda", "numa segunda"], ["terça", "numa terça"],
+    ["quarta", "numa quarta"], ["quinta", "numa quinta"], ["sexta", "numa sexta"]];
+  const REGEX_DIAS = DIAS_SEMANA.map(([dia, frase]) => [new RegExp(`(^|[^\\p{L}])(aos|às|as|nos|nas|no|na|só|todo|toda)\\s+${dia}s?(-feiras?)?([^\\p{L}]|$)`, "iu"), frase]);
+  function diaCerto(texto) {
+    const achado = REGEX_DIAS.find(([re]) => re.test(texto || ""));
+    return achado ? `Encaixe este ${achado[1]}.` : "";
+  }
   // `tirados`: lugares que a pessoa tirou do automático. `detalhes`: tudo aberto. `salvos`: Meus roteiros.
   // `trocas`: [{ de, para }] escolhidas pela pessoa no automático.
   let roteiro = { cidades: [], dias: 3, modo: "auto", tirados: [], trocas: [], detalhes: false, salvos: [] };
@@ -1912,7 +1921,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             </summary>
             <div class="roteiro-mais">
               <p class="suave">${esc(x.l.dica)}</p>
-              ${/domingo/i.test(x.l.dica) ? `<p class="frase-dica roteiro-nota">${ico("calendario")}Encaixe este num domingo.</p>` : ""}
+              ${diaCerto(x.l.dica) ? `<p class="frase-dica roteiro-nota">${ico("calendario")}${diaCerto(x.l.dica)}</p>` : ""}
               ${planoB(x.l)}
               ${trocar(x)}
               ${historia(x.l)}
@@ -2833,7 +2842,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     dialogoGps.addEventListener("close", () => { const p = $("#pilula-gps"); if (p) p.focus(); });
   }
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { montarRoteiro, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
   // Abertura do Duck: sempre fica pelo menos 1 s no ar (contado desde que a página começou), com ou sem cache.
   const abertura = $("#abertura");
