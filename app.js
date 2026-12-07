@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.50";
+  const VERSAO_APP = "1.51";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -367,9 +367,24 @@
     if (!moedaEst) return;
     try { localStorage.setItem(CHAVE_MOEDA, JSON.stringify({ taxa: moedaEst.taxa, direcao: moedaEst.direcao })); } catch (e) {}
   };
+  // Aceita o jeito brasileiro (1.250,50), sem milhar (1250,50) e com ponto decimal (1250.50).
+  // Com ponto e vírgula juntos, o último é o decimal e o outro é milhar. Um só separador repetido é milhar.
+  // Ponto único seguido de exatamente 3 dígitos (1.250) é milhar, como se escreve no Brasil.
   const lerNumero = (txt) => {
-    const limpo = String(txt || "").trim().replace(/\s+/g, "").replace(",", ".");
-    const n = Number(limpo);
+    let s = String(txt || "").trim().replace(/[\s ]+/g, "");
+    if (!/^\d[\d.,]*$/.test(s)) return 0;
+    const ponto = s.lastIndexOf("."), virgula = s.lastIndexOf(",");
+    if (ponto >= 0 && virgula >= 0) {
+      const dec = ponto > virgula ? "." : ",";
+      const mil = dec === "." ? "," : ".";
+      if (s.indexOf(dec) !== s.lastIndexOf(dec)) return 0;
+      s = s.split(mil).join("").replace(",", ".");
+    } else if (virgula >= 0) {
+      s = s.indexOf(",") !== virgula ? s.split(",").join("") : s.replace(",", ".");
+    } else if (ponto >= 0) {
+      if (s.indexOf(".") !== ponto || /^[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.split(".").join("");
+    }
+    const n = Number(s);
     return Number.isFinite(n) && n >= 0 ? n : 0;
   };
   const fmtBrl = (n) => `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -2818,7 +2833,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     dialogoGps.addEventListener("close", () => { const p = $("#pilula-gps"); if (p) p.focus(); });
   }
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { montarRoteiro, diasParaIncluir, lugaresCitados, calcularMoeda, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { montarRoteiro, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
   // Abertura do Duck: sempre fica pelo menos 1 s no ar (contado desde que a página começou), com ou sem cache.
   const abertura = $("#abertura");

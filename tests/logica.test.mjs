@@ -155,6 +155,28 @@ describe("calcularMoeda", () => {
     assert.equal(uy.calcularMoeda(est({ taxa: 0, valor: String(cfg.taxaPadrao * 10) })).principal, "R$ 10,00");
   });
 
+  test("#74: aceita 1.250,50, 1250,50 e 1250.50 como o mesmo valor", () => {
+    for (const valor of ["1.250,50", "1250,50", "1250.50"]) {
+      assert.equal(uy.lerNumero(valor), 1250.5, valor);
+      assert.equal(uy.calcularMoeda(est({ taxa: 10, valor })).principal, "R$ 125,05", valor);
+    }
+  });
+
+  test("#74: milhar sem decimais e formatos com vírgula de milhar", () => {
+    assert.equal(uy.lerNumero("1.250"), 1250);
+    assert.equal(uy.lerNumero("1.250.000"), 1250000);
+    assert.equal(uy.lerNumero("1.250.000,75"), 1250000.75);
+    assert.equal(uy.lerNumero("1,250.50"), 1250.5);
+    assert.equal(uy.lerNumero(" 1 250,50 "), 1250.5);
+    assert.equal(uy.lerNumero("12,5"), 12.5);
+    assert.equal(uy.lerNumero("7.4"), 7.4);
+    assert.equal(uy.lerNumero("0.125"), 0.125);
+  });
+
+  test("#74: texto inválido ou negativo vira zero", () => {
+    for (const valor of ["", "abc", "-5", "1,2,3.4.5", "1.2.3,4,5", "1,250.50.1"]) assert.equal(uy.lerNumero(valor), 0, valor);
+  });
+
   test("RS não tem conversor", () => {
     assert.deepEqual(plano(rs.calcularMoeda()), { principal: "", detalhe: "" });
   });
