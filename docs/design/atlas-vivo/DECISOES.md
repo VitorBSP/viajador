@@ -142,6 +142,22 @@ Mesmos tokens, dados e regras; aguardando escolha.
   - Na C, a lateral ficou só com o conversor e as situações. No RS, sem atalhos, a busca usa a linha inteira.
 - **Arquivo único:** abre cada protótipo na opção escolhida (P03 A, P04 A, P06 C, P07 C). Antes, todos abriam na A.
 
+## Ajustes da Onda 2, 3ª rodada (07/12/2026)
+- **P06-C e P07-C aprovados.**
+- **P04-A · Dias em destaque no PC.** Pedido: "mais destaque para a escolha de dias no PC".
+  - No PC, a escolha de dias abre a lateral, grande: botões de 48 px, número em Fraunces no tamanho de título e `dias` ao lado. Embaixo vêm o resumo e o `Salvar roteiro`.
+  - No celular, o passo de dias continua na linha das abas.
+- **P04-A · Celular menos espalhado.** Pedido: "ainda com muita coisa no mobile jogado".
+  - O resumo perdeu o `dias`, que o passo já mostra, e ficou com 4 números. O `Salvar roteiro` virou um ícone de marcador na mesma linha.
+  - O aviso de dia certo saiu do topo: a régua ganhou um calendário no dia que tem esse lugar, e a frase do app ("Encaixe este num domingo.") continua na parada.
+  - `Sem os 2 lugares onde você já foi` e `Meus roteiros` foram para o fim da lista.
+  - O topo do celular ficou com: abas e dias, cidades, a faixa de números com o marcador e a régua de dias.
+- **P03 · Compartilhar um recorte.** Pedido: "escolher qual cidade e qual nível quer compartilhar, por exemplo, Uruguai · Turista e compartilhar quantos % desse".
+  - Na janela de compartilhar, dois campos: `O quê` (o destino inteiro ou uma cidade ou região) e `Nível` (Turista, Viajante ou Explorador). Abre no destino inteiro e no nível que está na tela.
+  - A imagem mostra o nome do recorte, por exemplo `Montevidéu`, e a linha `Turista · 3 de 5 obrigatórios`. Embaixo vem a porcentagem daquele nível (`60% do nível Turista concluído`).
+  - O mapa se pinta com essa porcentagem. Numa cidade ou região, um alfinete dourado marca onde ela fica. Os postais são só de lugares daquele recorte e daquele nível.
+  - O arquivo leva o recorte no nome, por exemplo `viajador-album-uy-montevideu-turista-stories.png`.
+
 ## Mudanças no design system (contrato travado pela P01 — Concierge de Bordo)
 - **06/12/2026 (travado na Fase 2 para P01–P11, ainda não integrado em produção):**
   - **Superfícies:** Claro alabastro `#F8F6F1` / elevado `#FFFFFF` / secundário `#EFECE5` / linha `#E3DDD1` / texto `#162032` e `#4B5968` (com granulação SVG de papel `1.8%`); Escuro obsidiana `#0C0E13` / elevado `#141821` / secundário `#07080B` / linha `rgba(255,255,255,.12)` / texto `#F5F3EE` e `#A6B4C9`.

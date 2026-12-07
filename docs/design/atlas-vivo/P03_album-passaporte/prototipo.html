@@ -563,6 +563,10 @@
     .comp-previa canvas { display: block; max-width: 100%; max-height: calc(38dvh - 24px); width: auto; height: auto; border-radius: 8px; box-shadow: var(--shadow-soft); }
     .comp-previa[aria-busy="true"] canvas { opacity: .5; }
     .comp-lado { display: grid; gap: 12px; align-content: start; }
+    .comp-escolha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+    .comp-escolha label { display: grid; gap: 4px; min-width: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .comp-escolha select { min-height: 44px; width: 100%; padding: 0 36px 0 12px; border-radius: 12px; border: 1px solid var(--border-sutil); background: var(--bg-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234B5968' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center / 18px; color: var(--text-primary); font: inherit; font-size: var(--text-body); font-weight: 600; appearance: none; cursor: pointer; transition: border-color var(--dur) var(--ease); }
+    .comp-escolha select:hover { border-color: var(--brand-passaporte); }
     .comp-destinos { margin: 0; padding: 0; border: 0; min-width: 0; }
     #comp-destinos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .destino { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border-sutil); cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
@@ -615,6 +619,10 @@
       <div class="comp-grade">
         <div class="comp-previa" id="comp-previa"></div>
         <div class="comp-lado">
+          <div class="comp-escolha">
+            <label><span>O quê</span><select id="comp-recorte"></select></label>
+            <label><span>Nível</span><select id="comp-nivel"></select></label>
+          </div>
           <fieldset class="comp-destinos"><legend class="sr">Onde vai postar</legend><div id="comp-destinos"></div></fieldset>
           <p class="nota">Abre o compartilhar do aparelho com a imagem no tamanho certo. Nada sai daqui sem você mandar.</p>
           <div class="acoes-linha"><button type="button" class="btn-capa" id="btn-comp-enviar">Compartilhar</button><button type="button" class="btn-sec" id="btn-comp-baixar">Baixar imagem</button></div>
@@ -667,6 +675,8 @@
         fotoAlvo: null,
         realce: null,
         formato: "stories",
+        compRecorte: -1,
+        compNivel: null,
       };
 
       const CONTORNOS = {
@@ -1052,6 +1062,31 @@
         g.restore();
         return h;
       }
+      function recorteDe(d) {
+        const x = state.compRecorte >= 0 ? d.p.lugares[state.compRecorte] : null;
+        const niv = d.NIVEIS_ALBUM.find((n) => n[0] === (state.compNivel || state.nivel)) || d.nivel;
+        const itens = x ? x.itens : d.todos;
+        const k = d.contaAlbum(itens, niv[3]);
+        return { x, niv, itens, k, nome: x ? x.cidade : d.p.nome };
+      }
+      // Alfinete da página escolhida, na mesma projeção do mapa do álbum
+      function alfineteCanvas(g, d, box, x) {
+        const c = CONTORNOS[state.pais];
+        if (!c || !x) return;
+        const cs = x.itens.map(d.coords).filter(Array.isArray);
+        if (!cs.length) return;
+        const [kk, x0, y0, e0] = c.proj;
+        const lat = cs.reduce((s2, q) => s2 + q[0], 0) / cs.length, lon = cs.reduce((s2, q) => s2 + q[1], 0) / cs.length;
+        const e = Math.min(box.w / c.w, box.h / c.h);
+        const ox = box.x + (box.w - c.w * e) / 2, oy = box.y + (box.h - c.h * e) / 2;
+        const px = ox + (lon * kk - x0) * e0 * e, py = oy + (-lat - y0) * e0 * e;
+        g.save();
+        g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 18;
+        g.fillStyle = "#F2C96B"; g.beginPath(); g.arc(px, py, 26, 0, Math.PI * 2); g.fill();
+        g.shadowColor = "transparent";
+        g.strokeStyle = "#103269"; g.lineWidth = 8; g.beginPath(); g.arc(px, py, 26, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
       async function cartaoImagem(d, fmt) {
         const F = FORMATOS[fmt] || FORMATOS.stories;
         const W = F.W, H = F.H;
@@ -1062,30 +1097,33 @@
         fundo.addColorStop(0, "#18448C"); fundo.addColorStop(0.6, "#103269"); fundo.addColorStop(1, "#0B2350");
         g.fillStyle = fundo; g.fillRect(0, 0, W, H);
         g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, 26, H);
-        const pct = pctTotal(d);
-        const coladas = d.todos.filter((l) => d.jaFui[l.nome]).length;
-        const rec = recentesDe(d, 12).filter((l) => d.foto(l)).slice(0, 3);
+        const R = recorteDe(d);
+        const pct = R.k.pct;
+        const rec = recentesDe(d, d.todos.length).filter((l) => R.itens.includes(l) && R.niv[3](l) && d.foto(l)).slice(0, 3);
         const fotos = await Promise.all(rec.map((l) => carregar(d.foto(l))));
         const deitado = W > H, alto = H / W > 1.5;
         const L = deitado
-          ? { mapa: { x: 70, y: 90, w: 600, h: 640 }, tx: 740, tit: 200, titPx: 92, sub: 262, post: { y: 320, w: 240, xs: [740, 1000, 1260] }, pct: 790, rod: 856 }
+          ? { mapa: { x: 70, y: 90, w: 600, h: 640 }, tx: 740, tit: 200, titPx: 92, sub: 262, post: { y: 320, w: 240, xs: [740, 1000, 1260] }, pct: 740, rod: 856 }
           : alto
             ? { mapa: { x: 140, y: 170, w: 800, h: 760 }, tx: 90, tit: 1080, titPx: 110, sub: 1150, post: { y: 1235, w: 300, xs: [90, 390, 690] }, pct: 1740, rod: 1856 }
             : rec.length
               ? { mapa: { x: 70, y: 80, w: 580, h: 640 }, tx: 90, tit: 900, titPx: 104, sub: 965, post: { w: 330, xs: [690, 690], ys: [100, 420] }, pct: 1170, rod: 1296 }
               : { mapa: { x: 150, y: 110, w: 780, h: 700 }, tx: 90, tit: 940, titPx: 104, sub: 1010, post: null, pct: 1190, rod: 1296 };
         await desenharMapa(g, L.mapa, pct);
+        alfineteCanvas(g, d, L.mapa, R.x);
         if (L.post) rec.slice(0, L.post.xs.length).forEach((l, i) => postalCanvas(g, fotos[i], l.nome, L.post.xs[i], L.post.ys ? L.post.ys[i] : L.post.y + (i % 2) * 18, L.post.w, [-5, 3, -2][i]));
-        g.fillStyle = "#F2C96B"; g.font = `italic 400 ${L.titPx}px Fraunces, Georgia, serif`; g.fillText(NOME_ALBUM, L.tx, L.tit);
-        g.fillStyle = "#DCE5F4"; g.font = "500 40px Inter, system-ui, sans-serif"; g.fillText(`${d.p.nome} · ${coladas} de ${d.todos.length} figurinhas`, L.tx + 2, L.sub);
+        g.fillStyle = "#F2C96B"; g.font = `italic 400 ${L.titPx}px Fraunces, Georgia, serif`;
+        let tit = R.nome; while (g.measureText(tit).width > W - L.tx - 70 && tit.length > 4) tit = tit.slice(0, -2);
+        g.fillText(tit === R.nome ? tit : `${tit.trim()}…`, L.tx, L.tit);
+        g.fillStyle = "#DCE5F4"; g.font = "500 40px Inter, system-ui, sans-serif"; g.fillText(`${R.niv[1]} · ${R.k.feitos} de ${R.k.total} ${R.niv[2].replace(/^(os|todos os) /, "")}`, L.tx + 2, L.sub);
         g.fillStyle = "#F2C96B"; g.font = "600 150px Fraunces, Georgia, serif"; g.fillText(`${pct}%`, L.tx - 2, L.pct);
         const larg = g.measureText(`${pct}%`).width;
         g.fillStyle = "#DCE5F4"; g.font = "500 38px Inter, system-ui, sans-serif";
-        g.fillText(pct === 100 ? "do álbum completo" : "do mapa pintado", L.tx + 20 + larg, L.pct - 50);
-        g.fillText("com a bandeira", L.tx + 20 + larg, L.pct - 2);
+        g.fillText(`do nível ${R.niv[1]}`, L.tx + 20 + larg, L.pct - 50);
+        g.fillText(pct === 100 ? "completo" : "concluído", L.tx + 20 + larg, L.pct - 2);
         g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(L.tx + 2, L.rod - 60, W - L.tx - 94, 2);
         g.fillStyle = "#F5F3EE"; g.font = "600 36px Inter, system-ui, sans-serif"; g.fillText("Viajador", L.tx + 2, L.rod);
-        g.fillStyle = "#DCE5F4"; g.font = "400 32px Inter, system-ui, sans-serif"; g.textAlign = "right"; g.fillText(`Nível ${d.nivel[1]}: ${d.contaAlbum(d.todos, d.nivel[3]).pct}%`, W - 92, L.rod);
+        g.fillStyle = "#DCE5F4"; g.font = "italic 400 34px Fraunces, Georgia, serif"; g.textAlign = "right"; g.fillText(R.x ? `${NOME_ALBUM} · ${d.p.nome}` : NOME_ALBUM, W - 92, L.rod);
         return cv;
       }
       const blobDe = (cv) => new Promise((ok) => cv.toBlob(ok, "image/png"));
@@ -1107,7 +1145,8 @@
         if (pedido !== previaPedido) return;
         previaAtual = cv;
         cv.setAttribute("role", "img");
-        cv.setAttribute("aria-label", `Prévia: ${FORMATOS[state.formato].rot}, ${cv.width} por ${cv.height}`);
+        const R = recorteDe(d);
+        cv.setAttribute("aria-label", `Prévia: ${R.nome}, ${R.niv[1]}, ${R.k.pct}%. ${FORMATOS[state.formato].rot}, ${cv.width} por ${cv.height}`);
         caixa.replaceChildren(cv);
         caixa.removeAttribute("aria-busy");
       }
@@ -1115,6 +1154,12 @@
       function abrirCompartilhar(btn) {
         origemComp = btn;
         const dlg = document.getElementById("dlg-compartilhar");
+        const d = dados();
+        if (!state.compNivel) state.compNivel = state.nivel;
+        document.getElementById("comp-recorte").innerHTML = `<option value="-1">${esc(d.p.nome)} inteiro</option>${d.p.lugares.map((x, i) => `<option value="${i}">${esc(x.cidade)}</option>`).join("")}`;
+        document.getElementById("comp-recorte").value = String(state.compRecorte);
+        document.getElementById("comp-nivel").innerHTML = d.NIVEIS_ALBUM.map((n) => `<option value="${n[0]}">${n[1]}</option>`).join("");
+        document.getElementById("comp-nivel").value = state.compNivel;
         document.getElementById("comp-destinos").innerHTML = Object.entries(FORMATOS).map(([k, f]) => `<label class="destino"><input type="radio" name="formato" value="${k}" ${k === state.formato ? "checked" : ""}><span class="forma" style="aspect-ratio:${f.prop.replace(":", "/")}" aria-hidden="true"></span><span class="destino-txt">${f.rot}<small>${f.prop}</small></span></label>`).join("");
         dlg.showModal();
         const marcado = dlg.querySelector("input[name=formato]:checked"); if (marcado) marcado.focus();
@@ -1124,11 +1169,13 @@
         const d = dados();
         const cv = previaAtual || (await cartaoImagem(d, state.formato));
         const blob = await blobDe(cv);
-        const nome = `viajador-album-${state.pais}-${state.formato}.png`;
+        const R = recorteDe(d);
+        const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const nome = `viajador-album-${state.pais}${R.x ? `-${slug(R.x.cidade)}` : ""}-${R.niv[0]}-${state.formato}.png`;
         const arq = typeof File === "function" ? new File([blob], nome, { type: "image/png" }) : null;
         const dlg = document.getElementById("dlg-compartilhar");
         if (!soBaixar && arq && navigator.canShare && navigator.canShare({ files: [arq] })) {
-          await navigator.share({ files: [arq], title: NOME_ALBUM, text: `Meu álbum ${d.doNome} no Viajador` }).catch(() => {});
+          await navigator.share({ files: [arq], title: NOME_ALBUM, text: `${R.nome}: ${R.k.pct}% do nível ${R.niv[1]} no Viajador` }).catch(() => {});
           dlg.close();
         } else {
           baixar(blob, nome);
@@ -1330,7 +1377,7 @@
           return;
         }
         if (b.dataset.dispensar) { state.dispensados.add(b.dataset.dispensar); renderTudo(); avisar("Sugestão do GPS dispensada."); const alvo = document.querySelector("#pag-t") || document.querySelector("#titulo-album"); if (alvo) { alvo.setAttribute("tabindex", "-1"); alvo.focus({ preventScroll: true }); } return; }
-        if (b.id === "btn-compartilhar") { abrirCompartilhar(b); return; }
+        if (b.id === "btn-compartilhar") { if (b.dataset.recorte !== undefined) state.compRecorte = Number(b.dataset.recorte); abrirCompartilhar(b); return; }
         if (b.id === "btn-comp-enviar" || b.id === "btn-comp-baixar") {
           b.setAttribute("aria-busy", "true"); b.disabled = true;
           enviarImagem(b.id === "btn-comp-baixar").finally(() => { b.removeAttribute("aria-busy"); b.disabled = false; });
@@ -1362,6 +1409,8 @@
         renderTudo(`[data-foto-tirar="${CSS.escape(nome)}"]`);
         mostrarToast("Sua foto entrou no álbum. Fica só neste aparelho.", null);
       });
+      document.getElementById("comp-recorte").addEventListener("change", (e) => { state.compRecorte = Number(e.target.value); atualizarPrevia(); });
+      document.getElementById("comp-nivel").addEventListener("change", (e) => { state.compNivel = e.target.value; atualizarPrevia(); });
       document.getElementById("comp-destinos").addEventListener("change", (e) => { if (e.target.name === "formato") { state.formato = e.target.value; atualizarPrevia(); } });
       document.getElementById("dlg-compartilhar").addEventListener("close", () => { const b = origemComp && document.contains(origemComp) ? origemComp : document.getElementById("btn-compartilhar"); if (b) b.focus(); });
       document.addEventListener("keydown", (e) => {

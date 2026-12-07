@@ -220,3 +220,13 @@ Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker).
   - P07: os testes anteriores passam com os atalhos na linha da busca.
 - **Arquivo único:** `140/140` (a capa do P03-A agora tem fotos, no leque). Abre nas opções escolhidas. O compartilhar gera o PNG `1080 × 1920` também via `file://`.
 - **Limites:** sem toque real em iOS/Android e sem leitor de tela. O menu de compartilhar foi simulado; não foi testado com o Instagram, o Facebook, o X ou o WhatsApp de verdade. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 2 · 3ª rodada: P04 dias e celular, P03 recorte no compartilhar (07/12/2026)
+
+- **Matriz P03 e P04 (`144/144 OK`).** P06 e P07 sem mudança nesta rodada (aprovados).
+- **Interações P03 e P04 (`125/125 OK`):**
+  - P04-A celular: `4 dias` no passo, `Salvar` como ícone ao lado do resumo, sem aviso de dia no topo e calendário só no chip do dia da Feria de Tristán Narvaja. A frase "Encaixe este num domingo." continua na parada.
+  - P04-A PC: o passo grande é o primeiro item da lateral, com o número a 24 px ou mais, e é o único `+ dia` da tela. `+` vai a `5 dias` e mantém o foco.
+  - P03: abre no destino inteiro e no nível da tela (`Uruguai, Viajante`). Trocar para `Montevidéu` e `Turista` refaz a prévia com a porcentagem da página. O arquivo sai como `viajador-album-uy-montevideu-turista-insta.png` e, sem Web Share, como `viajador-album-uy-turista-whatsapp.png`.
+- **Inspeção dos cartões:** Stories (Montevidéu · Turista), post 4:5 (Uruguai · Explorador) e X 16:9 (Punta del Este · Viajante) sem texto sobreposto e com o alfinete no lugar certo.
+- **Limites:** os mesmos da rodada anterior. Nenhum arquivo de produção alterado.

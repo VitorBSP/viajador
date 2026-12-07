@@ -299,6 +299,22 @@
     .resumo dt { color: var(--text-secondary); font-size: var(--text-sm); white-space: nowrap; }
     .resumo dd { margin: 0; font-weight: 700; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
     .resumo .passou { color: var(--warning); }
+    .resumo-linha { display: flex; align-items: center; gap: 8px; }
+    .resumo-linha .resumo { flex: 1 1 auto; min-width: 0; }
+    .btn-ico-salvar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .btn-ico-salvar:hover { border-color: var(--brand-passaporte); }
+    .btn-ico-salvar:active { transform: scale(.95); }
+    .btn-ico-salvar .ico { width: 20px; height: 20px; }
+    .btn-ico-salvar.ativo { background: var(--chip-active-bg); border-color: transparent; color: var(--action-text); }
+    .dia-chip strong { display: inline-flex; align-items: center; gap: 5px; }
+    .dia-certo-ico { width: 14px; height: 14px; color: var(--warning); }
+    .passo-grande { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px; border-radius: 999px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); }
+    .passo-grande button { width: 48px; height: 48px; background: var(--bg-secondary); color: var(--text-primary); }
+    .passo-grande button:hover { background: var(--chip-active-bg); color: var(--action-text); }
+    .passo-grande button .ico { width: 20px; height: 20px; }
+    .passo-grande output { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; font-weight: 400; }
+    .passo-grande output strong { font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1; font-variant-numeric: tabular-nums; }
+    .passo-grande output span { font-size: var(--text-body); color: var(--text-secondary); }
     .nota { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
     .aviso-caixa { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--bg-secondary); border: 1px solid var(--border-sutil); display: grid; gap: 10px; font-size: var(--text-sm); }
     .aviso-caixa p { margin: 0; }
@@ -1044,6 +1060,14 @@
       }
 
       // Escolhas sempre à vista, mas discretas: abas de texto para o modo e uma faixa com dias e cidades (ou limite de estrada)
+      const largo = () => innerWidth >= 960;
+      function passoHtml(d, grande) {
+        return `<div class="passo ${grande ? "passo-grande" : ""}" role="group" aria-label="Dias de viagem">
+            <button type="button" data-dias="-1" aria-label="Menos um dia" ${state.dias <= 1 ? "disabled" : ""}>${ico("menos")}</button>
+            <output id="dias-out" aria-live="polite">${grande ? `<strong>${state.dias}</strong> <span>${state.dias === 1 ? "dia" : "dias"}</span>` : `${state.dias} ${state.dias === 1 ? "dia" : "dias"}`}</output>
+            <button type="button" data-dias="1" aria-label="Mais um dia" ${state.dias >= d.m.DIAS_MAX ? "disabled" : ""}>${ico("mais")}</button>
+          </div>`;
+      }
       function controlesHtml(d, P) {
         const meuDisp = P.meus.size > 0;
         const lista = P.meu
@@ -1055,11 +1079,7 @@
                 <button type="button" class="modo-tab" data-modo="auto" aria-pressed="${!P.meu}">Automático</button>
                 <button type="button" class="modo-tab" data-modo="meu" aria-pressed="${P.meu}">Do meu jeito${meuDisp ? ` · ${P.meus.size}` : ""}</button>
               </div>
-              <div class="passo" role="group" aria-label="Dias de viagem">
-                <button type="button" data-dias="-1" aria-label="Menos um dia" ${state.dias <= 1 ? "disabled" : ""}>${ico("menos")}</button>
-                <output id="dias-out" aria-live="polite">${state.dias} ${state.dias === 1 ? "dia" : "dias"}</output>
-                <button type="button" data-dias="1" aria-label="Mais um dia" ${state.dias >= d.m.DIAS_MAX ? "disabled" : ""}>${ico("mais")}</button>
-              </div>
+              ${state.opcao === "a" && largo() ? "" : passoHtml(d, false)}
             </div>
             <div class="faixa-escolhas">
               ${lista}
@@ -1102,6 +1122,21 @@
       // Meus roteiros, como no app: salva a escolha (modo, cidades, dias, limite, tirados) e reabre depois. Aqui, só em memória.
       const escolhaAtual = (P) => ({ modo: P.meu ? "meu" : "auto", dias: state.dias, cidades: P.meu ? [] : [...state.cidades], limite: state.limite, tirados: [...state.tirados].sort(), lugares: P.meu ? [...P.meus].sort() : [] });
       const mesmaEscolha = (a, b) => a.modo === b.modo && a.dias === b.dias && (a.modo === "meu" ? a.limite === b.limite && a.lugares.join("|") === b.lugares.join("|") : a.cidades.join("|") === b.cidades.join("|") && (a.tirados || []).join("|") === (b.tirados || []).join("|"));
+      function salvarIcone(P) {
+        if (!P.r) return "";
+        const atual = escolhaAtual(P);
+        const salvo = state.salvos.some((x) => mesmaEscolha(x, atual));
+        return `<button type="button" class="btn-ico-salvar ${salvo ? "ativo" : ""}" id="btn-salvar" aria-pressed="${salvo}" aria-label="${salvo ? "Roteiro salvo" : "Salvar roteiro"}" title="${salvo ? "Salvo" : "Salvar roteiro"}">${ico(salvo ? "check" : "marcador")}</button>`;
+      }
+      function meusHtml(d, P) {
+        if (!state.salvos.length) return "";
+        const atual = P.r ? escolhaAtual(P) : null;
+        return `<div class="salvos"><details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
+              <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
+                <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Automático"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
+                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" aria-label="Apagar o roteiro ${esc(x.nome)}">${ico("lixo")}</button>
+              </li>`).join("")}</ul></details></div>`;
+      }
       function salvosHtml(d, P) {
         if (!P.r && !state.salvos.length) return "";
         const atual = P.r ? escolhaAtual(P) : null;
@@ -1126,7 +1161,6 @@
         const lim = P.limite === null ? null : Math.round(P.limite * 100);
         const jant = jantaresDe(P);
         return `<dl class="resumo" aria-label="Resumo do roteiro">
-            <div><dt>${state.dias === 1 ? "dia" : "dias"}</dt><dd>${state.dias}</dd></div>
             <div title="${obrig} ${obrig === 1 ? "obrigatória" : "obrigatórias"}"><dt>paradas</dt><dd>${r.escolhidos.size}${P.meu && r.escolhidos.size < P.meus.size ? `/${P.meus.size}` : ""}</dd></div>
             <div><dt>de visita</dt><dd>${d.m.formatarTempo(visita)}</dd></div>
             <div><dt>${jant === 1 ? "jantar" : "jantares"}</dt><dd>${jant}</dd></div>
@@ -1134,11 +1168,12 @@
           </dl>`;
       }
 
-      function avisosHtml(d, P) {
+      function visitadosHtml(P) { return P.visitados ? `<p class="nota">Sem ${P.visitados === 1 ? "o lugar" : `os ${P.visitados} lugares`} onde você já foi.</p>` : ""; }
+      function avisosHtml(d, P, enxuto) {
         const partes = [];
-        const certos = P.r ? P.dias.flatMap((dia) => dia.paradas.filter((x) => diaCerto(x.y.l)).map((x) => ({ x, dia }))) : [];
+        const certos = P.r && !enxuto ? P.dias.flatMap((dia) => dia.paradas.filter((x) => diaCerto(x.y.l)).map((x) => ({ x, dia }))) : [];
         if (certos.length) partes.push(`<div class="aviso-caixa aviso-dia">${ico("calendario")}<p>${certos.map(({ x, dia }) => `<strong lang="${d.lang}">${esc(x.y.l.nome)}</strong>, Dia ${dia.i + 1}: ${diaCerto(x.y.l).replace("Encaixe", "encaixe")}`).join(" ")}</p></div>`);
-        if (P.visitados) partes.push(`<p class="nota">Sem ${P.visitados === 1 ? "o lugar" : `os ${P.visitados} lugares`} onde você já foi.</p>`);
+        if (P.visitados && !enxuto) partes.push(visitadosHtml(P));
         if (P.semTempo.length) partes.push(`<div class="aviso-caixa"><p><strong>Não cabe todo o obrigatório.</strong> Ficou de fora: ${P.semTempo.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p><p>${esc(P.comoIncluir)}</p>${P.aviso && P.aviso.dias ? `<div class="acoes-linha"><button type="button" class="btn-sec" data-dias-para="${P.aviso.dias}">Usar ${P.aviso.dias} dias</button></div>` : ""}</div>`);
         if (P.longeObrig.length) partes.push(`<p class="nota">Longe demais para o limite de 25% de estrada: ${P.longeObrig.map((x) => `<span lang="${d.lang}">${esc(x.l.nome)}</span>`).join(", ")}.</p>`);
         if (P.meu && P.naoCouberam.length) partes.push(`<div class="aviso-caixa"><p><strong>Cabem ${P.r.escolhidos.size} de ${P.meus.size} lugares.</strong> ${P.diasPrecisos <= d.m.DIAS_MAX ? `Para todos, uns ${P.diasPrecisos} dias.` : ""}</p>
@@ -1161,7 +1196,7 @@
           </div>`;
       }
       function diasNavHtml(P, comoLink) {
-        return `<nav class="dias-nav" aria-label="Dias do roteiro"><ul>${P.dias.map((dia) => `<li><button type="button" class="dia-chip" data-dia="${dia.i}" ${dia.i === state.dia ? 'aria-current="true"' : ""}><strong>Dia ${dia.i + 1}</strong><span>${esc(dia.cidade || "")}</span></button></li>`).join("")}</ul></nav>`;
+        return `<nav class="dias-nav" aria-label="Dias do roteiro"><ul>${P.dias.map((dia) => `<li><button type="button" class="dia-chip" data-dia="${dia.i}" ${dia.i === state.dia ? 'aria-current="true"' : ""}><strong>Dia ${dia.i + 1}${dia.paradas.some((x) => diaCerto(x.y.l)) ? `${ico("calendario", "dia-certo-ico")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.cidade || "")}</span></button></li>`).join("")}</ul></nav>`;
       }
 
       // ---------- Trilha do dia (mesmo desenho do app: bbox das paradas, tracejado depois de estrada) ----------
@@ -1202,8 +1237,10 @@
       function opcaoA(d, P) {
         return `<div class="grade-a">
             <div class="topo-a">${controlesHtml(d, P)}</div>
-            <div class="lateral">${resumoHtml(d, P)}${salvosHtml(d, P)}</div>
-            ${P.r ? `<div class="dias-a-wrap">${diasNavHtml(P)}<div class="dias-a">${avisosHtml(d, P)}${P.dias.map((dia) => diaHtml(d, P, dia)).join("")}${sobrasHtml(d, P)}</div></div>` : vazioHtml(d)}
+            ${largo()
+              ? `<div class="lateral">${passoHtml(d, true)}${resumoHtml(d, P)}${salvosHtml(d, P)}</div>`
+              : `<div class="lateral">${P.r ? `<div class="resumo-linha">${resumoHtml(d, P)}${salvarIcone(P)}</div>` : ""}</div>`}
+            ${P.r ? `<div class="dias-a-wrap">${diasNavHtml(P)}<div class="dias-a">${avisosHtml(d, P, true)}${P.dias.map((dia) => diaHtml(d, P, dia)).join("")}${sobrasHtml(d, P)}${visitadosHtml(P)}${largo() ? "" : meusHtml(d, P)}</div></div>` : `${vazioHtml(d)}${largo() ? "" : meusHtml(d, P)}`}
           </div>`;
       }
 
@@ -1500,6 +1537,8 @@
         }
       });
 
+      let eraLargo = largo();
+      addEventListener("resize", () => { if (largo() !== eraLargo) { eraLargo = largo(); renderTudo(); } });
       renderTudo();
     })();
   </script>
