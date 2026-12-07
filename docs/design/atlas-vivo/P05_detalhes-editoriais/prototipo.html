@@ -539,6 +539,15 @@
   <script src="../../../../data/uy.js"></script>
   <script src="../../../../data/rs.js"></script>
   <script>
+    // Travessão vira hífen em todos os textos vindos dos dados (só em memória; data/ e o localStorage do app ficam intactos).
+    (function trocar(o) {
+      for (const k in o) {
+        if (typeof o[k] === "string") o[k] = o[k].replace(/ — /g, " - ").replace(/—/g, "-");
+        else if (o[k] && typeof o[k] === "object") trocar(o[k]);
+      }
+    })(window.VIAJADOR);
+  </script>
+  <script>
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};

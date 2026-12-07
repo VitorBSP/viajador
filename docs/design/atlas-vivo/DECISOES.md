@@ -25,7 +25,7 @@ Auditoria da Fase 1 concluída em 04/12/2026 contra a `main` (`a622642`, `v1.50`
 - **P05 · ordem no celular:** foto, crédito, nome, resumo, ações; a ficha técnica (tempo, prioridade, conferido em) desce para depois das ações. No PC ela fica na coluna fixa da foto.
 - **P05 · Já fui igual ao app:** grava a data do dia, tira o lugar do `Quero ir` e esconde esse botão; o check se desenha só no instante da marcação (P09). Estado em memória no protótipo; na Fase 3 usa `viajador:quero-ir:{pais}` e `viajador:ja-fui:{pais}` já existentes.
 - **P05 · sem foto:** degradê Passaporte para o acento do território com o contorno real e o pino do lugar (`Sem foto local deste lugar`), e o crédito some. Vale para os 32 lugares sem foto e para HTTP 404.
-- **P05 · travessão nos dados:** 2 nomes do `uy.js` têm `—` (`La Mano (Los Dedos) — Playa Brava`, `Feria de Artesanos — Plaza Artigas`). Não alterados porque o nome é chave de `Já fui`/`Quero ir`; fica como pendência editorial com migração de chave.
+- **Travessão nos dados (07/12/2026):** nos protótipos P01, P02 e P05, todo `—` vindo de `uy.js`/`rs.js` vira `-` ao carregar (só em memória; `data/` e o `localStorage` do app não mudam). Os 29 casos estão em `nome`, `alternativa`, `ex`, `uso`, `pt`, quiz e roteiro; nenhum em `es`. Na implementação v2, trocar direto nos dados exige migrar `Já fui`/`Quero ir` dos 2 nomes de lugar e manter `nome` = `alternativa` no roteiro. O texto da interface do P01 também passou a usar `-`.
 
 ## Opções de teste da Onda 1 (06/12/2026)
 Base: avaliação das fontes em [REFERENCIAS.md](REFERENCIAS.md#avaliação-de-06122026-claude-code--sites-e-skills-por-p). As três opções usam os mesmos dados, tokens e regras; muda a forma.

@@ -116,7 +116,7 @@ Data: 06/12/2026. Navegador: **Chromium headless 158.0.8127.36** + Playwright 1.
 
 Mesmo ambiente da P02.
 
-- **Matriz (`24/24 OK`):** mesmos 6 viewports × claro/escuro × UY/RS, medida com a grade e com a ficha aberta, com os mesmos critérios. O teste de travessão ignora os nomes de lugar vindos do dado real (ver `DECISOES.md`).
+- **Matriz (`24/24 OK`):** mesmos 6 viewports × claro/escuro × UY/RS, medida com a grade e com a ficha aberta, com os mesmos critérios. Desde 07/12/2026 o travessão dos dados vira `-` no protótipo, e o teste de travessão vale para a tela inteira (0 na P01, P02 e P05, conferido no Playwright).
 - **Interações (`15/15 OK`):** `Enter` abre a ficha com foco no `Voltar` e atualiza `?lugar=`; `Escape` e `Voltar` fecham, devolvem o foco ao cartão de origem e preservam a rolagem da lista; abas com seta, `Home` e `End`; Fontes com `Conferido em mm/aaaa`; UY com frase em `lang="es"`, pronúncia e `Ouvir`; `Quero ir` com `aria-pressed`; `Já fui` grava `Você marcou em dd/mm/aaaa`, esconde `Quero ir` e mantém o foco; `Ver no mapa` abre o contorno offline com `aria-expanded`; offline: `Offline · requer rede` na linha da GuIA e aviso nas Fontes; RS: aba `Palavras` sem `lang="es"`, sem `Ouvir`/`Mostrar`, sem pronúncia; HTTP `404`: contorno + pino e crédito escondido; `prefers-reduced-motion`: transição zerada.
 - **Inspeção visual:** `1440` claro UY e escuro RS, `768` claro, `390 × 844` com foto, sem foto (`Colonia`) e após marcar `Já fui` com o mapa aberto.
 

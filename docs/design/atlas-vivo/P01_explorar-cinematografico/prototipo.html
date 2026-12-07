@@ -9,7 +9,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>P01 · Explorar — 3 Direções (L01 · Wildsam · Luxury Concierge)</title>
+  <title>P01 · Explorar - 3 Direções (L01 · Wildsam · Luxury Concierge)</title>
   <style>
     /* ======================================================================
        TOKENS BASE (docs/design/atlas-vivo/DESIGN.md — claro e escuro)
@@ -1044,6 +1044,15 @@
   <script src="../../../../data/uy.js"></script>
   <script src="../../../../data/rs.js"></script>
   <script>
+    // Travessão vira hífen em todos os textos vindos dos dados (só em memória; data/ e o localStorage do app ficam intactos).
+    (function trocar(o) {
+      for (const k in o) {
+        if (typeof o[k] === "string") o[k] = o[k].replace(/ — /g, " - ").replace(/—/g, "-");
+        else if (o[k] && typeof o[k] === "object") trocar(o[k]);
+      }
+    })(window.VIAJADOR);
+  </script>
+  <script>
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
@@ -1066,7 +1075,7 @@
       if (qs.get("embed") === "1") document.body.classList.add("modo-embed");
 
       const DESC_ALTS = {
-        A: "Alternativa A (Painel L01 — fiel à sua imagem): hero cinematográfico editorial, busca em vidro escuro em 1 linha no desktop, chips de cidades no mobile, contorno real do território, cards poster 4:5 com seta dourada e banner panorâmico.",
+        A: "Alternativa A (Painel L01 - fiel à sua imagem): hero cinematográfico editorial, busca em vidro escuro em 1 linha no desktop, chips de cidades no mobile, contorno real do território, cards poster 4:5 com seta dourada e banner panorâmico.",
         B: "Alternativa B (Caderno de Campo · Wildsam): guia de bolso editorial em papel quente #F5EFE2, prancha fotográfica 4:3 com nitidez 1:1 hoje, dicas locais em destaque e índice numerado 01–05.",
         C: "Alternativa C (Galeria Concierge · Dribbble Luxury Travel App 11202187): luxo minimalista arejado, paleta alabastro/obsidiana/terracota #9F6952, abas sublinhadas limpas e galeria de grandes cards fotográficos arredondados (26 px).",
       };
@@ -1292,7 +1301,7 @@
             : `O próximo capítulo em ${d.p.nome}.`;
           const subL01 = filtrando
             ? destaque.g.resumo
-            : `Lugares, rotas e histórias curadas — tudo offline.`;
+            : `Lugares, rotas e histórias curadas - tudo offline.`;
           return `
             <section class="hero-a sobre-escuro ${destaque.foto ? "" : "sem-foto"}" aria-labelledby="hero-titulo">
               ${destaque.foto ? `<img class="hero-a-img" src="${esc(destaque.foto)}" alt="${esc(destaque.g.lugar)}">` : ""}
