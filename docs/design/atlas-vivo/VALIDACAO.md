@@ -153,3 +153,18 @@ Mesmo ambiente (Chromium headless, Playwright, HTTP local).
 - **Ajustes P05-A (`23/23 OK`):** acordeão no celular e abas no PC, foto 60/40, pé fixo visível ao rolar, `Já fui` com destaque e check `>= 19 px`, anterior/próximo da mesma cidade com foco mantido, 1º lugar com `anterior` desativado, `Escape` fecha e devolve o foco ao cartão.
 - **Fontes:** `document.fonts.check` confirma `Fraunces` e `Inter` carregadas do próprio repositório, sem requisição externa.
 - **Limites:** sem voz real (headless), sem toque real em iOS/Android, sem leitor de tela. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Onda 1 · Prontidão multi-território de P02 e P05 (07/12/2026)
+
+Mesmo ambiente (Chromium headless + Playwright, HTTP local, sem Service Worker). Script versionado: [`scripts/validar-onda1.mjs`](scripts/validar-onda1.mjs).
+
+- **Regressão UY/RS (`144/144 OK`):** 2 protótipos × 3 opções × 6 viewports (`320, 360, 390, 768, 1024, 1440`) × claro/escuro × UY/RS, página e estado aberto: zero overflow horizontal, zero `console.error`/`pageerror`, zero requisição externa, zero Service Worker, zero texto `< 13 px` acima da dobra (barra inferior isenta), zero `transition: all`, zero travessão, zero emoji, zero `uppercase`, e nenhum `undefined`/`NaN`/`null` na tela.
+- **Territórios de teste (`144/144 OK`):** mesma matriz com `sp` e `ar` injetados só no navegador (clones de `rs` e `uy`; nada em `data/`). `sp` sem `artigo`, sem contorno e sem bandeira, voz `pt-BR`; `ar` com `artigo: "a"`, voz `es-AR`. Além dos critérios acima: nenhuma preposição errada (`na/no/da/do São Paulo`, `no/do/em/de Argentina`).
+- **Interações (`16/16 OK`), já com os ajustes escolhidos da P02-A (troca sem botão):**
+  - P02-A: `Enter` abre, `Escape` fecha e devolve o foco; seta só pré-visualiza e `Enter` troca para RS com aviso `Agora no Rio Grande do Sul` e foco no seletor (`Vocabulário`, sem `Falar`); offline com nota e troca pelo toque na lista; HTTP `404` com todos os cartões no fallback; `prefers-reduced-motion` com transição zerada.
+  - P02-B: seta escolhe RS, `Escape` cancela e devolve o foco. P02-C: seta troca na hora, aviso `Agora no Rio Grande do Sul`, `Desfazer` volta.
+  - Multi P02-A: a lista mostra `uy, rs, sp, ar` na ordem dos dados; SP sem contorno usa o pino neutro; com SP escolhido o atlas mostra só a legenda (sem desenho), e a seta para RS traz o desenho de volta com RS destacado; toque em SP e `Enter` em AR trocam com `Agora em São Paulo`, `Agora na Argentina`, `Descubra São Paulo.`, `Guia de São Paulo`, `Descubra a Argentina.`, `Guia da Argentina`, e `Desfazer` anuncia `De volta a São Paulo`; na opção B, `Continuar em São Paulo` e `Trocar para Argentina`; offline conta `Os 4 destinos abrem do aparelho`.
+  - Multi P02-C: SP sem bandeira e com sigla `SP`; aviso `Agora em São Paulo`; `Desfazer` volta. Multi P02-B: capa de SP cai no 1º lugar obrigatório com foto (Mercado Público, no clone de teste).
+  - P05-A: `Enter` abre, `Escape` fecha e devolve o foco ao cartão. P05 RS sem `lang="es"`, sem `Mostrar` e sem pronúncia (o `Ouvir a história`, em português, é permitido). Multi P05: o botão Território percorre `uy → rs → sp → ar → uy`, com `109 lugares em São Paulo`.
+- **Inspeção visual:** P02 `1440` claro UY (sem mudança visual), `390` escuro RS, `1440` e `390` com SP ativo (pino neutro legível no escuro com `--action-text`), `1440` AR opção B; P05 `390` com SP.
+- **Limites:** `sp` e `ar` são clones de teste com lugares do RS e do UY, só para exercitar o código; os pacotes reais vêm do acervo depois do `#52`. Só Chromium no Linux, sem leitor de tela. P06 e P07 não foram revistos para multi-território nesta rodada.

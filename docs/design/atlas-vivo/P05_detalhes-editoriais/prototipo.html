@@ -595,8 +595,11 @@
     (function () {
       const qs = new URLSearchParams(location.search);
       const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const CODS = Object.values(paises).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
       const state = {
-        pais: paises[qs.get("pais")] ? qs.get("pais") : "uy",
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
         tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
         semFoto: qs.get("semfoto") === "1",
         cidade: "",
@@ -711,7 +714,7 @@
                 <button type="button" data-pilar="roteiro">Roteiro</button>
                 <button type="button" data-pilar="album">Álbum</button>
               </nav>
-              <span class="territorio-rot">${BANDEIRAS[state.pais]}<span>${esc(d.p.nome)}</span></span>
+              <span class="territorio-rot">${BANDEIRAS[state.pais] || ""}<span>${esc(d.p.nome)}</span></span>
             </div>
           </header>`;
       }
@@ -738,7 +741,7 @@
           <div class="pagina">
             <div>
               <h1 class="pag-h1">Lugares com história</h1>
-              <p class="pag-sub num">${d.pontos.length} lugares ${d.p.artigo === "o" ? "no" : "na"} ${esc(d.p.nome)}. Toque num deles para abrir a ficha.</p>
+              <p class="pag-sub num">${d.pontos.length} lugares ${esc(prep(d.p, "em"))}. Toque num deles para abrir a ficha.</p>
             </div>
             <div class="city-tabs-wrap">
               <div class="city-tabs" role="group" aria-label="Filtrar por ${rotFiltro}">
@@ -1086,7 +1089,7 @@
         }
         if (t.closest("[data-voltar]")) { if (history.state && history.state.p05 === "lugar") history.back(); else voltarDaPagina(); return; }
         if (t.closest("[data-alca]")) { if (ignorarClique) return; aplicarSnap(state.snap === "cheio" ? "meio" : "cheio"); return; }
-        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.cidade = ""; const u = new URL(location.href); u.searchParams.set("pais", state.pais); history.replaceState(null, "", u); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = CODS[(CODS.indexOf(state.pais) + 1) % CODS.length]; state.cidade = ""; const u = new URL(location.href); u.searchParams.set("pais", state.pais); history.replaceState(null, "", u); renderTudo(); return; }
         const cid = t.closest("[data-cidade]");
         if (cid) { state.cidade = cid.dataset.cidade; renderPagina(); const b = document.querySelector(`[data-cidade="${CSS.escape(state.cidade)}"]`); if (b) b.focus(); return; }
         const abrir = t.closest("[data-abrir]");
