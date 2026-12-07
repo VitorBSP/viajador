@@ -93,6 +93,36 @@ describe("montarRoteiro", () => {
   });
 });
 
+describe("diaCerto (aviso de dia da semana no roteiro)", () => {
+  const dicaDe = (app, nome) => app.dados.lugares.flatMap((c) => c.itens).find((l) => l.nome === nome).dica;
+
+  test("UY: Feria de Tristán Narvaja (só aos domingos) avisa", () => {
+    const nome = uy.dados.lugares.flatMap((c) => c.itens).find((l) => /Trist[aá]n Narvaja/.test(l.nome)).nome;
+    assert.equal(uy.diaCerto(dicaDe(uy, nome)), "Encaixe este num domingo.");
+  });
+
+  test("RS: Parque Farroupilha (aos domingos, o Brique) avisa", () => {
+    const nome = rs.dados.lugares.flatMap((c) => c.itens).find((l) => /Farroupilha/.test(l.nome) && /domingos/.test(l.dica)).nome;
+    assert.equal(rs.diaCerto(dicaDe(rs, nome)), "Encaixe este num domingo.");
+  });
+
+  test("RS: Morro do Farol (Igreja de São Domingos) não avisa", () => {
+    assert.equal(rs.diaCerto(dicaDe(rs, "Morro do Farol")), "");
+  });
+
+  test("nome próprio ou ordinal não vira aviso; preposição + dia vira", () => {
+    assert.equal(uy.diaCerto("Em Caçapava do Sul, que foi a segunda capital farroupilha."), "");
+    assert.equal(uy.diaCerto("Rua Domingos de Almeida"), "");
+    assert.equal(uy.diaCerto(""), "");
+    assert.equal(uy.diaCerto(undefined), "");
+    assert.equal(uy.diaCerto("Só domingo de manhã."), "Encaixe este num domingo.");
+    assert.equal(uy.diaCerto("Feira às segundas-feiras."), "Encaixe este numa segunda.");
+    assert.equal(uy.diaCerto("Show nos sábados à noite."), "Encaixe este num sábado.");
+    assert.equal(uy.diaCerto("AS TERÇAS tem desconto."), "Encaixe este numa terça.");
+    assert.equal(uy.diaCerto("Toda quinta tem roda de samba."), "Encaixe este numa quinta.");
+  });
+});
+
 describe("lugaresCitados", () => {
   test("UY: acha até 3 lugares, na ordem em que aparecem", () => {
     const texto = "O Teatro Solís abriu em 1856. Fica a poucos passos da Plaza Independencia, e dali dá pra descer ao Mercado del Puerto e depois à Rambla.";
@@ -153,6 +183,28 @@ describe("calcularMoeda", () => {
   test("valor inválido vira zero, e taxa zero cai na padrão", () => {
     assert.equal(uy.calcularMoeda(est({ valor: "abc" })).principal, "R$ 0,00");
     assert.equal(uy.calcularMoeda(est({ taxa: 0, valor: String(cfg.taxaPadrao * 10) })).principal, "R$ 10,00");
+  });
+
+  test("#74: aceita 1.250,50, 1250,50 e 1250.50 como o mesmo valor", () => {
+    for (const valor of ["1.250,50", "1250,50", "1250.50"]) {
+      assert.equal(uy.lerNumero(valor), 1250.5, valor);
+      assert.equal(uy.calcularMoeda(est({ taxa: 10, valor })).principal, "R$ 125,05", valor);
+    }
+  });
+
+  test("#74: milhar sem decimais e formatos com vírgula de milhar", () => {
+    assert.equal(uy.lerNumero("1.250"), 1250);
+    assert.equal(uy.lerNumero("1.250.000"), 1250000);
+    assert.equal(uy.lerNumero("1.250.000,75"), 1250000.75);
+    assert.equal(uy.lerNumero("1,250.50"), 1250.5);
+    assert.equal(uy.lerNumero(" 1 250,50 "), 1250.5);
+    assert.equal(uy.lerNumero("12,5"), 12.5);
+    assert.equal(uy.lerNumero("7.4"), 7.4);
+    assert.equal(uy.lerNumero("0.125"), 0.125);
+  });
+
+  test("#74: texto inválido ou negativo vira zero", () => {
+    for (const valor of ["", "abc", "-5", "1,2,3.4.5", "1.2.3,4,5", "1,250.50.1"]) assert.equal(uy.lerNumero(valor), 0, valor);
   });
 
   test("RS não tem conversor", () => {
