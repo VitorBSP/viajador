@@ -98,6 +98,19 @@
     rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
   };
   const bandeira = (p) => BANDEIRAS[p.codigo] || "";
+  // Contorno do destino com um alfinete nas coordenadas (ficha e mapa da ficha). Destino sem contorno: nada.
+  function contornoComPino(coords) {
+    const c = CONTORNOS[pais.codigo];
+    if (!c) return "";
+    let pino = "";
+    if (Array.isArray(coords) && coords.length === 2) {
+      const [k, x0, y0, e] = c.proj;
+      const px = Math.max(16, Math.min(c.w - 16, (coords[1] * k - x0) * e));
+      const py = Math.max(16, Math.min(c.h - 16, (-coords[0] - y0) * e));
+      pino = `<circle class="halo" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="34"/><circle class="pino-mapa" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="15"/>`;
+    }
+    return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true" focusable="false"><path d="${c.d}"/>${pino}</svg>`;
+  }
   const normal = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
   // Índice de todas as frases, para busca e favoritos.
@@ -150,16 +163,18 @@
     speechSynthesis.onvoiceschanged = escolherVoz;
   }
   // Histórias do guia são lidas em português, um parágrafo por vez.
-  function narrar(paragrafos) {
-    if (!("speechSynthesis" in window)) return avisar("Seu navegador não tem voz");
+  function narrar(paragrafos, aoTerminar) {
+    if (!("speechSynthesis" in window)) { avisar("Seu navegador não tem voz"); return false; }
     speechSynthesis.cancel();
     const vozPt = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("pt"));
-    paragrafos.forEach((p) => {
+    paragrafos.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p);
       u.lang = vozPt ? vozPt.lang : "pt-BR";
       if (vozPt) u.voice = vozPt;
+      if (aoTerminar && i === paragrafos.length - 1) u.onend = aoTerminar;
       speechSynthesis.speak(u);
     });
+    return true;
   }
   function falar(texto) {
     if (!("speechSynthesis" in window)) return avisar("Seu navegador não tem voz");
@@ -493,8 +508,20 @@
   let focarPilulaGps = false;
   // Ficha do lugar: aba aberta (História, Repare, Frases ou Fontes). Volta a História ao mudar de tela.
   let abaFicha = "historia";
-  // Primeiro ano citado no resumo ou na história: aparece como data na ficha.
-  const anoDe = (g) => (`${g.resumo} ${g.historia.join(" ")}`.match(/\b(1[5-9]\d\d|20[0-2]\d)\b/) || [])[1] || "";
+  // Ficha no celular: seções abertas do acordeão (História começa aberta) e o mapa recolhido. Voltam ao padrão ao mudar de tela.
+  let abertosFicha = new Set(["historia"]);
+  let mapaFicha = false;
+  // Lugar cuja história está sendo lida em voz alta (o botão vira "Parar a leitura").
+  let lendoId = null;
+  // Acordeão até 767 px; acima, abas (P05-A).
+  const MQ_ACORDEAO = window.matchMedia ? matchMedia("(max-width: 767px)") : { matches: false };
+  const fichaAcordeao = () => MQ_ACORDEAO.matches;
+  // Coordenadas em graus e minutos: 34°54′ S, 56°12′ O.
+  const formatarCoords = (c) => {
+    if (!Array.isArray(c) || c.length !== 2) return "";
+    const gm = (v, pos, neg) => `${Math.floor(Math.abs(v))}°${String(Math.floor((Math.abs(v) % 1) * 60)).padStart(2, "0")}′ ${v >= 0 ? pos : neg}`;
+    return `${gm(c[0], "N", "S")}, ${gm(c[1], "L", "O")}`;
+  };
   const POR_SECAO = 4;
   const MAIS_POR_TOQUE = 8;
   const A_PE_KM = 2;
@@ -1577,51 +1604,89 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     guia(id) {
       const g = pontos().find((x) => x.id === id);
       if (g) {
-        // Ficha de bolso com tom de revista: foto em largura total com o título por cima, linha fina,
-        // abas (História, Repare, Frases, Fontes) e uma barra fixa com Ouvir, Quero ir e Já fui.
+        // Ficha editorial (P05-A): foto 16:10 limpa com crédito, nome, cidade e coordenadas, resumo, Ouvir e Ver no mapa,
+        // ficha técnica de bordo e o conteúdo em acordeão (celular) ou abas (PC). Quero ir e Já fui ficam fixos no pé;
+        // anterior e próximo levam aos outros lugares da mesma cidade.
         const l = lugarDo(g);
         const foto = fotoLugar(g.id);
         const credito = imgs.lugares[g.id];
-        const ano = anoDe(g);
         const obrig = l.prioridade === "obrigatorio";
         const quero = queroIr.includes(g.lugar);
         const fui = jaFui[g.lugar];
+        const coords = formatarCoords(g.coords);
+        const lendo = lendoId === g.id;
         const abas = [["historia", "História"], ["repare", "Repare"], ["frases", semTraducao ? "Palavras" : "Frases"], ["fontes", "Fontes"]];
-        const aba = abas.some(([id]) => id === abaFicha) ? abaFicha : "historia";
-        const painel = {
+        const aba = abas.some(([x]) => x === abaFicha) ? abaFicha : "historia";
+        const painel = (qual) => ({
           historia: `<div class="historia ficha-historia">${g.historia.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
-            ${chamadaGuia(`Quer saber mais? Pergunte ao Gu<span class="ia">IA</span>`, `O que tem perto, quanto tempo ficar, curiosidades de ${g.lugar}.`, `Me conta mais sobre ${g.lugar}: o que não posso perder e o que tem perto?`)}`,
-          repare: `<blockquote class="ficha-citacao"><p class="ficha-citacao-rot">Repare</p><p>${esc(g.reparar)}</p></blockquote>
-            <p class="ficha-dica">${ico("dica")}<span><strong>Dica:</strong> ${esc(l.dica)}</span></p>`,
-          frases: `<h2 class="sr">${semTraducao ? "Palavra do lugar" : "Frases para este lugar"}</h2>${lista(l.frases)}`,
+            ${temSecao.ia ? `<div class="guia-linha">
+              <button class="ex-link" data-acao="ia-atalho" data-pergunta="${esc(`Me conta mais sobre ${g.lugar}: o que não posso perder e o que tem perto?`)}"><span>Pergunte ao Gu<span class="ia">IA</span> sobre este lugar</span>${ico("seta")}</button>
+              <span class="status-rede ${navigator.onLine ? "" : "offline"}"><span class="status-ponto" aria-hidden="true"></span>${navigator.onLine ? "Online" : "Sem internet: o GuIA espera a rede"}</span>
+            </div>` : ""}`,
+          repare: `<blockquote class="ficha-citacao"><p>${esc(g.reparar)}</p></blockquote>
+            ${l.dica ? `<p class="ficha-dica">${ico("dica")}<span><strong>Dica:</strong> ${esc(l.dica)}</span></p>` : ""}`,
+          frases: l.frases.length ? lista(l.frases) : `<p class="rot-suave">Sem ${semTraducao ? "palavras" : "frases"} para este lugar.</p>`,
           fontes: `<ol class="ficha-notas">${g.fontes.map((f) => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a></li>`).join("")}</ol>
-            <p class="gps-nota">Conferido em ${esc(g.revisado.split("-").reverse().join("/"))}. Horários e acesso podem mudar.</p>`,
-        }[aba];
-        return `<article class="ficha" aria-labelledby="ficha-titulo">
-            <header class="ficha-capa ${foto ? "" : "sem-foto"}" style="--cor:${corDoIndice(pontos().indexOf(g))}">
-              ${foto ? `<img class="ficha-foto" src="${esc(foto)}"${srcsetHd(g.id)} alt="${esc(g.lugar)}">` : `<span class="ficha-emoji" aria-hidden="true">${l.icone}</span>`}
-              <a class="ficha-voltar" href="#/guia" aria-label="Voltar para Perto de você">${ico("voltar")}</a>
-              <div class="ficha-titulo">
-                <p class="ficha-olho">${esc(l.cidade)}${ano ? ` · ${ano}` : ""}</p>
-                <h1 id="ficha-titulo" lang="${LANG}">${esc(g.lugar)}</h1>
-              </div>
-            </header>
-            ${creditoFoto(credito)}
-            <p class="ficha-linha-fina">${esc(g.resumo)}</p>
-            <p class="ficha-meta">
-              ${obrig ? `<span class="ficha-obrig">${ico("estrela")}Obrigatório</span>` : ""}
-              ${l.minutos ? `<span>${ico("relogio")}${formatarTempo(l.minutos)} de visita</span>` : ""}
-              ${posicao ? `<span>${ico("alfinete")}a ${formatarDist(distanciaKm(posicao, g.coords))} de você</span>` : ""}
-              ${fui ? `<span class="ficha-fui">${ico("check")}Já fui em ${esc(fui.split("-").reverse().join("/"))}</span>` : ""}
-            </p>
-            <div class="ficha-abas" role="tablist" aria-label="Sobre ${esc(g.lugar)}">${abas.map(([id, rotulo]) => `
-              <button type="button" role="tab" id="aba-${id}" aria-controls="painel-ficha" aria-selected="${id === aba}" tabindex="${id === aba ? 0 : -1}" data-acao="ficha-aba" data-aba="${id}">${rotulo}</button>`).join("")}
+            <p class="rot-suave num">Conferido em ${esc(g.revisado.split("-").reverse().join("/"))}. Horários e acesso podem mudar.</p>
+            ${navigator.onLine ? "" : `<p class="aviso-rede">${ico("aviso")}<span>Sem internet agora: as fontes abrem quando a conexão voltar. A ficha continua aqui.</span></p>`}`,
+        }[qual]);
+        const conteudo = fichaAcordeao()
+          ? `<div class="acordeao">${abas.map(([x, rot]) => `
+              <div class="acc"><h2><button type="button" class="acc-btn" id="acc-btn-${x}" data-acao="ficha-acc" data-aba="${x}" aria-expanded="${abertosFicha.has(x)}" aria-controls="acc-${x}">${rot}${ico("abrir")}</button></h2>
+                <div class="acc-painel" id="acc-${x}" role="region" aria-labelledby="acc-btn-${x}" ${abertosFicha.has(x) ? "" : "hidden"}>${painel(x)}</div></div>`).join("")}</div>`
+          : `<div class="ficha-abas" role="tablist" aria-label="Sobre ${esc(g.lugar)}">${abas.map(([x, rot]) => `
+              <button type="button" role="tab" id="aba-${x}" aria-controls="painel-ficha" aria-selected="${x === aba}" tabindex="${x === aba ? 0 : -1}" data-acao="ficha-aba" data-aba="${x}">${rot}</button>`).join("")}
             </div>
-            <div class="ficha-painel" id="painel-ficha" role="tabpanel" aria-labelledby="aba-${aba}" tabindex="0">${painel}</div>
-            <div class="ficha-barra">
-              <button class="btn btn-ficha" data-acao="narrar" data-guia="${esc(g.id)}">${ico("ouvir")}Ouvir a história</button>
-              ${fui ? "" : `<button class="btn ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}Quero ir</button>`}
-              <button class="btn ${fui ? "on-verde" : ""}" data-acao="fui" data-lugar="${esc(g.lugar)}" aria-pressed="${Boolean(fui)}">${ico(fui ? "check" : "marcado")}Já fui</button>
+            <div class="ficha-painel" id="painel-ficha" role="tabpanel" aria-labelledby="aba-${aba}" tabindex="0">${painel(aba)}</div>`;
+        // Anterior e próximo: os pontos do guia na mesma cidade, na ordem do guia.
+        const daCidade = pontos().filter((p) => lugarDo(p).cidade === l.cidade);
+        const i = daCidade.indexOf(g);
+        const [ant, prox] = [daCidade[i - 1], daCidade[i + 1]];
+        const vizinho = (p, rot, icone) => (p
+          ? `<a class="btn-redondo" href="#/guia/${p.id}" data-direcao="${icone}" aria-label="${rot}: ${esc(p.lugar)}">${ico(icone)}</a>`
+          : `<span class="btn-redondo" aria-hidden="true">${ico(icone)}</span>`);
+        const vizinhos = daCidade.length > 1 ? `<nav class="nav-lugares" aria-label="Outros lugares em ${esc(l.cidade)}">
+            ${vizinho(ant, "Anterior", "voltar")}<span class="pos num" aria-hidden="true">${i + 1} de ${daCidade.length}</span>${vizinho(prox, "Próximo", "seta")}
+          </nav>` : "";
+        return `<article class="ficha" aria-labelledby="ficha-titulo">
+            <div class="ficha-barra-topo">
+              <a class="btn-voltar" href="#/guia">${ico("voltar")}<span>Explorar</span></a>
+              ${vizinhos}
+            </div>
+            <div class="ficha-grade">
+              <div class="ficha-col-a">
+                <figure class="ficha-foto ${foto ? "" : "sem-foto"}">
+                  ${foto ? `<img src="${esc(foto)}"${srcsetHd(g.id)} alt="${esc(g.lugar)}">` : `<span class="foto-vazia">${contornoComPino(g.coords)}<span>Sem foto deste lugar no guia</span></span>`}
+                </figure>
+                ${creditoFoto(credito)}
+                <dl class="bordo-fatos num">
+                  ${l.minutos ? `<div class="bordo-fato"><dt>Tempo de visita</dt><dd>${formatarTempo(l.minutos)}</dd></div>` : ""}
+                  <div class="bordo-fato"><dt>No roteiro</dt><dd>${obrig ? "Obrigatório" : "Recomendado"}</dd></div>
+                  ${posicao ? `<div class="bordo-fato"><dt>Distância</dt><dd>a ${formatarDist(distanciaKm(posicao, g.coords))} de você</dd></div>` : ""}
+                  <div class="bordo-fato"><dt>Conferido em</dt><dd>${esc(g.revisado.split("-").reverse().join("/"))}</dd></div>
+                </dl>
+              </div>
+              <div class="ficha-col-b">
+                <div class="ficha-cab">
+                  <h1 class="ficha-h" id="ficha-titulo" lang="${LANG}">${esc(g.lugar)}</h1>
+                  <p class="ficha-local num">${esc(l.cidade)}${coords ? ` · ${coords}` : ""}</p>
+                </div>
+                <p class="ficha-resumo">${esc(g.resumo)}</p>
+                ${fui ? `<p class="ficha-marcado num">${ico("check")}Você marcou em ${esc(fui.split("-").reverse().join("/"))}</p>` : ""}
+                <div class="acoes-util">
+                  <button type="button" class="ex-link" data-acao="narrar" data-guia="${esc(g.id)}" aria-pressed="${lendo}">${lendo ? '<span class="onda" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Parar a leitura' : `${ico("ouvir")}Ouvir a história`}</button>
+                  ${CONTORNOS[pais.codigo] ? `<button type="button" class="ex-link" data-acao="ficha-mapa" aria-expanded="${mapaFicha}" aria-controls="mapa-inline">${ico("alfinete")}${mapaFicha ? "Esconder o mapa" : "Ver no mapa"}</button>` : ""}
+                </div>
+                ${CONTORNOS[pais.codigo] ? `<div class="mapa-inline" id="mapa-inline" ${mapaFicha ? "" : "hidden"}>
+                  ${contornoComPino(g.coords)}
+                  <p class="num"><strong>${esc(l.cidade)}</strong>${coords}<br>Mapa do guia, funciona sem internet.</p>
+                </div>` : ""}
+                ${conteudo}
+              </div>
+            </div>
+            <div class="ficha-pe">
+              ${fui ? "" : `<button class="btn btn-sec ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
+              <button class="btn btn-sec ${fui ? "on-verde" : ""}" data-acao="fui" data-lugar="${esc(g.lugar)}" aria-pressed="${Boolean(fui)}">${ico("check")}Já fui</button>
             </div>
           </article>`;
       }
@@ -2393,6 +2458,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const pilar = termo ? null : pilarDa(rota);
     // Sub-abas só nas telas principais; nas de detalhe (lugar, capítulo, situação…) a barra já marca o pilar e há o "voltar".
     // Explorar (P01) tem o próprio cabeçalho e o Caderno com as outras seções: sem fileira de sub-abas.
+    main.dataset.tela = rota === "guia" && param ? "ficha" : termo ? "busca" : rota || "inicio";
     main.innerHTML = `${param === undefined && pilar && rota !== "guia" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}<p class="versao">Viajador por Duck AI · versão ${VERSAO_APP} · <a href="#/creditos">Créditos das imagens</a></p>`;
     if (comemorar && rota === "album") confete();
     recemColado = null;
@@ -2640,7 +2706,36 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       salvarRoteiro();
       return render();
     }
-    if (b.dataset.acao === "narrar") return narrar(pontos().find((g) => g.id === b.dataset.guia).historia);
+    // Ouvir a história: o mesmo botão para a leitura. Ao terminar, volta a "Ouvir" sem tirar o foco de quem usa teclado.
+    if (b.dataset.acao === "narrar") {
+      const id = b.dataset.guia;
+      const redesenhar = () => {
+        const tinhaFoco = document.activeElement && document.activeElement.dataset.acao === "narrar";
+        render();
+        const novo = main.querySelector('[data-acao="narrar"]');
+        if (tinhaFoco && novo) novo.focus({ preventScroll: true });
+      };
+      if (lendoId === id) { lendoId = null; speechSynthesis.cancel(); return redesenhar(); }
+      const comecou = narrar(pontos().find((g) => g.id === id).historia, () => { if (lendoId === id) { lendoId = null; redesenhar(); } });
+      if (comecou && main.querySelector(`[data-acao="narrar"][aria-pressed]`)) { lendoId = id; redesenhar(); }
+      return;
+    }
+    if (b.dataset.acao === "ficha-mapa") {
+      mapaFicha = !mapaFicha;
+      render();
+      const botao = main.querySelector('[data-acao="ficha-mapa"]');
+      if (botao) botao.focus({ preventScroll: true });
+      return;
+    }
+    if (b.dataset.acao === "ficha-acc") {
+      const qual = b.dataset.aba;
+      if (abertosFicha.has(qual)) abertosFicha.delete(qual);
+      else abertosFicha.add(qual);
+      render();
+      const botao = $(`#acc-btn-${qual}`);
+      if (botao) botao.focus({ preventScroll: true });
+      return;
+    }
     if (b.dataset.acao === "quero") {
       const nome = b.dataset.lugar;
       const on = !queroIr.includes(nome);
@@ -2667,7 +2762,11 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         comemorar = [...paginasCompletas()].find((x) => !antes.has(x)) || null;
       }
       avisar(on ? `Figurinha colada em ${NOME_ALBUM}` : `Tirado de ${NOME_ALBUM}`);
-      return render();
+      const tinhaFoco = document.activeElement === b;
+      render();
+      const mesmo = main.querySelector(`[data-acao="fui"][data-lugar="${CSS.escape(nome)}"]`);
+      if (tinhaFoco && mesmo) mesmo.focus({ preventScroll: true });
+      return;
     }
     if (b.dataset.acao === "album-capa") {
       capaAlbum = capaAlbum === "fotos" ? "mapa" : "fotos";
@@ -2893,6 +2992,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     quizAtual = null;
     focarPilulaGps = false;
     abaFicha = "historia";
+    abertosFicha = new Set(["historia"]);
+    mapaFicha = false;
+    lendoId = null;
     placarOnline = {};
     placarFalhou = {};
     $("#busca").value = "";
@@ -3120,6 +3222,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#gps-agora-nao").addEventListener("click", () => dialogoGps.close());
     dialogoGps.addEventListener("close", () => { const p = $("#pilula-gps"); if (p) p.focus(); });
   }
+  // Ficha aberta e a janela cruzou 768 px: troca acordeão por abas (ou o contrário).
+  if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
   window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };

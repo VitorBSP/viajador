@@ -1247,70 +1247,134 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 .trilha-legenda .t-obrig::before { background: var(--sol); border-radius: 50%; }
 .trilha-legenda .t-estrada::before { width: 14px; height: 0; border-top: 2px dashed var(--celeste); background: none; border-radius: 0; vertical-align: 3px; }
 
-/* Ficha do lugar: foto em largura total com título por cima (tom de revista), abas e barra fixa de ações. */
-.ficha-capa {
-  position: relative; display: flex; align-items: flex-end; min-height: 340px; margin: -20px -16px 0; overflow: hidden; color: #fff;
-  background: linear-gradient(135deg, var(--topo), var(--cor, #2457b8));
+/* Ficha editorial (P05-A): foto 16:10 limpa, nome em serifa, cidade e coordenadas, ficha técnica de bordo,
+   acordeão no celular e abas no PC, Quero ir e Já fui fixos no pé. No PC (>= 960 px), duas colunas. */
+.ficha { display: grid; gap: 0; }
+.ficha-barra-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px -8px 8px; }
+.btn-voltar {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px;
+  color: var(--texto); font-size: var(--text-sm); font-weight: 600; text-decoration: none; transition: background-color var(--dur) var(--ease);
 }
-.ficha-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ficha-emoji { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 64px; }
-.ficha-capa::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 14, 26, .35), rgba(8, 14, 26, 0) 22%, rgba(8, 14, 26, .3) 50%, rgba(8, 14, 26, .9));
+.btn-voltar:hover { background: var(--bg-secondary); }
+.nav-lugares { display: flex; align-items: center; gap: 4px; flex: none; }
+.nav-lugares .pos { min-width: 52px; text-align: center; font-size: var(--text-sm); color: var(--suave); }
+.btn-redondo {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto);
+  transition: border-color var(--dur) var(--ease);
 }
-.ficha-voltar {
-  position: absolute; top: 12px; left: 12px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: rgba(10, 16, 28, .55); color: #fff; backdrop-filter: blur(4px);
+a.btn-redondo:hover { border-color: var(--celeste); }
+span.btn-redondo { opacity: .35; }
+.ficha-grade { display: grid; gap: 14px; }
+.ficha-col-a, .ficha-col-b { display: grid; gap: 14px; min-width: 0; align-content: start; }
+@media (min-width: 960px) {
+  .ficha-grade { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .ficha-col-a { position: sticky; top: 140px; }
 }
-.ficha-voltar:focus-visible { outline-color: var(--brand-dourado); }
-.ficha-titulo { position: relative; z-index: 1; display: grid; gap: 6px; padding: 20px 16px 22px; text-shadow: 0 1px 6px rgba(0, 0, 0, .4); }
-.ficha-olho { margin: 0; font-size: 12px; font-weight: 700; color: var(--brand-dourado); font-variant-numeric: tabular-nums; }
-.ficha-titulo h1 { margin: 0; font-size: clamp(32px, 9vw, 44px); line-height: 1.02; text-wrap: balance; }
-@media (min-width: 700px) {
-  .ficha-capa { margin: 0; min-height: 400px; border-radius: 22px; }
-  .ficha-titulo { padding: 28px; }
+/* Celular e tablet: uma coluna; o nome logo abaixo da foto e a ficha técnica depois das ações. */
+@media (max-width: 959px) {
+  .ficha-col-a, .ficha-col-b { display: contents; }
+  .ficha-foto { order: 1; }
+  .ficha .credito { order: 2; margin-top: -6px; }
+  .ficha-cab { order: 3; padding-top: 4px; }
+  .ficha-resumo { order: 4; }
+  .ficha-marcado { order: 5; }
+  .acoes-util { order: 6; }
+  .mapa-inline { order: 7; }
+  .bordo-fatos { order: 8; }
+  .acordeao, .ficha-abas { order: 9; }
+  .ficha-painel { order: 10; }
 }
-.ficha > .credito { text-align: right; }
-.ficha-linha-fina { margin: 14px 0 10px; font: italic 500 20px/1.4 var(--font-serif); text-wrap: pretty; }
-.ficha-meta {
-  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 10px 0;
-  border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); font-size: 14px; color: var(--suave);
-}
-.ficha-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.ficha-meta .ico { width: 16px; height: 16px; }
-.ficha-obrig { color: var(--sol-texto); font-weight: 700; }
-.ficha-obrig .ico { fill: currentColor; stroke: none; }
-.ficha-fui { color: var(--verde); font-weight: 600; }
-.ficha-abas { display: flex; margin: 8px 0 0; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
+.ficha-foto { position: relative; margin: 0; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); }
+.ficha-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 699px) { .ficha-foto { margin: 0 -16px; border-radius: 0; } }
+.foto-vazia { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; padding: 16px; color: #E6EDF8; font-size: var(--text-sm); text-align: center; }
+.foto-vazia svg { width: 96px; height: 96px; overflow: visible; }
+.foto-vazia path { fill: rgba(242, 201, 107, .1); stroke: rgba(242, 201, 107, .85); stroke-width: 1.6; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.foto-vazia .halo { fill: var(--brand-dourado); opacity: .22; }
+.foto-vazia .pino-mapa { fill: var(--brand-dourado); stroke: #0E131E; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ficha .credito { margin: 0; font-size: var(--text-sm); color: var(--suave); }
+.bordo-fatos { display: grid; margin: 0; border-top: 1px solid var(--linha); }
+.bordo-fato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--linha); font-size: var(--text-sm); }
+.bordo-fato dt { color: var(--suave); }
+.bordo-fato dd { margin: 0; font-weight: 600; text-align: right; }
+.ficha-h { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+.ficha-local { margin: 4px 0 0; font-size: var(--text-sm); color: var(--suave); }
+.ficha-resumo { margin: 0; font-weight: 500; max-width: 60ch; }
+.ficha-marcado { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--verde); }
+.ficha-marcado .ico { width: 18px; height: 18px; stroke-width: 2.4; }
+.acoes-util { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.acoes-util .ex-link[aria-pressed="true"] { color: var(--verde); }
+.onda { display: inline-flex; align-items: center; gap: 2px; height: 16px; }
+.onda i { width: 3px; height: 14px; border-radius: 2px; background: currentColor; animation: onda 900ms var(--ease) infinite alternate; }
+.onda i:nth-child(2) { animation-delay: -300ms; } .onda i:nth-child(3) { animation-delay: -600ms; } .onda i:nth-child(4) { animation-delay: -150ms; }
+@keyframes onda { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.mapa-inline { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
+.mapa-inline[hidden] { display: none; }
+.mapa-inline svg { width: 96px; height: 100px; overflow: visible; }
+.mapa-inline path { fill: var(--territorio-soft); stroke: var(--territorio); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.mapa-inline .halo { fill: var(--territorio); opacity: .18; }
+.mapa-inline .pino-mapa { fill: var(--brand-passaporte); stroke: var(--cartao); stroke-width: 2; vector-effect: non-scaling-stroke; }
+@media (prefers-color-scheme: dark) { .mapa-inline .pino-mapa { fill: var(--brand-dourado); } }
+.mapa-inline p { margin: 0; font-size: var(--text-sm); color: var(--suave); }
+.mapa-inline strong { display: block; color: var(--texto); font-weight: 600; }
+/* Abas com sublinhado que cresce do meio (P09-A); setas do teclado trocam de aba. */
+.ficha-abas { display: flex; gap: 22px; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
 .ficha-abas::-webkit-scrollbar { display: none; }
 .ficha-abas [role="tab"] {
-  flex: 1 0 auto; min-height: 48px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none;
-  color: var(--suave); font: 600 15px var(--font-sans); cursor: pointer;
+  position: relative; flex: none; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font-size: var(--text-sm); font-weight: 500; color: var(--suave); transition: color var(--dur) var(--ease);
 }
-.ficha-abas [aria-selected="true"] { color: var(--texto); border-bottom-color: var(--sol); }
+.ficha-abas [role="tab"]:hover { color: var(--texto); }
+.ficha-abas [aria-selected="true"] { color: var(--texto); font-weight: 700; }
+.ficha-abas [role="tab"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transition: transform var(--dur) var(--ease); }
+.ficha-abas [aria-selected="true"]::after { transform: scaleX(1); }
+@starting-style { .ficha-abas [aria-selected="true"]::after { transform: scaleX(0); } }
 .ficha-abas [role="tab"]:focus-visible { outline-offset: -3px; }
-.ficha-painel { padding: 18px 0 8px; outline: none; }
-.ficha-painel:focus-visible { outline: 3px solid var(--foco); outline-offset: 4px; border-radius: 8px; }
-.ficha-historia { margin-top: 0; }
-.ficha-historia p { font-size: 17px; line-height: 1.65; }
-.ficha-historia p:first-child::first-letter { float: left; margin: 6px 8px 0 0; font: 700 58px/.82 var(--font-serif); color: var(--sol-texto); }
-.ficha-citacao { margin: 0 0 18px; padding: 4px 0 4px 18px; border-left: 4px solid var(--sol); }
-.ficha-citacao p { margin: 0; font: italic 600 22px/1.35 var(--font-serif); }
-.ficha-citacao .ficha-citacao-rot { margin-bottom: 6px; font: 700 12px var(--font-sans); color: var(--sol-texto); }
-.ficha-dica { display: flex; gap: 10px; margin: 0; font-size: 15px; }
-.ficha-dica .ico { color: var(--sol-texto); margin-top: 2px; }
-.ficha-notas { display: grid; gap: 8px; margin: 0 0 12px; padding-left: 22px; font-size: 15px; }
-.ficha-notas li::marker { font: 700 14px var(--font-serif); color: var(--sol-texto); }
-.ficha-notas a { color: var(--celeste); }
-/* Barra de ações fixa: acima da barra de abas no celular. */
-.ficha-barra {
-  position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 10px;
-  border-radius: 18px; background: var(--cartao); box-shadow: 0 8px 24px rgba(10, 20, 40, .18), 0 0 0 1px var(--linha);
+.ficha-painel, .acc-painel { display: grid; gap: 14px; }
+.ficha-painel { padding-top: 4px; outline: none; }
+.ficha-painel:focus-visible { outline: 3px solid var(--foco); outline-offset: 6px; border-radius: 4px; }
+.ficha-painel p, .acc-painel p { margin: 0; max-width: 64ch; }
+.ficha-historia { display: grid; gap: 12px; }
+.ficha-historia p { line-height: 1.65; }
+.acc { border-bottom: 1px solid var(--linha); }
+.acc:first-child { border-top: 1px solid var(--linha); }
+.acc h2 { margin: 0; font-size: inherit; }
+.acc-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 12px 0; border: 0; background: none; cursor: pointer;
+  color: var(--texto); font-family: var(--font-serif); font-size: var(--text-body); font-weight: 700; text-align: left;
 }
-.ficha-barra .btn { flex: 1 1 auto; justify-content: center; }
-.btn-ficha { background: var(--topo); border-color: var(--topo); color: #fff; font-weight: 600; }
-.btn-ficha:hover { background: #2457b8; }
-@media (max-width: 699px) { .ficha-barra { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+.acc-btn .ico { color: var(--suave); transition: transform var(--dur) var(--ease); }
+.acc-btn[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.acc-painel { padding: 0 0 18px; }
+.acc-painel[hidden] { display: none; }
+.ficha-citacao { margin: 0; padding: 0; border: 0; }
+.ficha-citacao p { margin: 0; font: italic 400 1.1875rem/1.45 var(--font-serif); max-width: 46ch; }
+.ficha-dica { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding-top: 12px; border-top: 1px dashed var(--linha); font-size: var(--text-body); }
+.ficha-dica .ico { flex: none; margin-top: 3px; color: var(--territorio); }
+.rot-suave { margin: 0; font-size: var(--text-sm); color: var(--suave); }
+.ficha-notas { display: grid; gap: 8px; margin: 0; padding-left: 20px; font-size: var(--text-sm); }
+.ficha-notas a { color: var(--celeste); font-weight: 600; }
+.aviso-rede { display: flex; gap: 8px; align-items: flex-start; font-size: var(--text-sm); color: var(--sol-texto); }
+.aviso-rede .ico { width: 16px; height: 16px; margin-top: 2px; }
+.guia-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding-top: 10px; border-top: 1px solid var(--linha); }
+.guia-linha .ia { color: var(--sol-texto); }
+.status-rede { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--verde); }
+.status-rede.offline { color: var(--sol-texto); }
+.status-ponto { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* Pé fixo com Quero ir e Já fui: acima da barra dos pilares no celular. */
+.ficha-pe {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  margin: 24px -16px 0; padding: 12px 16px; background: var(--fundo); border-top: 1px solid var(--linha);
+}
+@media (max-width: 699px) { .ficha-pe { bottom: calc(67px + env(safe-area-inset-bottom)); } .ficha-pe .btn-sec { flex: 1; min-height: 48px; justify-content: center; } }
+.btn-sec { border-color: var(--linha); background: var(--cartao); font-size: var(--text-sm); font-weight: 600; padding: 0 16px; }
+.btn-sec:hover { border-color: var(--celeste); background: var(--cartao); }
+.btn-sec:active { transform: scale(.97); }
+.btn-sec.on { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+.btn-sec.on-verde { background: var(--verde); border-color: var(--verde); color: var(--action-contraste); }
+.btn-sec.on-verde .ico { width: 20px; height: 20px; stroke-width: 2.4; }
+.btn-ficha { background: var(--celeste); border-color: var(--celeste); color: var(--action-contraste); font-weight: 600; }
+.btn-ficha:hover { background: var(--celeste); filter: brightness(1.12); }
 
 /* Lugares: selo, distância e Quero ir / Já fui sobre a foto. */
 .lugar-capa { position: relative; margin-bottom: 10px; border-radius: 12px; overflow: hidden; }
