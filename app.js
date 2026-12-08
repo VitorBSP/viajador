@@ -692,6 +692,17 @@
   let roteiro = { cidades: [], dias: 3, modo: "auto", tirados: [], trocas: [], detalhes: false, salvos: [] };
   // Blocos que a pessoa abriu (Ajustar, um lugar, uma troca): continuam abertos quando a tela se redesenha.
   const abertos = new Set();
+  // Roteiro (P04-A), só na memória: a lista de cidades para somar aberta e o check que se desenha ao salvar.
+  let rtMenuCidades = false;
+  let rtRecemSalvo = false;
+  // Foco depois de redesenhar: o primeiro elemento visível e ativo que casa com um dos seletores, na ordem.
+  const focarVisivel = (...sels) => {
+    for (const sel of sels) {
+      const el = [...main.querySelectorAll(sel)].find((x) => !x.disabled && x.getClientRects().length);
+      if (el) { el.focus({ preventScroll: true }); return el; }
+    }
+    return null;
+  };
   const aberto = (chave) => (abertos.has(chave) ? "open" : "");
   main.addEventListener("toggle", (e) => {
     const d = e.target;
@@ -699,7 +710,7 @@
     if (d.open) abertos.add(d.dataset.chave);
     else abertos.delete(d.dataset.chave);
   }, true);
-  // "Do meu jeito" sem nenhum Quero ir mostra o automático; para tudo o mais, vale como "Montar pra mim".
+  // "Do meu jeito" sem nenhum Quero ir mostra o automático; para tudo o mais, vale como o Automático.
   const modoMeu = () => roteiro.modo === "meu" && queroIr.some((n) => lugarPorNome(n));
   let nivelAlbum = "turista";
   // Capa do álbum: "mapa" (padrão) ou "fotos" (mosaico das figurinhas coladas). Preferência só deste aparelho.
@@ -1236,6 +1247,9 @@
     lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     trilha: '<circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/>',
     marcador: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>',
+    menos: '<path d="M5 12h14"/>',
+    soma: '<path d="M12 5v14M5 12h14"/>',
+    baixo: '<path d="m6 9 6 6 6-6"/>',
     lixo: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13"/>',
     aviso: '<path d="M12 4.2 21 19.5H3z"/><path d="M12 10v4.2M12 17.2v.1"/>',
     dica: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.9 1 .9 1.7v.4h5v-.4c0-.7.4-1.3.9-1.7A6 6 0 0 0 12 3z"/>',
@@ -2150,14 +2164,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         </div>`;
     },
     roteiro() {
-      // Dois modos: "Montar pra mim" (o app escolhe nas cidades marcadas, sem os lugares onde a pessoa já foi)
+      // Dois modos: "Automático" (o app escolhe nas cidades marcadas, sem os lugares onde a pessoa já foi)
       // e "Do meu jeito" (só os lugares marcados com Quero ir, em qualquer cidade).
       const meu = modoMeu();
       const meuVazio = roteiro.modo === "meu" && !meu;
       const fui = new Set(Object.keys(jaFui));
       const meus = new Set(queroIr.filter((n) => lugarPorNome(n)));
       const cidades = pais.cidades.filter((c) => roteiro.cidades.includes(c));
-      const det = Boolean(roteiro.detalhes);
       const daqui = (n) => { const x = lugarPorNome(n); return x && cidades.includes(x.cidade); };
       const tirados = (roteiro.tirados || []).filter(daqui);
       const trocas = (roteiro.trocas || []).filter((x) => daqui(x.para));
@@ -2200,7 +2213,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             <div class="vazio-acoes"><button class="btn-cta" data-acao="roteiro-comecar" aria-label="Montar meu primeiro roteiro por ${lista}">Montar meu primeiro roteiro</button></div>
           </div>`;
       };
-      const historia = (l) => pontos().filter((g) => g.lugar === l.nome).map((g) => `<a class="voltar" href="#/guia/${g.id}">Conhecer a história →</a>`).join("");
       // Para o jantar, uma comida da região (ou do país), sem repetir entre as noites.
       const comidas = (cidade) => pais.comidas.filter((c) => !c.regioes || c.regioes.includes(cidade));
       let jantares = 0;
@@ -2254,195 +2266,228 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           }).join("")}</ul>
         </details>`;
       };
-      // Distância da parada anterior (no mesmo dia, sem estrada no meio) e número na trilha: preenchidos ao desenhar cada dia.
-      const distAnterior = new Map();
-      const numeroNaTrilha = new Map();
-      const fotoDoLugar = (l) => { const g = pontos().find((p) => p.lugar === l.nome); return g ? fotoLugar(g.id) : null; };
-      const lugar = (x) => {
-        const foto = fotoDoLugar(x.l);
-        const km = distAnterior.get(x);
-        const n = numeroNaTrilha.get(x);
-        const obrig = x.l.prioridade === "obrigatorio";
-        return `
-        <li class="roteiro-item roteiro-lugar ${obrig ? "obrig" : ""}">
-          ${n ? `<span class="roteiro-num" aria-hidden="true">${n}</span>` : ""}
-          <details data-chave="l:${esc(x.l.nome)}" ${det || abertos.has(`l:${x.l.nome}`) ? "open" : ""}>
-            <summary>
-              ${foto ? `<img class="roteiro-foto" src="${esc(foto)}" alt="" loading="lazy">` : `<span class="roteiro-foto" aria-hidden="true">${x.l.icone}</span>`}
-              <span class="roteiro-nome"><span lang="${LANG}">${esc(x.l.nome)}</span>${trocados.has(x.l.nome) ? ` <span class="etiqueta-troca">sua troca</span>` : ""}
-                <small class="roteiro-meta"><span class="roteiro-tempo">${x.min > DIA_INTEIRO ? "dia inteiro" : formatarTempo(x.min)}</span>${km !== undefined ? ` · ${formatarDist(km)} da anterior` : ""}${obrig ? ` · <span class="estrela-obrig">${ico("estrela")}Obrigatório</span>` : ""}</small>
-              </span>
-            </summary>
-            <div class="roteiro-mais">
-              <p class="suave">${esc(x.l.dica)}</p>
-              ${diaCerto(x.l.dica) ? `<p class="frase-dica roteiro-nota">${ico("calendario")}${diaCerto(x.l.dica)}</p>` : ""}
-              ${planoB(x.l)}
-              ${trocar(x)}
-              ${historia(x.l)}
-              ${botoesLugar(x.l.nome)}
-            </div>
-          </details>
-          <button class="btn-tirar" data-acao="roteiro-tirar" data-lugar="${esc(x.l.nome)}" aria-label="Tirar ${esc(x.l.nome)} do roteiro">${ico("tirar")}</button>
-        </li>`;
-      };
-      const item = (y) => {
-        if (y.continua) return `<li class="roteiro-item roteiro-outro">${ico("relogio")}<span>Continua: <strong lang="${LANG}">${esc(y.continua.l.nome)}</strong></span></li>`;
-        if (y.estradaSegue) return `<li class="roteiro-item roteiro-estrada">${ico("carro")}<span>Estrada até <strong lang="${LANG}">${esc(y.estradaSegue.l.nome)}</strong> (continua)</span></li>`;
-        if (y.estrada) return `<li class="roteiro-item roteiro-estrada">${ico("carro")}<span><strong>${formatarTempo(y.estrada.min)} de estrada</strong> até <span lang="${LANG}">${esc(y.ate.l.nome)}</span> <span class="suave">· cerca de ${y.estrada.km} km</span></span></li>`;
-        return lugar(y);
-      };
-      const turno = (tu, rotulo, cidade) => {
-        let corpo = tu.itens.map(item).join("");
-        if (!corpo && tu.id === "noite" && cidade) {
-          const lista = comidas(cidade);
-          const c = lista.length ? lista[jantares++ % lista.length] : null;
-          corpo = `<li class="roteiro-item roteiro-outro">${ico("talheres")}<span><strong>Jantar${c ? `: <span lang="${LANG}">${esc(c.nome)}</span>` : ""}</strong>${c && det ? `<span class="suave">${esc(c.desc)}</span>` : ""}</span></li>`;
-        }
-        if (!corpo) corpo = `<li class="roteiro-item roteiro-outro">${ico("relogio")}<span><strong>Tempo livre</strong>${det ? `<span class="suave">Para descansar, comer bem ou voltar a um lugar de que gostou.</span>` : ""}</span></li>`;
-        return `<div class="roteiro-turno turno-${tu.id}"><h3>${ico(tu.id)}${rotulo}</h3><ol class="roteiro-lista">${corpo}</ol></div>`;
-      };
-      // Trilha do dia: as paradas na ordem, desenhadas pelas coordenadas do guia (sem mapa externo, funciona offline).
-      // Trechos com estrada ficam tracejados; o número de cada ponto é o mesmo da parada na linha do tempo.
-      const trilhaDoDia = (dia, numero) => {
-        const paradas = [];
+      // P04-A · Linha do tempo. Cada dia em sequência (manhã, tarde e noite), com o número da parada, a distância da
+      // anterior e um destaque com foto. No PC (≥ 960 px), uma lateral guarda os dias, o resumo e Meus roteiros; a partir
+      // de 1280 px, a régua de dias fica à direita e acompanha a leitura. Tempos e estradas continuam estimativas.
+      const largo = MQ_PAINEL.matches;
+      const fichaDe = (l) => pontos().find((p) => p.lugar === l.nome);
+      const fotoDoLugar = (l) => { const g = fichaDe(l); return g ? fotoLugar(g.id) : null; };
+      const tempoDe = (min) => (min > DIA_INTEIRO ? "dia inteiro" : formatarTempo(min));
+      // Dias prontos para desenhar: paradas numeradas, distância da anterior, estrada do dia e o jantar das noites vazias.
+      const diasR = r ? r.agenda.map((dia, i) => {
+        const onde = [...new Set(dia.flatMap((tu) => tu.itens.map((y) => y.cidade || (y.ate && y.ate.cidade) || (y.estradaSegue && y.estradaSegue.cidade) || (y.continua && y.continua.cidade))).filter(Boolean))];
+        let anterior = null;
         let depoisDeEstrada = false;
-        dia.forEach((tu) => tu.itens.forEach((y) => {
-          if (y.estrada || y.estradaSegue) { depoisDeEstrada = true; return; }
-          if (y.continua || !y.l) return;
-          const c = coordsDoLugar(y.l);
-          if (c) paradas.push({ y, c, turno: tu.id, estrada: depoisDeEstrada && paradas.length > 0 });
-          depoisDeEstrada = false;
-        }));
-        if (!paradas.length) return "";
+        let n = 0;
+        let minEstrada = 0;
+        const paradas = [];
+        const turnos = dia.map((tu, j) => {
+          const itens = tu.itens.map((y) => {
+            if (y.estrada) { minEstrada += y.estrada.min; anterior = null; depoisDeEstrada = true; return { tipo: "estrada", y }; }
+            if (y.estradaSegue) { anterior = null; depoisDeEstrada = true; return { tipo: "estradaSegue", y }; }
+            if (y.continua || !y.l) return { tipo: "continua", y };
+            const c = coordsDoLugar(y.l);
+            const p = { tipo: "lugar", y, n: ++n, km: anterior && c ? distanciaKm(anterior, c) : undefined, turno: tu.id, aposEstrada: depoisDeEstrada && paradas.length > 0 };
+            anterior = c || null;
+            depoisDeEstrada = false;
+            paradas.push(p);
+            return p;
+          });
+          let extra = null;
+          if (!itens.length && tu.id === "noite" && onde.length) {
+            const lista = comidas(onde[onde.length - 1]);
+            extra = { tipo: "jantar", comida: lista.length ? lista[jantares++ % lista.length] : null };
+          } else if (!itens.length) extra = { tipo: "livre" };
+          return { id: tu.id, rotulo: TURNOS[j][1], itens, extra };
+        });
+        return { i, onde, turnos, paradas, minEstrada, vazio: !onde.length && dia.every((tu) => !tu.itens.length) };
+      }).filter((d) => !d.vazio) : [];
+      // Trilha do dia, recolhida: as paradas desenhadas pelas coordenadas do guia (sem mapa externo, funciona offline).
+      // Trechos depois de estrada ficam tracejados; o número de cada ponto é o mesmo da parada na linha do tempo.
+      const trilhaDoDia = (dia) => {
+        const ps = dia.paradas.map((p) => ({ p, c: coordsDoLugar(p.y.l) })).filter((x) => x.c);
+        if (ps.length < 2) return "";
         const L = 340, A = 160, M = 20;
-        const lats = paradas.map((p) => p.c[0]);
-        const lons = paradas.map((p) => p.c[1]);
+        const lats = ps.map((x) => x.c[0]);
+        const lons = ps.map((x) => x.c[1]);
         const k = Math.cos((Math.min(...lats) * Math.PI) / 180);
         const larg = (Math.max(...lons) - Math.min(...lons)) * k;
         const alt = Math.max(...lats) - Math.min(...lats);
         const escala = Math.min((L - 2 * M) / (larg || 1e-6), (A - 2 * M) / (alt || 1e-6));
         const x0 = (L - larg * escala) / 2;
         const y0 = (A - alt * escala) / 2;
-        const ponto = ([la, lo]) => [x0 + (lo - Math.min(...lons)) * k * escala, y0 + (Math.max(...lats) - la) * escala].map((v) => v.toFixed(1));
-        const pts = paradas.map((p) => ponto(p.c));
-        const linhas = pts.slice(1).map((q, i) => `<path class="trilha-linha ${paradas[i + 1].estrada ? "estrada" : ""}" d="M${pts[i][0]} ${pts[i][1]}L${q[0]} ${q[1]}"/>`).join("");
+        const pts = ps.map(({ c: [la, lo] }) => [x0 + (lo - Math.min(...lons)) * k * escala, y0 + (Math.max(...lats) - la) * escala].map((v) => v.toFixed(1)));
+        const linhas = pts.slice(1).map((q, i) => `<path class="trilha-linha ${ps[i + 1].p.aposEstrada ? "estrada" : ""}" d="M${pts[i][0]} ${pts[i][1]}L${q[0]} ${q[1]}"/>`).join("");
         const pinos = pts.map((q, i) => {
-          const p = paradas[i];
-          return `<g class="trilha-ponto turno-${p.turno} ${p.y.l.prioridade === "obrigatorio" ? "obrig" : ""}"><circle cx="${q[0]}" cy="${q[1]}" r="11"/><text x="${q[0]}" y="${q[1]}">${numero.get(p.y)}</text></g>`;
+          const p = ps[i].p;
+          return `<g class="trilha-ponto turno-${p.turno} ${p.y.l.prioridade === "obrigatorio" ? "obrig" : ""}"><circle cx="${q[0]}" cy="${q[1]}" r="11"/><text x="${q[0]}" y="${q[1]}">${p.n}</text></g>`;
         }).join("");
-        const nomes = paradas.map((p) => `${numero.get(p.y)}. ${p.y.l.nome}`).join(", ");
-        return `<figure class="trilha">
-            <svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Caminho do dia: ${esc(nomes)}">${linhas}${pinos}</svg>
-            <figcaption class="trilha-legenda"><span class="t-manha">Manhã</span><span class="t-tarde">Tarde</span><span class="t-noite">Noite</span><span class="t-obrig">Obrigatório</span><span class="t-estrada">Estrada</span></figcaption>
-          </figure>`;
+        const nomes = ps.map((x) => `${x.p.n}. ${x.p.y.l.nome}`).join(", ");
+        return `<details class="rt-recolhido rt-trilha" data-chave="trilha:${dia.i}" ${aberto(`trilha:${dia.i}`)}>
+            <summary>${ico("baixo")}Caminho do dia</summary>
+            <figure class="trilha">
+              <svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Caminho do Dia ${dia.i + 1}: ${esc(nomes)}">${linhas}${pinos}</svg>
+              <figcaption class="trilha-legenda"><span class="t-manha">Manhã</span><span class="t-tarde">Tarde</span><span class="t-noite">Noite</span><span class="t-obrig">Obrigatório</span><span class="t-estrada">Estrada</span></figcaption>
+            </figure>
+          </details>`;
       };
-      const qtd = r ? [...r.escolhidos].filter((x) => x.l.prioridade === "obrigatorio").length : 0;
-      const modo = (id, rotulo) => `<button class="btn ${(roteiro.modo || "auto") === id ? "on" : ""}" data-acao="roteiro-modo" data-modo="${id}" aria-pressed="${(roteiro.modo || "auto") === id}">${rotulo}</button>`;
-      const dias = `${roteiro.dias} ${roteiro.dias === 1 ? "dia" : "dias"}`;
-      // Linha do tempo (padrão) ou Trilha: a mesma lista, com o desenho do caminho de cada dia em cima.
-      const trilha = roteiro.vista === "trilha";
-      // Orçamento de estrada: quanto do tempo vai em estrada, com a marca do limite na barra.
-      let orcamento = "";
+      const parada = (x, dia) => {
+        const l = x.y.l;
+        const id = `rtp-${dia.i}-${x.n}`;
+        const open = abertos.has(`l:${l.nome}`);
+        const foto = fotoDoLugar(l);
+        const g = fichaDe(l);
+        const obrig = l.prioridade === "obrigatorio";
+        const certo = diaCerto(l.dica);
+        return `<li class="rt-parada ${obrig ? "obrig" : ""}">
+            <span class="rt-num" aria-hidden="true">${x.n}</span>
+            <button type="button" class="rt-abre" id="${id}" data-acao="rt-parada" data-lugar="${esc(l.nome)}" aria-expanded="${open}" aria-controls="${id}-mais">
+              <span class="rt-foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ico("alfinete")}</span>
+              <span class="rt-texto">
+                <span class="rt-nome"><span class="sr">Parada ${x.n}: </span><span lang="${LANG}">${esc(l.nome)}</span>${trocados.has(l.nome) ? `<span class="rt-troca">, sua troca</span>` : ""}</span>
+                <span class="rt-meta"><span>${tempoDe(x.y.min)}</span>${x.km !== undefined ? `<span>${x.km < 0.05 ? "ao lado da anterior" : `${formatarDist(x.km)} da anterior`}</span>` : ""}${obrig ? `<span class="rt-estrela">${ico("estrela")}Obrigatório</span>` : ""}</span>
+                ${certo ? `<span class="rt-dia-certo">${ico("calendario")}${certo}</span>` : ""}
+              </span>
+              ${ico("baixo")}
+            </button>
+            <div class="rt-mais" id="${id}-mais" ${open ? "" : "hidden"}>
+              <p class="rt-dica">${esc(l.dica)}</p>
+              ${planoB(l)}
+              ${trocar(x.y)}
+              ${botoesLugar(l.nome)}
+              <div class="rt-acoes">${g ? `<a class="btn" href="#/guia/${g.id}">${ico("livro")}Ver ficha</a>` : ""}<button type="button" class="btn" data-acao="roteiro-tirar" data-lugar="${esc(l.nome)}">${ico("tirar")}Tirar do roteiro</button></div>
+            </div>
+          </li>`;
+      };
+      const item = (it, dia) => {
+        const y = it.y;
+        if (it.tipo === "lugar") return parada(it, dia);
+        if (it.tipo === "continua") return y.continua ? `<li class="rt-trecho">${ico("relogio")}<span>Continua: <strong lang="${LANG}">${esc(y.continua.l.nome)}</strong></span></li>` : "";
+        if (it.tipo === "estradaSegue") return `<li class="rt-trecho rt-estrada">${ico("carro")}<span>Estrada até <strong lang="${LANG}">${esc(y.estradaSegue.l.nome)}</strong>, continua</span></li>`;
+        return `<li class="rt-trecho rt-estrada">${ico("carro")}<span><strong>${formatarTempo(y.estrada.min)} de estrada</strong> até <span lang="${LANG}">${esc(y.ate.l.nome)}</span>, cerca de ${y.estrada.km} km</span></li>`;
+      };
+      const extra = (ex) => (!ex ? "" : ex.tipo === "jantar"
+        ? `<li class="rt-trecho">${ico("talheres")}<span><strong>Jantar${ex.comida ? `: <span lang="${LANG}">${esc(ex.comida.nome)}</span>` : ""}</strong></span></li>`
+        : `<li class="rt-trecho">${ico("relogio")}<span><strong>Tempo livre</strong></span></li>`);
+      // Destaque de cada dia: a obrigatória com foto, senão a primeira com foto.
+      const destaque = (dia) => {
+        if (!dia.paradas.length) return "";
+        const x = dia.paradas.find((q) => q.y.l.prioridade === "obrigatorio" && fotoDoLugar(q.y.l)) || dia.paradas.find((q) => fotoDoLugar(q.y.l)) || dia.paradas[0];
+        const l = x.y.l;
+        const f = fotoDoLugar(l);
+        const certo = diaCerto(l.dica);
+        const rot = TURNOS.find((t) => t[0] === x.turno);
+        return `<article class="rt-destaque" aria-labelledby="rt-dest-${dia.i}">
+            <div class="rt-destaque-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ico("alfinete")}</div>
+            <div class="rt-destaque-corpo">
+              <p class="rt-quando">${ico(x.turno)}${rot ? rot[1] : ""} · ${tempoDe(x.y.min)}</p>
+              <h3 id="rt-dest-${dia.i}" lang="${LANG}">${esc(l.nome)}</h3>
+              <p class="rt-dica">${esc(l.dica)}</p>
+              ${certo ? `<p class="rt-dia-certo">${ico("calendario")}${certo}</p>` : ""}
+            </div>
+          </article>`;
+      };
+      const diaHtml = (dia) => `<section class="rt-dia" id="rt-dia-${dia.i}" aria-labelledby="rt-dia-${dia.i}-t">
+          <div class="rt-dia-titulo"><h2 id="rt-dia-${dia.i}-t" tabindex="-1">Dia ${dia.i + 1}</h2><span>${dia.onde.map(esc).join(" → ")}${dia.paradas.length ? ` · ${plural(dia.paradas.length, "parada", "paradas")}` : ""}${dia.minEstrada ? ` · ${formatarTempo(dia.minEstrada)} de estrada` : ""}</span></div>
+          ${destaque(dia)}
+          ${dia.turnos.map((tu) => `<div class="rt-turno"><h3>${ico(tu.id)}${tu.rotulo}</h3><ol class="rt-linha">${tu.itens.map((it) => item(it, dia)).join("")}${extra(tu.extra)}</ol></div>`).join("")}
+          ${trilhaDoDia(dia)}
+        </section>`;
+      const diasNav = diasR.length > 1 ? `<nav class="rt-dias-nav" aria-label="Dias do roteiro"><ul>${diasR.map((dia, k) => `<li><button type="button" class="rt-dia-chip" data-acao="rt-ir-dia" data-dia="${dia.i}" ${k === 0 ? 'aria-current="true"' : ""}>
+          <strong>Dia ${dia.i + 1}${dia.paradas.some((x) => diaCerto(x.y.l.dica)) ? `${ico("calendario")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.onde[dia.onde.length - 1] || "")}</span>
+        </button></li>`).join("")}</ul></nav>` : "";
+      // Escolhas sempre à vista e discretas: o modo em abas de texto, os dias num passo e uma faixa com as cidades
+      // (ou o limite de estrada). No PC, o passo de dias vai grande para a lateral.
+      const diasTxt = `${roteiro.dias} ${roteiro.dias === 1 ? "dia" : "dias"}`;
+      const passo = (grande) => `<div class="rt-passo ${grande ? "grande" : ""}" role="group" aria-label="Dias de viagem">
+          <button type="button" data-acao="roteiro-dias" data-delta="-1" aria-label="Menos um dia" ${roteiro.dias <= 1 ? "disabled" : ""}>${ico("menos")}</button>
+          <output aria-live="polite">${grande ? `<strong>${roteiro.dias}</strong> <span>${roteiro.dias === 1 ? "dia" : "dias"}</span>` : diasTxt}</output>
+          <button type="button" data-acao="roteiro-dias" data-delta="1" aria-label="Mais um dia" ${roteiro.dias >= DIAS_MAX ? "disabled" : ""}>${ico("soma")}</button>
+        </div>`;
+      const outras = pais.cidades.filter((c) => !cidades.includes(c));
+      const menuAberto = !meu && outras.length > 0 && (rtMenuCidades || !cidades.length);
+      const umaCidade = semTraducao ? "Região" : "Cidade";
+      const faixa = meu
+        ? `<span class="rt-faixa-rot" id="rt-rot-limite">Estrada até</span><span class="rt-chips" role="group" aria-labelledby="rt-rot-limite">${[[0.15, "15%"], [0.25, "25%"], [0.4, "40%"], [null, "Sem limite"]].map(([v, rot]) => `<button type="button" class="rt-chip" data-acao="roteiro-limite" data-limite="${v === null ? "" : v}" aria-pressed="${limite === v}">${limite === v ? ico("check") : ""}${rot}</button>`).join("")}</span>`
+        : `<span class="rt-chips" role="group" aria-label="${semTraducao ? "Regiões escolhidas" : "Cidades escolhidas"}">${cidades.map((c) => `<button type="button" class="rt-chip ativo" data-acao="roteiro-cidade" data-cidade="${esc(c)}" aria-label="Tirar ${esc(c)}">${esc(c)}${ico("tirar")}</button>`).join("")}</span>${outras.length ? `<button type="button" class="rt-chip rt-chip-mais" data-acao="rt-mais-cidade" aria-expanded="${menuAberto}" ${menuAberto ? 'aria-controls="rt-menu-cidades"' : ""}>${ico("soma")}${umaCidade}</button>` : ""}`;
+      const menu = menuAberto ? `<div class="rt-menu-cidades" id="rt-menu-cidades" role="group" aria-label="${semTraducao ? "Somar região" : "Somar cidade"}">${outras.map((c) => `<button type="button" class="rt-chip" data-acao="roteiro-cidade" data-cidade="${esc(c)}">${ico("soma")}${esc(c)}</button>`).join("")}</div>` : "";
+      const controles = `<div class="rt-controles">
+          <div class="rt-linha-modos">
+            <div class="rt-modos" role="group" aria-label="Como montar o roteiro">
+              <button type="button" class="rt-modo" data-acao="roteiro-modo" data-modo="auto" aria-pressed="${roteiro.modo !== "meu"}">Automático</button>
+              <button type="button" class="rt-modo" data-acao="roteiro-modo" data-modo="meu" aria-pressed="${roteiro.modo === "meu"}">Do meu jeito${meus.size ? ` · ${meus.size}` : ""}</button>
+            </div>
+            ${largo ? "" : passo(false)}
+          </div>
+          <div class="rt-faixa">${faixa}</div>
+          ${menu}
+          ${meuVazio ? `<p class="rt-nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático. Marque em <a href="#/guia">Explorar</a>.</p>` : ""}
+        </div>`;
+      // Resumo no estilo Revista de Bordo: 4 números. O cálculo da estrada fica numa nota no fim da lista.
+      let resumo = "";
       if (r) {
+        const visita = [...r.escolhidos].reduce((s, x) => s + x.min, 0);
         const pct = Math.round(r.estrada.fracao * 100);
         const lim = limite === null ? null : Math.round(limite * 100);
-        const escala = Math.min(100, Math.max(50, (lim || 0) * 2, pct + 10));
-        const lugares = `${r.escolhidos.size}${meu && r.escolhidos.size < meus.size ? ` de ${meus.size}` : ""} ${r.escolhidos.size === 1 ? "lugar" : "lugares"}`;
-        orcamento = `<div class="roteiro-orcamento">
-            <p class="orc-topo"><strong>${lugares} · ${dias}</strong><span>estrada ${pct}% do tempo</span></p>
-            <div class="orc-trilho" role="img" aria-label="Estrada: ${pct}% do tempo${lim !== null ? `, limite de ${lim}%` : ", sem limite"}">
-              <span class="orc-uso ${lim !== null && pct > lim ? "passou" : ""}" style="width:${(Math.min(pct, escala) / escala) * 100}%"></span>
-              ${lim !== null ? `<span class="orc-limite" style="left:${(lim / escala) * 100}%"></span>` : ""}
-            </div>
-            <p class="orc-legenda"><span>${lim !== null ? `Limite de ${lim}% do tempo em estrada` : "Sem limite de estrada"}</span><span>${lim === null ? "" : pct <= lim ? `${lim - pct} pontos de folga` : "passou do limite"}</span></p>
-          </div>`;
+        const jant = diasR.reduce((s, d) => s + d.turnos.filter((tu) => tu.extra && tu.extra.tipo === "jantar").length, 0);
+        const passou = lim !== null && pct > lim;
+        resumo = `<dl class="rt-resumo" aria-label="Resumo do roteiro">
+            <div><dt>${r.escolhidos.size === 1 ? "parada" : "paradas"}</dt><dd>${r.escolhidos.size}${meu && r.escolhidos.size < meus.size ? `/${meus.size}` : ""}</dd></div>
+            <div><dt>de visita</dt><dd>${formatarTempo(visita)}</dd></div>
+            <div><dt>${jant === 1 ? "jantar" : "jantares"}</dt><dd>${jant}</dd></div>
+            <div><dt>estrada</dt><dd class="${passou ? "passou" : ""}">${pct}%<span class="sr">${lim !== null ? `, limite de ${lim}%${passou ? ", passou do limite" : ""}` : ", sem limite"}</span></dd></div>
+          </dl>`;
       }
-      // Escolhas do roteiro: abertas enquanto não há roteiro; depois viram uma linha de resumo que abre ao tocar.
-      const ajustes = `<p class="lead">${meu
-          ? "Os lugares que você marcou com Quero ir, na melhor ordem, em manhã, tarde e noite, com o tempo de estrada."
-          : `Escolha as ${nome} e quantos dias vai ficar. O roteiro se monta sozinho: primeiro o obrigatório, depois o recomendado, na ordem do caminho.`}</p>
-        ${meu ? "" : `<div class="filtros" role="group" aria-label="${semTraducao ? "Regiões" : "Cidades"}">${pais.cidades.map((c) => `
-          <button class="btn ${cidades.includes(c) ? "on" : ""}" data-acao="roteiro-cidade" data-cidade="${esc(c)}" aria-pressed="${cidades.includes(c)}">${esc(c)}</button>`).join("")}
-        </div>`}
-        ${meu ? `<div class="filtros" role="group" aria-label="Tempo máximo em estrada"><span class="filtros-rotulo">Estrada, no máximo:</span>${[[0.15, "15%"], [0.25, "25%"], [0.4, "40%"], [null, "Sem limite"]].map(([v, rot]) => `
-          <button class="btn ${limite === v ? "on" : ""}" data-acao="roteiro-limite" data-limite="${v === null ? "" : v}" aria-pressed="${limite === v}">${rot}</button>`).join("")}
-        </div>` : ""}
-        <div class="roteiro-dias" role="group" aria-label="Dias de viagem">
-          <button class="btn" data-acao="roteiro-dias" data-delta="-1" aria-label="Menos um dia" ${roteiro.dias <= 1 ? "disabled" : ""}>−</button>
-          <strong aria-live="polite">${dias}</strong>
-          <button class="btn" data-acao="roteiro-dias" data-delta="1" aria-label="Mais um dia" ${roteiro.dias >= DIAS_MAX ? "disabled" : ""}>+</button>
-        </div>`;
-      const resumo = meu ? `${meus.size} ${meus.size === 1 ? "lugar" : "lugares"} · ${dias}` : `${cidades.join(", ")} · ${dias}`;
       const salvos = roteiro.salvos || [];
       const atual = escolhaRoteiro();
       const salvo = salvos.some((s) => mesmaEscolha(s, atual));
-      const listaSalvos = salvos.length ? `<details class="item roteiro-salvos" data-chave="salvos" ${aberto("salvos")}>
-          <summary>${ico("marcador")}Meus roteiros (${salvos.length})</summary>
-          <ul class="roteiro-salvos-lista">${salvos.map((s, i) => `
-            <li>
-              <button class="roteiro-abrir" data-acao="roteiro-abrir" data-i="${i}">${esc(s.nome)}<small>${s.modo === "meu" ? "Do meu jeito" : "Montar pra mim"}${mesmaEscolha(s, atual) ? " · aberto agora" : ""}</small></button>
-              <button class="btn-tirar" data-acao="roteiro-apagar" data-i="${i}" aria-label="Apagar o roteiro ${esc(s.nome)}">${ico("lixo")}</button>
-            </li>`).join("")}
-          </ul>
+      const recem = salvo && rtRecemSalvo ? "recem-salvo" : "";
+      const salvarIco = r ? `<button type="button" class="rt-salvar-ico ${salvo ? "ativo" : ""} ${recem}" data-acao="roteiro-salvar" aria-pressed="${salvo}" aria-label="Salvar roteiro" title="${salvo ? "Salvo" : "Salvar roteiro"}">${ico(salvo ? "check" : "marcador")}</button>` : "";
+      const salvarBtn = r ? `<button type="button" class="btn rt-salvar ${salvo ? "on" : ""} ${recem}" data-acao="roteiro-salvar" aria-pressed="${salvo}">${ico(salvo ? "check" : "marcador")}${salvo ? "Salvo" : "Salvar roteiro"}</button>` : "";
+      // Apagar um roteiro salvo pede segurar a lixeira (P09-A); um toque curto oferece "Apagar agora".
+      const meusHtml = salvos.length ? `<details class="rt-recolhido rt-meus" data-chave="salvos" ${aberto("salvos")}>
+          <summary>${ico("baixo")}Meus roteiros (${salvos.length})</summary>
+          <ul class="rt-salvos">${salvos.map((s, i) => `<li>
+            <button type="button" class="rt-salvo-abrir" data-acao="roteiro-abrir" data-i="${i}"><strong>${esc(s.nome)}</strong><small>${s.modo === "meu" ? "Do meu jeito" : "Automático"}${mesmaEscolha(s, atual) ? " · aberto agora" : ""}</small></button>
+            <button type="button" class="rt-salvo-apagar" data-segurar="roteiro" data-i="${i}" data-nome="${esc(s.nome)}" aria-label="Apagar o roteiro ${esc(s.nome)}. Segure para confirmar" title="Segure para apagar">${ico("lixo")}<span class="segurar-fundo" aria-hidden="true"></span></button>
+          </li>`).join("")}</ul>
         </details>` : "";
-      return `<p class="kicker">${ico("guia")}Assistente de viagem</p>
-        <h1>Roteiro</h1>
-        ${listaSalvos}
-        <div class="filtros roteiro-modos" role="group" aria-label="Como montar o roteiro">${modo("auto", "Montar pra mim")}${modo("meu", `Do meu jeito${meus.size ? ` (${meus.size})` : ""}`)}</div>
-        ${meuVazio ? `<p class="frase-dica roteiro-aviso">${ico("dica")}<span>Você ainda não marcou nenhum lugar com Quero ir. Enquanto isso, ${r ? "este é o roteiro do <strong>Montar pra mim</strong>" : `o <strong>Montar pra mim</strong> monta um para você: escolha as ${nome} abaixo`}. Toque num lugar e em Quero ir (aqui, em <a href="#/guia">Perto de você</a> ou em <a href="#/lugares">Lugares</a>) para montar do seu jeito.</span></p>` : ""}
-        ${!r ? `${ajustes}${meu ? `<p class="vazio">Toque em uma ou mais ${nome} para começar.</p>` : roteiroVazio()}` : `
-          <details class="item roteiro-ajustes" data-chave="ajustes" ${aberto("ajustes")}>
-            <summary><span class="roteiro-resumo">${esc(resumo)}</span><span class="roteiro-ajustar">Ajustar</span></summary>
-            ${ajustes}
+      // Avisos: no topo só o que pede ação; o resto vai para o fim da lista.
+      const topoAvisos = [];
+      if (semTempo.length) {
+        topoAvisos.push(`<div class="rt-aviso"><p><strong>Não cabe todo o obrigatório.</strong> ${semTempo.length === 1 ? "Ficou de fora" : "Ficaram de fora"}: ${nomesDe(semTempo)}.</p>${comoIncluir ? `<p>${comoIncluir}</p>` : ""}
+          ${aviso && aviso.dias && entramComDias.length ? `<div class="rt-acoes"><button type="button" class="btn" data-acao="roteiro-usar-dias" data-dias="${aviso.dias}">Usar ${aviso.dias} dias</button></div>` : ""}</div>`);
+      }
+      if (meu && r && naoCouberam.length) {
+        topoAvisos.push(`<div class="rt-aviso"><p><strong>Cabem ${r.escolhidos.size} de ${meus.size} lugares.</strong>${naoCouberam.length > r.longe.length ? ` Para todos, uns ${diasPrecisos} dias.` : " Aumente o limite de estrada para incluir."}</p>
+          <details class="rt-recolhido" data-chave="fora" ${aberto("fora")}><summary>${ico("baixo")}${naoCouberam.length} ${naoCouberam.length === 1 ? "não coube" : "não couberam"}</summary>
+            <ul class="rt-fora">${naoCouberam.map((x) => `<li><span lang="${LANG}">${esc(x.l.nome)}</span><span>${r.longe.includes(x) ? "longe demais para o limite" : "sem tempo nos dias"}</span></li>`).join("")}</ul>
           </details>
-          <div class="roteiro-barra">
-            <button class="btn ${salvo ? "on" : ""}" data-acao="roteiro-salvar" aria-pressed="${salvo}">${salvo ? `${ico("check")}Salvo` : `${ico("marcador")}Salvar roteiro`}</button>
-            <button class="btn" data-acao="roteiro-detalhes" aria-pressed="${det}">${det ? "Menos detalhes" : "Mais detalhes"}</button>
-          </div>
-          ${orcamento}
-          ${det ? `<p class="gps-nota">${meu ? "" : `${qtd} ${qtd === 1 ? "obrigatório" : "obrigatórios"}. `}Tempos e estradas são estimativas.</p>` : ""}
-          <div class="filtros roteiro-vista" role="group" aria-label="Como ver o roteiro">
-            <button class="btn ${trilha ? "" : "on"}" data-acao="roteiro-vista" data-vista="linha" aria-pressed="${!trilha}">${ico("lista")}Linha do tempo</button>
-            <button class="btn ${trilha ? "on" : ""}" data-acao="roteiro-vista" data-vista="trilha" aria-pressed="${trilha}">${ico("trilha")}Trilha</button>
-          </div>
-          ${(tirados.length || trocas.length) && !meu ? `<p class="gps-nota">Você ${[tirados.length ? `tirou ${tirados.length} ${tirados.length === 1 ? "lugar" : "lugares"}` : "", trocas.length ? `trocou ${trocas.length}` : ""].filter(Boolean).join(" e ")}. <button class="link-btn" data-acao="roteiro-devolver">Desfazer</button></p>` : ""}
-          ${det && r.longe.length ? `<p class="gps-nota">Para a estrada não passar do limite, ${r.longe.length === 1 ? "ficou de fora" : "ficaram de fora"}: ${r.longe.map((x) => esc(x.l.nome)).join(", ")}.${meu ? " Aumente o limite de estrada para incluir." : " Para incluir, use o Do meu jeito e escolha um limite maior."}</p>` : ""}
-          ${det && limite !== null && r.estrada.fracao > limite ? `<p class="gps-nota">Mesmo com poucos lugares, a estrada passa do limite: as regiões escolhidas são longe umas das outras.</p>` : ""}
-          ${det && visitados ? `<p class="gps-nota">${visitados === 1 ? "Um lugar onde você já foi ficou" : `${visitados} lugares onde você já foi ficaram`} de fora. Para incluir de novo, desmarque Já fui.</p>` : ""}
-          ${semTempo.length ? `<p class="frase-dica roteiro-nota">${ico("aviso")}<span>Não cabe todo o obrigatório: ${semTempo.length === 1 ? "fica de fora" : "ficam de fora"} ${nomesDe(semTempo)}. ${comoIncluir}</span></p>` : ""}
-          ${r.agenda.map((dia, i) => {
-            const onde = [...new Set(dia.flatMap((tu) => tu.itens.map((y) => y.cidade || (y.ate && y.ate.cidade) || (y.estradaSegue && y.estradaSegue.cidade) || (y.continua && y.continua.cidade))).filter(Boolean))];
-            if (!onde.length && dia.every((tu) => !tu.itens.length)) return "";
-            // Distância entre paradas seguidas (a estrada já aparece no trecho dela) e a numeração da trilha.
-            let anterior = null;
-            let paradas = 0;
-            let minEstrada = 0;
-            dia.forEach((tu) => tu.itens.forEach((y) => {
-              if (y.estrada) { minEstrada += y.estrada.min; anterior = null; return; }
-              if (y.estradaSegue) { anterior = null; return; }
-              if (y.continua || !y.l) return;
-              const c = coordsDoLugar(y.l);
-              if (anterior && c) distAnterior.set(y, distanciaKm(anterior, c));
-              anterior = c || null;
-              paradas++;
-              if (trilha) numeroNaTrilha.set(y, paradas);
-            }));
-            return `<section class="item roteiro-dia ${trilha ? "com-trilha" : ""}">
-              <div class="roteiro-dia-topo">
-                <h2>Dia ${i + 1}${onde.length ? ` · ${onde.map(esc).join(" → ")}` : ""}</h2>
-                <p class="roteiro-dia-resumo">${paradas} ${paradas === 1 ? "parada" : "paradas"} · ${minEstrada ? `${formatarTempo(minEstrada)} de estrada` : "sem estrada"}</p>
-              </div>
-              ${trilha ? trilhaDoDia(dia, numeroNaTrilha) : ""}
-              ${dia.map((tu, j) => turno(tu, TURNOS[j][1], onde[onde.length - 1])).join("")}
-            </section>`;
-          }).join("")}
-          ${meu && naoCouberam.length ? `<details class="item roteiro-fora">
-            <summary>${naoCouberam.length} ${naoCouberam.length === 1 ? "lugar não coube" : "lugares não couberam"} · ver</summary>
-            <p class="suave">${r.longe.length ? `${r.longe.length} por estrada demais (veja o limite acima)${naoCouberam.length > r.longe.length ? " e o resto por " : "."}` : ""}${naoCouberam.length > r.longe.length ? `falta de tempo nos ${roteiro.dias} ${roteiro.dias === 1 ? "dia" : "dias"}. Para caber, são uns ${diasPrecisos} dias.` : ""} Sai primeiro o recomendado, depois o obrigatório.</p>
-            <button class="btn btn-gps" data-acao="roteiro-dias" data-delta="1">Adicionar 1 dia</button>
-            <ol class="roteiro-lista">${naoCouberam.map(lugar).join("")}</ol>
-          </details>` : ""}
-          ${!meu && r.sobras.length ? `<details class="item roteiro-fora" data-chave="sobras" ${det || abertos.has("sobras") ? "open" : ""}><summary>Se sobrar tempo: mais ${r.sobras.length} ${r.sobras.length === 1 ? "lugar" : "lugares"}</summary><ol class="roteiro-lista">${r.sobras.map(lugar).join("")}</ol></details>` : ""}`}`;
+          ${roteiro.dias < DIAS_MAX && naoCouberam.length > r.longe.length ? `<div class="rt-acoes"><button type="button" class="btn" data-acao="roteiro-dias" data-delta="1">${ico("soma")}1 dia</button></div>` : ""}</div>`);
+      }
+      const longeObrig = !meu && r ? r.longe.filter((x) => x.l.prioridade === "obrigatorio") : [];
+      if (longeObrig.length) topoAvisos.push(`<p class="rt-nota">Longe demais para 25% de estrada: ${longeObrig.map((x) => `<span lang="${LANG}">${esc(x.l.nome)}</span>`).join(", ")}. Para incluir, use o Do meu jeito com um limite maior.</p>`);
+      const fimNotas = [];
+      if (r && limite !== null && r.estrada.fracao > limite) fimNotas.push(`Mesmo com poucos lugares, a estrada passa do limite: as ${nome} escolhidas ficam longe umas das outras.`);
+      if ((tirados.length || trocas.length) && !meu) fimNotas.push(`Você ${[tirados.length ? `tirou ${plural(tirados.length, "lugar", "lugares")}` : "", trocas.length ? `trocou ${trocas.length}` : ""].filter(Boolean).join(" e ")}. <button type="button" class="link-btn" data-acao="roteiro-devolver">Voltar ao que o app montou</button>`);
+      if (visitados) fimNotas.push(`Sem ${visitados === 1 ? "o lugar" : `os ${visitados} lugares`} onde você já foi.`);
+      if (r) fimNotas.push("Tempos e estradas são estimativas: a estrada é a linha reta vezes 1,3, a 70 km/h.");
+      const sobras = !meu && r && r.sobras.length ? `<details class="rt-recolhido" data-chave="sobras" ${aberto("sobras")}>
+          <summary>${ico("baixo")}Se sobrar tempo: mais ${plural(r.sobras.length, "lugar", "lugares")}</summary>
+          <ul class="rt-fora">${r.sobras.map((x) => { const g = fichaDe(x.l); return `<li>${g ? `<a href="#/guia/${g.id}" lang="${LANG}">${esc(x.l.nome)}</a>` : `<span lang="${LANG}">${esc(x.l.nome)}</span>`}<span>${tempoDe(x.min)} · ${esc(x.cidade)}</span></li>`; }).join("")}</ul>
+        </details>` : "";
+      const lateral = largo
+        ? `<div class="rt-lateral">${passo(true)}${resumo}${salvarBtn}${meusHtml}</div>`
+        : (r ? `<div class="rt-resumo-linha">${resumo}${salvarIco}</div>` : "");
+      const corpo = r
+        ? `<div class="rt-dias-wrap">${diasNav}<div class="rt-dias">${topoAvisos.join("")}${diasR.map(diaHtml).join("")}${sobras}${fimNotas.map((t) => `<p class="rt-nota">${t}</p>`).join("")}${largo ? "" : meusHtml}</div></div>`
+        : `${roteiroVazio()}${largo ? "" : meusHtml}`;
+      return `<h1 class="sr">Roteiro ${prep(pais, "de")}</h1>
+        <div class="rt ${largo ? "largo" : ""}">
+          <div class="rt-topo">${controles}</div>
+          ${lateral}
+          ${corpo}
+        </div>`;
     },
     album(param) {
       const barra = (k, rotulo) => `<div class="album-barra">
@@ -2644,6 +2689,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Na fileira de sub-abas que rola no celular, a ativa fica à vista.
     const subAtiva = main.querySelector(".subaba.ativa");
     if (subAtiva) subAtiva.parentElement.scrollLeft = subAtiva.offsetLeft - subAtiva.parentElement.offsetLeft - 16;
+    observarDiasRoteiro();
     const temaAtivo = main.querySelector(".fl-temas-cel [aria-current]");
     const trilhoTemas = temaAtivo && temaAtivo.closest(".fl-temas-cel");
     if (trilhoTemas) trilhoTemas.scrollLeft = temaAtivo.offsetLeft - trilhoTemas.offsetLeft - 16;
@@ -2653,6 +2699,28 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (ativa) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
+  }
+
+  // P04-A: a régua de dias marca o dia que está sendo lido.
+  let obsDias = null;
+  function observarDiasRoteiro() {
+    if (obsDias) { obsDias.disconnect(); obsDias = null; }
+    if (typeof IntersectionObserver === "undefined" || !main.querySelectorAll) return;
+    const secoes = main.querySelectorAll(".rt-dia");
+    if (!secoes.length || !main.querySelector(".rt-dia-chip")) return;
+    obsDias = new IntersectionObserver((ents) => {
+      ents.filter((e) => e.isIntersecting).forEach((e) => {
+        const i = e.target.id.replace("rt-dia-", "");
+        main.querySelectorAll(".rt-dia-chip").forEach((b) => {
+          if (b.dataset.dia === i) {
+            b.setAttribute("aria-current", "true");
+            const trilho = b.closest("ul");
+            if (trilho && trilho.scrollWidth > trilho.clientWidth) trilho.scrollLeft = b.parentElement.offsetLeft - trilho.offsetLeft - 16;
+          } else b.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-25% 0px -65% 0px" });
+    secoes.forEach((x) => obsDias.observe(x));
   }
 
   // Mapa da capa do álbum: o contorno vai se enchendo com a bandeira, de baixo para cima, na proporção das figurinhas
@@ -2798,8 +2866,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       roteiro.cidades = pais.cidades.slice(0, 2);
       salvarRoteiro();
       render();
-      const alvo = main.querySelector(".roteiro-ajustes summary") || main.querySelector("h1");
-      if (alvo) alvo.focus({ preventScroll: true });
+      focarVisivel("#rt-dia-0-t", ".rt-modo");
       return;
     }
     if (b.dataset.acao === "quiz-responder") {
@@ -2915,15 +2982,58 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       return render();
     }
     if (b.dataset.acao === "roteiro-cidade") {
+      // Somar põe o foco na cidade nova, já na faixa; tirar põe na seguinte (ou no "+ Cidade").
       const c = b.dataset.cidade;
-      roteiro.cidades = roteiro.cidades.includes(c) ? roteiro.cidades.filter((x) => x !== c) : [...roteiro.cidades, c];
+      const tirar = roteiro.cidades.includes(c);
+      const vizinha = tirar ? [...main.querySelectorAll(".rt-chips [data-acao='roteiro-cidade']")].map((x) => x.dataset.cidade).filter((x) => x !== c)[0] : null;
+      roteiro.cidades = tirar ? roteiro.cidades.filter((x) => x !== c) : [...roteiro.cidades, c];
       salvarRoteiro();
-      return render();
+      render();
+      if (tirar) focarVisivel(vizinha ? `.rt-chips [data-cidade="${CSS.escape(vizinha)}"]` : ".rt-chip-mais", ".rt-chip-mais", ".rt-modo");
+      else focarVisivel(`.rt-chips [data-cidade="${CSS.escape(c)}"]`, ".rt-modo");
+      return;
     }
     if (b.dataset.acao === "roteiro-dias") {
-      roteiro.dias = Math.min(DIAS_MAX, Math.max(1, roteiro.dias + Number(b.dataset.delta)));
+      const delta = b.dataset.delta;
+      const doPasso = Boolean(b.closest(".rt-passo"));
+      roteiro.dias = Math.min(DIAS_MAX, Math.max(1, roteiro.dias + Number(delta)));
       salvarRoteiro();
-      return render();
+      render();
+      if (doPasso) focarVisivel(`.rt-passo [data-delta="${delta}"]`, ".rt-passo [data-acao='roteiro-dias']");
+      else focarVisivel(".rt-dias h2", ".rt-modo");
+      return;
+    }
+    if (b.dataset.acao === "roteiro-usar-dias") {
+      roteiro.dias = Math.min(DIAS_MAX, Math.max(1, Number(b.dataset.dias)));
+      salvarRoteiro();
+      render();
+      focarVisivel("#rt-dia-0-t", ".rt-modo");
+      return avisar(`Roteiro com ${roteiro.dias} dias.`);
+    }
+    // P04-A: a parada abre ali mesmo, sem redesenhar a tela; Esc fecha e devolve o foco.
+    if (b.dataset.acao === "rt-parada") {
+      const mais = document.getElementById(b.getAttribute("aria-controls"));
+      const abrir = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(abrir));
+      if (mais) mais.hidden = !abrir;
+      if (abrir) abertos.add(`l:${b.dataset.lugar}`);
+      else abertos.delete(`l:${b.dataset.lugar}`);
+      return;
+    }
+    if (b.dataset.acao === "rt-ir-dia") {
+      const alvo = document.getElementById(`rt-dia-${b.dataset.dia}`);
+      if (!alvo) return;
+      main.querySelectorAll(".rt-dia-chip").forEach((x) => (x === b ? x.setAttribute("aria-current", "true") : x.removeAttribute("aria-current")));
+      alvo.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const h = alvo.querySelector("h2");
+      if (h) h.focus({ preventScroll: true });
+      return;
+    }
+    if (b.dataset.acao === "rt-mais-cidade") {
+      rtMenuCidades = b.getAttribute("aria-expanded") !== "true";
+      render();
+      focarVisivel(rtMenuCidades ? "#rt-menu-cidades .rt-chip" : ".rt-chip-mais", ".rt-chip-mais");
+      return;
     }
     // Ouvir a história: o mesmo botão para a leitura. Ao terminar, volta a "Ouvir" sem tirar o foco de quem usa teclado.
     if (b.dataset.acao === "narrar") {
@@ -3002,22 +3112,19 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (aba) aba.focus({ preventScroll: true });
       return;
     }
-    if (b.dataset.acao === "roteiro-vista") {
-      roteiro.vista = b.dataset.vista === "trilha" ? "trilha" : "linha";
-      salvarRoteiro();
-      render();
-      const botao = main.querySelector(`[data-acao="roteiro-vista"][data-vista="${roteiro.vista}"]`);
-      if (botao) botao.focus({ preventScroll: true });
-      return;
-    }
     if (b.dataset.acao === "roteiro-limite") {
       roteiro.limite = b.dataset.limite === "" ? null : Number(b.dataset.limite);
       salvarRoteiro();
-      return render();
+      render();
+      focarVisivel(`.rt-chips [data-limite="${b.dataset.limite}"]`);
+      return;
     }
     if (b.dataset.acao === "roteiro-tirar") {
       // No Do meu jeito, tirar é desmarcar o Quero ir; no automático, o lugar fica de fora até Devolver.
       const nome = b.dataset.lugar;
+      const antes = { quero: [...queroIr], tirados: [...(roteiro.tirados || [])], trocas: [...(roteiro.trocas || [])] };
+      const dia = b.closest(".rt-dia");
+      const idDia = dia ? dia.id : "";
       if (modoMeu()) {
         queroIr = queroIr.filter((x) => x !== nome);
         salvarMarcas();
@@ -3028,8 +3135,24 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         roteiro.tirados = [...new Set([...(roteiro.tirados || []), t ? t.de : nome])];
         salvarRoteiro();
       }
-      avisar(`${nome} saiu do roteiro`);
-      return render();
+      abertos.delete(`l:${nome}`);
+      render();
+      const volta = focarVisivel(idDia ? `#${idDia} h2` : ".rt-dias h2", ".rt-dias h2", ".rt-modo");
+      avisar(`${nome} saiu do roteiro.`, {
+        acao: () => {
+          queroIr = antes.quero;
+          roteiro.tirados = antes.tirados;
+          roteiro.trocas = antes.trocas;
+          salvarMarcas();
+          salvarRoteiro();
+          abertos.add(`l:${nome}`);
+          render();
+          focarVisivel(`.rt-abre[data-lugar="${CSS.escape(nome)}"]`, ".rt-dias h2");
+          avisar("Desfeito.");
+        },
+        volta,
+      });
+      return;
     }
     if (b.dataset.acao === "roteiro-trocar") {
       const { de, para } = b.dataset;
@@ -3057,12 +3180,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       avisar("Roteiro como o app montou");
       return render();
     }
-    if (b.dataset.acao === "roteiro-detalhes") {
-      roteiro.detalhes = !roteiro.detalhes;
-      [...abertos].filter((k) => /^l:/.test(k)).forEach((k) => abertos.delete(k));
-      salvarRoteiro();
-      return render();
-    }
     if (b.dataset.acao === "roteiro-salvar") {
       // Tocar de novo em "Salvo" tira de Meus roteiros.
       const atual = escolhaRoteiro();
@@ -3075,10 +3192,14 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const dias = `${atual.dias} ${atual.dias === 1 ? "dia" : "dias"}`;
         const nome = atual.modo === "meu" ? `Do meu jeito: ${atual.lugares.length} lugares, ${dias}` : `${atual.cidades.join(", ")}: ${dias}`;
         roteiro.salvos.unshift({ ...atual, nome, em: new Date().toISOString().slice(0, 10) });
+        rtRecemSalvo = true;
         avisar("Roteiro salvo neste aparelho");
       }
       salvarRoteiro();
-      return render();
+      render();
+      rtRecemSalvo = false;
+      focarVisivel('[data-acao="roteiro-salvar"]');
+      return;
     }
     if (b.dataset.acao === "roteiro-abrir") {
       const s = roteiro.salvos[+b.dataset.i];
@@ -3098,18 +3219,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       salvarRoteiro();
       avisar(`Aberto: ${s.nome}`);
       render();
-      return window.scrollTo(0, 0);
-    }
-    if (b.dataset.acao === "roteiro-apagar") {
-      const [s] = roteiro.salvos.splice(+b.dataset.i, 1);
-      salvarRoteiro();
-      avisar(`Apagado: ${s.nome}`);
-      return render();
+      window.scrollTo(0, 0);
+      focarVisivel("#rt-dia-0-t", ".rt-modo");
+      return;
     }
     if (b.dataset.acao === "roteiro-modo") {
       roteiro.modo = b.dataset.modo;
       salvarRoteiro();
-      return render();
+      render();
+      focarVisivel(`.rt-modo[data-modo="${b.dataset.modo}"]`);
+      return;
     }
     if (b.dataset.acao === "album-nivel") {
       nivelAlbum = b.dataset.nivel;
@@ -3222,11 +3341,29 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (linha) linha.focus({ preventScroll: true });
       return;
     }
+    // Roteiro (P04-A): Esc fecha a parada aberta ou a lista de cidades e devolve o foco a quem abriu.
+    const ativo = document.activeElement;
+    if ($("#mostrar").hidden && ativo && main.contains(ativo) && !document.querySelector("dialog[open]")) {
+      const mais = ativo.closest(".rt-mais") || (ativo.matches(".rt-abre[aria-expanded='true']") ? document.getElementById(ativo.getAttribute("aria-controls")) : null);
+      if (mais) {
+        const botao = main.querySelector(`[aria-controls="${mais.id}"]`);
+        if (botao) { botao.click(); botao.focus({ preventScroll: true }); }
+        return;
+      }
+      if (rtMenuCidades && (ativo.closest("#rt-menu-cidades") || ativo.matches(".rt-chip-mais"))) {
+        rtMenuCidades = false;
+        render();
+        focarVisivel(".rt-chip-mais");
+        return;
+      }
+    }
     fecharMostrar();
   });
   // Ao cruzar 960 px, o Falar troca entre cartão na linha e painel ao lado.
   MQ_PAINEL.addEventListener("change", () => {
     if (main.querySelector(".falar") && !$("#busca").value) { falarAberta = -1; render(); }
+    // O Roteiro troca entre a lateral do PC e o resumo em linha do celular.
+    else if (main.dataset.tela === "roteiro" && !$("#busca").value) render();
   });
 
   main.addEventListener("keydown", (e) => {
@@ -3510,7 +3647,38 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       volta: main.querySelector('.ficha-pe [data-acao="fui"]'),
     });
   }
+  // Roteiro salvo (P04-A): segurar a lixeira apaga, com Desfazer; toque curto oferece "Apagar agora".
+  function apagarRoteiro(i, teclado) {
+    roteiro.salvos = roteiro.salvos || [];
+    const [s] = roteiro.salvos.splice(i, 1);
+    if (!s) return;
+    salvarRoteiro();
+    abertos.add("salvos");
+    render();
+    const volta = focarVisivel(".rt-meus summary", '[data-acao="roteiro-salvar"]', ".rt-modo");
+    avisar(`Apagado: ${s.nome}.`, {
+      acao: () => {
+        roteiro.salvos.splice(i, 0, s);
+        salvarRoteiro();
+        abertos.add("salvos");
+        render();
+        focarVisivel(`.rt-salvo-abrir[data-i="${i}"]`, ".rt-meus summary");
+        avisar("Desfeito.");
+      },
+      focar: teclado,
+      volta,
+    });
+  }
   function oferecerTirar(btn, teclado) {
+    if (btn.dataset.segurar === "roteiro") {
+      if (acabouDeSegurar) return;
+      avisar("Para apagar, segure a lixeira.", { acao: () => apagarRoteiro(Number(btn.dataset.i), teclado), rotulo: "Apagar agora", focar: teclado, volta: btn });
+      // O aviso não pode cobrir a lixeira que ele manda segurar.
+      const aviso = $("#aviso").getBoundingClientRect();
+      const r = btn.getBoundingClientRect();
+      if (r.bottom > aviso.top - 8 && r.top < aviso.bottom) window.scrollBy(0, r.bottom - aviso.top + 16);
+      return;
+    }
     if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
     avisar("Para tirar do álbum, segure o carimbo.", { acao: () => tirarDoAlbum(btn.dataset.lugar, teclado), rotulo: "Tirar do álbum", focar: teclado, volta: btn });
   }
@@ -3533,7 +3701,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     setTimeout(() => { acabouDeSegurar = false; }, 400);
     btn.classList.remove("segurando");
     try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
-    tirarDoAlbum(btn.dataset.lugar, teclado);
+    if (btn.dataset.segurar === "roteiro") apagarRoteiro(Number(btn.dataset.i), teclado);
+    else tirarDoAlbum(btn.dataset.lugar, teclado);
   }
   main.addEventListener("pointerdown", (e) => {
     const b = e.target.closest("[data-segurar]");
