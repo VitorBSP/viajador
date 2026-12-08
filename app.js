@@ -1454,8 +1454,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     pensando = false;
     if (location.hash.startsWith("#/ia")) {
       render();
-      const mensagens = main.querySelectorAll(".chat-msg");
-      const ultima = mensagens[mensagens.length - 1];
+      const blocos = main.querySelectorAll(".gu-bloco");
+      const ultima = blocos[blocos.length - 1];
       if (ultima) ultima.scrollIntoView({ block: "start" });
       if (lerEmVoz && conversa[conversa.length - 1].quem === "guia") narrar([texto.replace(/[*_#]/g, "")]);
     }
@@ -1509,78 +1509,108 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         if (/historia|nasceu|revolucao|oriental|conta a/.test(n)) return "livro";
         return "guia";
       };
-      const fotoDe = (t) => { const id = lugaresCitados(t)[0]; return id ? fotoLugar(id) : null; };
-      const cartaoLugar = (id) => {
+      // P06-C · Pato viajante: o pato do loading é o rosto do GuIA; estado Online/Pensando/Sem internet no cabeçalho;
+      // a conversa vira um caderno (cada pergunta é um título) e os lugares citados vêm em fotos. No PC (≥ 1024 px),
+      // uma lateral com "Nova conversa" e as perguntas desta conversa.
+      const estado = !navigator.onLine ? "offline" : pensando ? "pensando" : "online";
+      const estadoTxt = { offline: "Sem internet", pensando: "Pensando", online: "Online" }[estado];
+      const pato = `<span class="gu-pato" aria-hidden="true"><img src="img/duck-loading.webp" alt=""></span>`;
+      const fotoLugarCard = (id) => {
         const g = pontos().find((x) => x.id === id);
         if (!g) return "";
         const l = lugarDo(g);
         const foto = fotoLugar(id);
         const quero = queroIr.includes(g.lugar);
-        return `<article class="chat-lugar">
-            ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<span class="chat-lugar-emoji" aria-hidden="true">${l.icone}</span>`}
-            <div class="chat-lugar-texto">
-              <strong lang="${LANG}">${esc(g.lugar)}</strong>
-              <small>${esc(g.resumo)}</small>
-              <div class="chat-lugar-acoes">
-                <a class="btn" href="#/guia/${id}">${ico("livro")}Ver história</a>
-                ${jaFui[g.lugar] ? `<span class="chat-fui">${ico("check")}Já fui</span>` : `<button class="btn ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}Quero ir</button>`}
-              </div>
+        return `<article class="gu-lugar">
+            <div class="gu-lugar-foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ico("alfinete")}</div>
+            <strong lang="${LANG}">${esc(g.lugar)}</strong>
+            <small>${esc(l.cidade || "")}</small>
+            <div class="gu-lugar-acoes">
+              <a class="btn" href="#/guia/${id}">${ico("livro")}Ver ficha</a>
+              ${jaFui[g.lugar] ? `<span class="chat-fui">${ico("check")}Já fui</span>` : `<button class="btn ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}Quero ir</button>`}
             </div>
           </article>`;
       };
-      const avatar = `<span class="chat-avatar" aria-hidden="true">${ico("guia")}</span>`;
-      const mensagem = (m, i) => m.quem === "eu"
-        ? `<div class="chat-msg chat-eu"><p>${esc(m.texto)}</p></div>`
-        : `<div class="chat-linha">${avatar}
-            <div class="chat-msg chat-${m.quem}">
-              <p>${m.quem === "guia" ? formatarResposta(m.texto) : esc(m.texto)}</p>
-              ${m.quem === "guia" ? `<button class="chat-ouvir" data-acao="ia-ouvir" data-i="${i}">${ico("ouvir")}Ouvir</button>` : ""}
-            </div>
-          </div>
-          ${(m.lugares || []).map(cartaoLugar).join("")}`;
+      // Caderno: cada pergunta com a resposta logo abaixo.
+      const blocos = [];
+      conversa.forEach((m, i) => {
+        if (m.quem === "eu") blocos.push({ pergunta: m.texto, resp: null, ri: -1 });
+        else if (blocos.length) Object.assign(blocos[blocos.length - 1], { resp: m, ri: i });
+      });
+      const respostaHtml = (x) => {
+        if (!x.resp) return pensando ? duckLoading("O Duck está procurando no mapa…", true) : "";
+        if (x.resp.quem !== "guia") return `<p class="gu-erro">${esc(x.resp.texto)}</p>`;
+        const fotos = (x.resp.lugares || []).map(fotoLugarCard).join("");
+        return `<div class="gu-resposta">
+            <p>${formatarResposta(x.resp.texto)}</p>
+            <button class="chat-ouvir" data-acao="ia-ouvir" data-i="${x.ri}">${ico("ouvir")}Ouvir</button>
+          </div>${fotos ? `<div class="gu-fotos">${fotos}</div>` : ""}`;
+      };
+      const caderno = blocos.map((x, k) => `<article class="gu-bloco" id="gu-pergunta-${k}">
+          <h2 class="gu-pergunta" tabindex="-1">${esc(x.pergunta)}</h2>
+          ${respostaHtml(x)}
+        </article>`).join("");
+      // Sugestões por tema (sem conversa).
+      const TEMAS_IA = [["alfinete", "Por perto"], ["talheres", "Comer e beber"], ["balao", "Jeito de falar"], ["livro", "História"], ["mate", "Costumes"], ["guia", "Outras"]];
+      const grupos = TEMAS_IA.map(([ic, nome]) => [ic, nome, sugestoes.filter((x) => iconeDe(x) === ic)]).filter((g) => g[2].length);
+      const temas = `<div class="gu-temas">${grupos.map(([ic, nome, itens]) => `<section class="gu-tema">
+          <h2>${ico(ic)}${nome}</h2>
+          <ul>${itens.map((x) => `<li><button data-acao="ia-sugestao" data-pergunta="${esc(x)}" ${pensando || estado === "offline" || !livres ? "disabled" : ""}><span>${esc(x)}</span>${ico("seta")}</button></li>`).join("")}</ul>
+        </section>`).join("")}</div>`;
+      const perguntas = blocos.map((x) => x.pergunta);
+      const lado = `<nav class="gu-lado" aria-label="Conversas do GuIA">
+          <button class="gu-nova" data-acao="ia-limpar" ${conversa.length && !pensando ? "" : "disabled"}>${ico("mais")}Nova conversa</button>
+          <h2>Nesta conversa</h2>
+          ${perguntas.length ? `<ol>${perguntas.map((x, k) => `<li><button data-acao="ia-ir" data-k="${k}">${esc(x)}</button></li>`).join("")}</ol>` : `<p>Suas perguntas aparecem aqui.</p>`}
+        </nav>`;
       const raio = 15;
       const volta = 2 * Math.PI * raio;
       const anel = `<span class="chat-cota" role="img" aria-label="${livres} de ${LIMITE_IA} perguntas livres hoje neste aparelho">
           <svg viewBox="0 0 38 38" aria-hidden="true"><circle class="cota-fundo" cx="19" cy="19" r="${raio}"/><circle class="cota-valor" cx="19" cy="19" r="${raio}" stroke-dasharray="${((livres / LIMITE_IA) * volta).toFixed(1)} ${volta.toFixed(1)}"/></svg>
           <b aria-hidden="true">${livres}</b>
         </span>`;
-      return `<header class="chat-topo">
-          <span class="chat-avatar grande" aria-hidden="true">${ico("guia")}</span>
-          <span class="chat-titulo"><h1>Gu<span class="ia">IA</span> Turístico</h1><small>Responde com o conteúdo do Viajador</small></span>
-          <details class="selo-pro-info">
-            <summary class="selo-pro">Duck AI PRO · em breve</summary>
-            <p>No futuro, o Duck AI PRO deve trazer GuIA sem limite de perguntas e sincronização dos roteiros e do álbum entre aparelhos. Sem data definida, e nada do que já é gratuito vai sair do app.</p>
-          </details>
-        </header>
-        ${supabaseOnline() ? "" : `<p class="frase-dica">O GuIA Turístico ainda não foi configurado.</p>`}
-        ${navigator.onLine ? "" : `<p class="aviso-rede" id="ia-sem-rede">${ico("aviso")}<span>Sem internet agora. O GuIA responde quando a conexão voltar; frases, lugares, roteiro e álbum seguem funcionando.</span></p>`}
-        <div class="chat">${conversa.length ? conversa.map(mensagem).join("") : `
-          <p class="lead">Pergunte sobre os lugares, a história e ${semTraducao ? "o jeito de falar daqui" : "como falar"}. As respostas usam o conteúdo do Viajador.</p>
-          <div class="chat-sugestoes">${sugestoes.map((x) => { const f = fotoDe(x); return `
-            <button class="chat-sugestao" data-acao="ia-sugestao" data-pergunta="${esc(x)}" ${pensando ? "disabled" : ""}>
-              ${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span class="chat-sugestao-icone" aria-hidden="true">${ico(iconeDe(x))}</span>`}
-              <span>${esc(x)}</span>
-            </button>`; }).join("")}
-          </div>`}
-          ${pensando ? duckLoading("O Duck está procurando no mapa…", true) : ""}
-        </div>
-        ${conversa.length && restantes.length ? `<div class="chat-chips" role="group" aria-label="Outras perguntas">${restantes.map((x) => `
-          <button class="chip-sugestao" data-acao="ia-sugestao" data-pergunta="${esc(x)}" ${pensando ? "disabled" : ""}>${esc(x)}</button>`).join("")}</div>` : ""}
-        <div class="chat-entrada">
-          <label class="sr" for="pergunta-ia">Sua pergunta</label>
-          <div class="chat-campo">
-            <textarea id="pergunta-ia" rows="1" maxlength="500" placeholder="Pergunte ao guia…" ${pensando ? "disabled" : ""}></textarea>
-            ${Reconhecimento ? `<button class="chat-icone" data-acao="ia-falar" aria-label="Falar a pergunta" ${pensando ? "disabled" : ""}>${ico("microfone")}</button>` : ""}
-            ${anel}
-            <button class="chat-enviar" data-acao="ia-enviar" aria-label="Perguntar" ${pensando || !livres ? "disabled" : ""}>${ico("enviar")}</button>
+      const aviso = estado === "offline"
+        ? `<div class="gu-aviso" role="note" id="ia-sem-rede"><strong>${ico("aviso")}Sem internet agora</strong>
+            <p>O GuIA precisa de rede para responder. ${semTraducao ? "Palavras" : "Frases"}, lugares, roteiro e álbum seguem funcionando sem internet.</p>
+            <a class="btn" href="#/">Abrir ${semTraducao ? "Vocabulário" : "Falar"}</a></div>`
+        : !livres ? `<div class="gu-aviso" role="note"><strong>Acabaram as perguntas de hoje</strong><p>São ${LIMITE_IA} por dia neste aparelho; amanhã libera de novo. O resto do app continua igual.</p></div>` : "";
+      return `<div class="gu ${conversa.length ? "" : "vazia"}" data-estado="${estado}">
+        ${lado}
+        <div class="gu-col">
+          <header class="gu-cab">
+            ${pato}
+            <div class="gu-cab-txt"><h1>Gu<span class="ia">IA</span> Turístico</h1><p class="gu-estado" aria-live="polite"><span class="gu-ponto" aria-hidden="true"></span>${estadoTxt}</p></div>
+            <details class="selo-pro-info">
+              <summary class="selo-pro" aria-label="Duck AI PRO, em breve">Duck AI PRO</summary>
+              <p>Em breve. No futuro, o Duck AI PRO deve trazer GuIA sem limite de perguntas e sincronização dos roteiros e do álbum entre aparelhos. Sem data definida, e nada do que já é gratuito vai sair do app.</p>
+            </details>
+          </header>
+          ${supabaseOnline() ? "" : `<p class="frase-dica">O GuIA Turístico ainda não foi configurado.</p>`}
+          ${aviso}
+          ${conversa.length ? `<section class="gu-caderno" aria-label="Conversa">${caderno}</section>` : `
+            <p class="gu-saudacao" aria-hidden="true">Para onde vamos hoje?</p>
+            <p class="lead gu-lead">Pergunte sobre os lugares, a história e ${semTraducao ? "o jeito de falar daqui" : "como falar"}. As respostas usam o conteúdo do Viajador.</p>
+            ${temas}`}
+          ${conversa.length && restantes.length && !pensando && estado !== "offline" && livres ? `<div class="chat-chips" role="group" aria-label="Outras perguntas">${restantes.map((x) => `
+            <button class="chip-sugestao" data-acao="ia-sugestao" data-pergunta="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+          <div class="chat-entrada">
+            <label class="sr" for="pergunta-ia">Sua pergunta</label>
+            <div class="chat-campo">
+              <textarea id="pergunta-ia" rows="1" maxlength="500" placeholder="${estado === "offline" ? "Sem internet agora" : "Pergunte ao GuIA"}" ${pensando ? "disabled" : ""}></textarea>
+              ${Reconhecimento ? `<button class="chat-icone" data-acao="ia-falar" aria-label="Falar a pergunta" ${pensando ? "disabled" : ""}>${ico("microfone")}</button>` : ""}
+              ${anel}
+              <button class="chat-enviar" data-acao="ia-enviar" aria-label="Perguntar" ${pensando || !livres ? "disabled" : ""}>${ico("enviar")}</button>
+            </div>
+            <p class="gu-nota">O GuIA pode errar. Confirme horários e preços no local.</p>
+            <div class="chat-opcoes">
+              <label class="chat-opcao"><input type="checkbox" data-acao="ia-voz" ${lerEmVoz ? "checked" : ""}> Ler as respostas em voz alta</label>
+              <button class="link-btn" data-acao="gps">${posicao ? "Atualizar localização" : "Usar minha localização"}</button>
+              ${conversa.length ? `<button class="link-btn gu-limpar" data-acao="ia-limpar" ${pensando ? "disabled" : ""}>Nova conversa</button>` : ""}
+            </div>
           </div>
-          <div class="chat-opcoes">
-            <label class="chat-opcao"><input type="checkbox" data-acao="ia-voz" ${lerEmVoz ? "checked" : ""}> Ler as respostas em voz alta</label>
-            <button class="link-btn" data-acao="gps">${posicao ? "Atualizar localização" : "Usar minha localização"}</button>
-            ${conversa.length ? `<button class="link-btn" data-acao="ia-limpar">Nova conversa</button>` : ""}
-          </div>
+          <p class="gps-nota">${livres ? `Restam ${livres} de ${LIMITE_IA} perguntas hoje neste aparelho` : "Acabaram as perguntas de hoje neste aparelho; amanhã libera de novo"}, e elas passam pelo Google Gemini.</p>
         </div>
-        <p class="gps-nota">O guia pode errar. Confirme horários e preços no local. ${livres ? `Restam ${livres} de ${LIMITE_IA} perguntas hoje neste aparelho` : "Acabaram as perguntas de hoje neste aparelho; amanhã libera de novo"}, e elas passam pelo Google Gemini.</p>`;
+      </div>`;
     },
     creditos() {
       const linha = (nome, c) => `<li>${esc(nome)}: ${esc(c.autor || "autor não informado")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></li>`;
@@ -2806,7 +2836,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (b.dataset.acao === "ia-ouvir") return narrar([conversa[+b.dataset.i].texto.replace(/[*_#]/g, "")]);
     if (b.dataset.acao === "ia-limpar") {
       conversa = [];
-      return render();
+      render();
+      const campo = $("#pergunta-ia");
+      if (campo) campo.focus({ preventScroll: true });
+      return;
+    }
+    // Lateral do GuIA no PC: leva à pergunta no caderno, com o foco no título dela.
+    if (b.dataset.acao === "ia-ir") {
+      const h = main.querySelector(`#gu-pergunta-${+b.dataset.k} .gu-pergunta`);
+      if (h) { h.scrollIntoView({ block: "start", behavior: semMovimento() ? "auto" : "smooth" }); h.focus({ preventScroll: true }); }
+      return;
     }
     if (b.dataset.acao === "ia-voz") {
       lerEmVoz = b.checked;
@@ -3416,7 +3455,11 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const redeMudou = () => {
       if (atlas.open) atlasNota();
       const campo = $("#pergunta-ia");
-      if (location.hash === "#/ia" && !$("#busca").value && campo && !campo.value && document.activeElement !== campo) render();
+      if (location.hash !== "#/ia" || $("#busca").value || !campo || campo.value) return;
+      const tinhaFoco = document.activeElement === campo;
+      render();
+      const novo = $("#pergunta-ia");
+      if (tinhaFoco && novo) novo.focus({ preventScroll: true });
     };
     window.addEventListener("online", redeMudou);
     window.addEventListener("offline", redeMudou);

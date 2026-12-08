@@ -1732,3 +1732,97 @@ button.fl-btn:hover { background: var(--bg-secondary); }
   .aba-bandeira { display: block; position: absolute; top: -3px; right: 4px; line-height: 0; }
   .aba-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--cartao); }
 }
+
+/* =========================================================================
+   P06-C · GuIA "Pato viajante"
+   ========================================================================= */
+.gu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.gu-lado { display: none; }
+.gu-col { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.gu-cab { display: flex; align-items: center; gap: 12px; }
+.gu-cab-txt { min-width: 0; flex: 1; }
+.gu-cab h1 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.015em; }
+.gu-cab h1 .ia { color: var(--sol-texto); }
+.gu-pato { flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: #E9E4DA; }
+.gu-pato img { width: 100%; height: 100%; object-fit: cover; object-position: 58% 22%; transform: scale(1.9); transform-origin: 58% 22%; }
+.gu-estado { display: inline-flex; align-items: center; gap: 7px; margin: 2px 0 0; font-size: var(--text-sm); color: var(--suave); }
+.gu-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
+.gu[data-estado="pensando"] .gu-ponto { background: var(--brand-dourado); }
+.gu[data-estado="offline"] .gu-ponto { background: var(--suave); }
+.gu-cab .selo-pro-info summary { min-height: 44px; }
+.gu-aviso { display: grid; gap: 8px; justify-items: start; padding: 14px 16px; border-radius: 16px; background: var(--cartao); border: 1px solid var(--linha); font-size: var(--text-sm); }
+.gu-aviso strong { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-body); }
+.gu-aviso strong .ico { color: var(--sol-texto); }
+.gu-aviso p { margin: 0; color: var(--suave); }
+.gu-saudacao { display: none; }
+.gu-lead { margin: 0; }
+.gu-temas { display: grid; gap: 14px; }
+.gu-tema h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-family: var(--font-sans); font-size: var(--text-body); font-weight: 700; }
+.gu-tema h2 .ico { color: var(--territorio); }
+.gu-tema ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.gu-tema li button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--linha);
+  background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur) var(--ease);
+}
+.gu-tema li button:hover:not([disabled]) { background: var(--bg-secondary); }
+.gu-tema li button[disabled] { color: var(--suave); cursor: default; }
+.gu-tema li .ico { flex: none; color: var(--suave); }
+.gu-caderno { display: grid; gap: 22px; }
+.gu-bloco { display: grid; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--linha); scroll-margin-top: 150px; }
+.gu-pergunta { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.015em; }
+.gu-pergunta:focus { outline: none; }
+.gu-pergunta:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gu-resposta { display: grid; gap: 10px; justify-items: start; }
+.gu-resposta p { margin: 0; max-width: 64ch; white-space: pre-line; }
+.gu-erro { margin: 0; color: var(--sol-texto); }
+.gu-fotos { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
+.gu-fotos::-webkit-scrollbar { display: none; }
+.gu-lugar { flex: none; width: 240px; display: grid; gap: 6px; align-content: start; scroll-snap-align: start; }
+.gu-lugar-foto { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--territorio-soft); color: var(--territorio); }
+.gu-lugar-foto img { width: 100%; height: 100%; object-fit: cover; }
+.gu-lugar strong { font-family: var(--font-serif); font-weight: 700; line-height: 1.25; }
+.gu-lugar small { color: var(--suave); font-size: var(--text-sm); }
+.gu-lugar-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.gu-nota { margin: 6px 0 0; font-size: var(--text-sm); color: var(--suave); }
+.gu .gps-nota { margin: 0; font-size: var(--text-sm); }
+
+@media (min-width: 1024px) {
+  .gu { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .gu-lado {
+    display: flex; flex-direction: column; gap: 4px; position: sticky; top: 140px; max-height: calc(100vh - 160px); overflow-y: auto;
+    padding: 12px; border-radius: 20px; background: var(--bg-secondary);
+  }
+  .gu-nova {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; margin-bottom: 14px; border-radius: 12px; border: 0; background: none;
+    color: var(--texto); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: background-color var(--dur) var(--ease);
+  }
+  .gu-nova:hover:not([disabled]) { background: var(--cartao); }
+  .gu-nova[disabled] { color: var(--suave); cursor: default; }
+  .gu-lado h2 { margin: 0 0 4px; padding: 0 12px; font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; color: var(--suave); }
+  .gu-lado ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .gu-lado ol button {
+    display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; color: var(--texto); font: inherit; font-size: var(--text-sm);
+    text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background-color var(--dur) var(--ease);
+  }
+  .gu-lado ol button:hover { background: var(--cartao); }
+  .gu-lado p { margin: 0; padding: 0 12px; font-size: var(--text-sm); color: var(--suave); }
+  .gu-limpar { display: none; }
+  .gu-cab .gu-pato { width: 40px; height: 40px; }
+  /* Sem conversa: a saudação e o campo no meio, as sugestões em 2 colunas de cartões. */
+  .gu.vazia .gu-col { min-height: calc(100vh - 260px); align-content: center; }
+  .gu.vazia .gu-lead { display: none; }
+  .gu.vazia .gu-saudacao { display: block; order: 2; margin: 0 0 4px; text-align: center; font-family: var(--font-serif); font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.015em; }
+  .gu.vazia .chat-entrada { order: 3; }
+  .gu.vazia .gu-temas { order: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gu.vazia .gu-tema, .gu.vazia .gu-tema ul { display: contents; }
+  .gu.vazia .gu-tema h2 { display: none; }
+  .gu.vazia .gu-tema li button { height: 100%; min-height: 56px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 16px; background: var(--cartao); }
+  .gu.vazia .gps-nota { order: 5; text-align: center; }
+  .gu.vazia .gu-cab, .gu.vazia .gu-aviso, .gu.vazia .frase-dica { order: 0; }
+  /* Com conversa: a pergunta num balão claro à direita, a resposta solta na coluna. */
+  .gu-bloco { border-bottom: 0; padding-bottom: 0; gap: 14px; }
+  .gu-pergunta { justify-self: end; max-width: 78%; padding: 10px 16px; border-radius: 20px; background: var(--bg-secondary); font-family: var(--font-sans); font-style: normal; font-size: var(--text-body); line-height: 1.45; letter-spacing: 0; }
+  .gu-fotos { margin: 0; padding: 0; }
+  .gu-nota { text-align: center; }
+}
+.gu-cab .selo-pro { font-size: var(--text-sm); padding: 0 12px; }
