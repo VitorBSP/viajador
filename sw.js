@@ -1,12 +1,14 @@
 // Service worker do Viajador: com internet usa sempre a versão nova; sem internet, o cache.
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
-const VERSAO = "viajador-1.56"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-2.57"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
   "styles.css",
   "app.js",
   "data/uy.js",
   "data/rs.js",
+  "data/ar.js",
+  "data/sp.js",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",
@@ -46,7 +48,7 @@ const NUCLEO = [
   "img/arte/medalha-bronze.svg",
   "img/arte/mate-consolo.svg",
 ];
-// Fotos ficam offline também (UY + RS), baixadas em lotes curtos sem travar a instalação se alguma falhar.
+// Fotos ficam offline também (UY + RS + origem de AR e SP), baixadas em lotes curtos sem travar a instalação se alguma falhar.
 const FOTOS = [
   "img/guia/aldeia-imigrante.jpg", "img/guia/ametista-do-sul.jpg", "img/guia/antonio-prado.jpg", "img/guia/apa-ibirapuita.jpg", "img/guia/arboretum-lussich.jpg",
   "img/guia/arena-gremio.jpg", "img/guia/argentino-hotel.jpg", "img/guia/barrio-sur.jpg", "img/guia/beira-rio.jpg", "img/guia/cafe-brasilero.jpg",
@@ -82,7 +84,7 @@ const FOTOS = [
   "img/pessoas/luisi.jpg", "img/pessoas/mujica.jpg", "img/pessoas/nasazzi.jpg", "img/pessoas/onetti.jpg", "img/pessoas/oreiro.jpg",
   "img/pessoas/oribe.jpg", "img/pessoas/paez.jpg", "img/pessoas/rada.jpg", "img/pessoas/rivera.jpg", "img/pessoas/seregni.jpg",
   "img/pessoas/suarez.jpg", "img/pessoas/torres.jpg", "img/pessoas/valverde.jpg", "img/pessoas/varela.jpg", "img/pessoas/zorrilla.jpg",
-  "img/arte/origem.jpg",
+  "img/arte/origem.jpg", "img/arte/ar-cabildo-buenos-aires.jpg", "img/arte/sp-pateo-do-collegio.jpg",
   "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp", "img/guia/hd/vale-dos-vinhedos.webp",
 ];
 async function guardarFotos(cache) {

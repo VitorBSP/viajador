@@ -1,0 +1,78 @@
+// Homologação dos territórios gerados pelo sync do Atlas (data/ar.js e data/sp.js, #145).
+// Rodar: node --test tests/*.test.mjs   (só node:test e node:assert/strict; nada de npm)
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { carregarApp, ARQUIVOS_PAISES } from "./carregar.mjs";
+
+const plano = (v) => JSON.parse(JSON.stringify(v));
+const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const TELAS = ["#/", "#/s/" , "#/historia", "#/origem", "#/quiz", "#/girias", "#/ditados", "#/dicas", "#/lugares", "#/conversas", "#/preparar", "#/conversor", "#/album", "#/favoritos", "#/creditos", "#/roteiro", "#/guia"];
+
+describe("territórios do Atlas (ar, sp)", () => {
+  test("index.html carrega uy, rs, ar e sp, com o Uruguai como padrão", () => {
+    assert.deepEqual(plano(ARQUIVOS_PAISES), ["data/uy.js", "data/rs.js", "data/ar.js", "data/sp.js"]);
+  });
+
+  for (const codigo of ["ar", "sp"]) {
+    const app = carregarApp(codigo);
+    const p = app.dados;
+
+    test(`${codigo}: o arquivo traz o carimbo do sync com sha256`, () => {
+      const txt = readFileSync(new URL(`../data/${codigo}.js`, import.meta.url), "utf8");
+      assert.match(txt, /^\/\/ GERADO por scripts\/sync_acervo\.py/);
+      assert.match(txt, /sha256 [0-9a-f]{64}/);
+    });
+
+    test(`${codigo}: cada tela abre sem erro`, () => {
+      for (const hash of TELAS) {
+        const situacao = hash === "#/s/" ? `#/s/${p.situacoes[0].id}` : hash;
+        assert.doesNotThrow(() => carregarApp(codigo, {}, situacao), `falhou em ${situacao}`);
+      }
+    });
+
+    test(`${codigo}: mídias com prefixo do território, no disco e no cache offline`, () => {
+      const imagem = p.origem.imagem;
+      assert.match(imagem, new RegExp(`^img/arte/${codigo}-`));
+      assert.ok(existsSync(new URL(`../${imagem}`, import.meta.url)), `${imagem} não existe`);
+      assert.ok(sw.includes(`"${imagem}"`), `${imagem} fora do sw.js`);
+      assert.ok(p.imagens.origem.licenca && p.imagens.origem.pagina.startsWith("https://"), "crédito da origem");
+    });
+
+    test(`${codigo}: GuIA e ranking online continuam desligados (#146)`, () => {
+      assert.notEqual(p.ia, true);
+    });
+
+    test(`${codigo}: só ilustrações de capa neutras (sem as do Uruguai)`, () => {
+      assert.deepEqual(plano(p.capas), ["lugares", "dicas", "favoritos"]);
+    });
+  }
+
+  test("ar: espanhol com voz es-AR e pronúncia com tônica em MAIÚSCULA em frases e gírias", () => {
+    const { dados } = carregarApp("ar");
+    assert.equal(dados.voz[0], "es-AR");
+    const itens = [...dados.situacoes.flatMap((s) => s.frases), ...dados.girias];
+    assert.ok(itens.length > 0);
+    for (const f of itens) assert.ok(f.pr && f.pr !== f.pr.toLowerCase(), `sem tônica: ${f.es}`);
+  });
+
+  test("ar: conversor ARS ↔ BRL usa a taxa do pacote", () => {
+    const ar = carregarApp("ar");
+    const cfg = ar.dados.moeda;
+    assert.equal(cfg.codigo, "ARS");
+    const r = ar.calcularMoeda({ taxa: cfg.taxaPadrao, valor: String(cfg.taxaPadrao * 10), direcao: "local-brl", gorjeta: false });
+    assert.equal(r.principal, "R$ 10,00");
+  });
+
+  test("sp: português sem tradução (voz pt-BR), sem pronúncia, e regiões herdam a história estadual", () => {
+    const { dados } = carregarApp("sp");
+    assert.equal(dados.voz[0], "pt-BR");
+    assert.equal(dados.pronuncia.length, 0);
+    for (const f of dados.situacoes.flatMap((s) => s.frases)) assert.ok(!f.pr, `pronúncia em SP: ${f.es}`);
+    const [estado, ...regioes] = dados.historias;
+    assert.ok(estado.fundacao && !estado.base);
+    assert.equal(regioes.length, dados.cidades.length);
+    for (const h of regioes) assert.equal(h.base, estado.id, `${h.id} sem base`);
+    assert.equal(dados.moeda, undefined, "SP usa real: sem conversor");
+  });
+});

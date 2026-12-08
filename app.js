@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.56";
+  const VERSAO_APP = "2.57";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -1014,6 +1014,9 @@
 
   // Imagens: cada foto traz crédito na tela de Créditos, e sem internet o texto continua lá.
   const imgs = pais.imagens || { lugares: {}, pessoas: {} };
+  // Selos ilustrados só existem para os níveis de UY/RS (img/arte/nivel-<id>.svg); os outros países usam o emoji do nível.
+  const SELOS = new Set(["turista", "viajante", "uruguaio", "extreme", "futebol"]);
+  const selo = (n) => (SELOS.has(n.id) ? `<img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">` : `<span class="selo selo-emoji" aria-hidden="true">${esc(n.icone)}</span>`);
   const fotoLugar = (id) => (imgs.lugares[id] ? `img/guia/${id}.jpg` : null);
   // Versões 1600x900 (WebP) do mesmo arquivo do Commons, com o mesmo crédito. Só nas fotos grandes (destaque e ficha);
   // o .jpg de 500 px continua como base. Estão em FOTOS no sw.js, então funcionam offline (#135).
@@ -1456,7 +1459,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             const rec = recordes[n.id];
             return `
             <a class="item ponto nivel nivel-${n.id}" href="#/quiz/${n.id}">
-              <img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">
+              ${selo(n)}
               <span class="ponto-texto">
                 <strong>${esc(n.titulo)}</strong>
                 <small class="suave">${esc(n.descricao)}</small>
@@ -1521,7 +1524,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const revelada = citado ? `<img class="quiz-revela" src="${fotoLugar(citado.id)}" alt="${esc(citado.lugar)}">` : citada ? `<img class="quiz-revela quiz-revela-pessoa" src="${fotoPessoa(citada)}" alt="${esc(citada)}">` : "";
       return `<a class="voltar" href="#/quiz">← Níveis</a>
         <div class="quiz-topo nivel-${nivel.id}">
-          <img class="selo" src="img/arte/nivel-${nivel.id}.svg" alt="">
+          ${selo(nivel)}
           <p><strong>${esc(nivel.titulo)}</strong><br><span class="suave">Pergunta ${z.i + 1} de ${z.perguntas.length}</span></p>
           <p class="quiz-placar"><span class="quiz-acertos">${z.acertos}</span> ${z.acertos === 1 ? "acerto" : "acertos"}${z.seguidas >= 3 ? `<br><span class="quiz-seguidas">${z.seguidas} seguidas</span>` : ""}</p>
         </div>

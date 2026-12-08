@@ -302,6 +302,8 @@ mark { background: #ffe08a; color: #1b2433; border-radius: 3px; padding: 0 1px; 
 .nivel-futebol { --cor-nivel: #2e8b3d; }
 .quiz-topo { display: flex; align-items: center; gap: 10px; }
 .quiz-topo .selo { width: 44px; height: 44px; }
+.selo-emoji { display: grid; place-items: center; background: var(--celeste-claro); font-size: 30px; line-height: 1; }
+.quiz-topo .selo-emoji { font-size: 24px; }
 .quiz-topo p { margin: 0; line-height: 1.3; }
 .quiz-topo .suave { font-size: 14px; color: var(--suave); }
 .quiz-placar { margin-left: auto !important; text-align: right; font-size: 14px; color: var(--suave); }
