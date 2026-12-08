@@ -8,7 +8,7 @@ Você está trabalhando no **Viajador** (`https://vitorbsp.github.io/viajador/`)
 2. **Offline-first real:** tudo do núcleo (frases, lugares, fotos, GPS, roteiro, álbum, conversor de moeda) precisa funcionar em modo avião.
 3. **Nunca quebre dados nem estado salvo do usuário:**
    - Não altere o schema de `data/uy.js` e `data/rs.js` sem atualizar `scripts/validar.py` e manter retrocompatibilidade.
-   - Preserve todas as chaves existentes de `localStorage` (`viajador:pais`, `viajador:favoritos:*`, `viajador:checklist:*`, `viajador:quiz:*`, `viajador:roteiro:*`, `viajador:quero:*`, `viajador:fui:*`, `viajador:moeda:*`, `viajador:aparelho`, `viajador:nome`).
+   - Preserve todas as chaves existentes de `localStorage` (`viajador:pais`, `viajador:favoritos:*`, `viajador:checklist:*`, `viajador:quiz:*`, `viajador:roteiro:*`, `viajador:quero:*`, `viajador:fui:*`, `viajador:moeda:*`, `viajador:aparelho`, `viajador:nome`, `viajador:gps`).
    - O campo `es` das frases é a chave de favoritos — não altere textos de `es` sem motivo.
 4. **Versão sincronizada sempre:** toda mudança publicável em `app.js`, `styles.css`, `index.html`, `sw.js`, `data/` ou `icons/` deve subir o número de versão **nos dois arquivos iguais** (ver `docs/VERSOES.md`):
    - `app.js`: `const VERSAO_APP = "1.XX";` (ou `"2.XX"` no marco v2)
