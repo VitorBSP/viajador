@@ -519,6 +519,9 @@ a.btn { text-decoration: none; }
 @media (prefers-color-scheme: dark) { .aviso { --aviso-acao: var(--brand-passaporte); } }
 /* No celular, acima da barra dos pilares (e do GuIA elevado). Fica depois da regra base para valer. */
 @media (max-width: 699px) { .aviso { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+/* Na ficha, o aviso sobe acima do pé fixo (Quero ir / Já fui) para não cobrir o carimbo. */
+body:has(.ficha-pe) .aviso { bottom: 96px; }
+@media (max-width: 699px) { body:has(.ficha-pe) .aviso { bottom: calc(160px + env(safe-area-inset-bottom)); } }
 .aviso.com-acao { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 18px; pointer-events: auto; }
 .aviso.com-acao:not(.visivel) { pointer-events: none; }
 .aviso-acao {
@@ -1524,3 +1527,26 @@ span.btn-redondo { opacity: .35; }
 .duck-loading.compacto .duck-quadro { width: 72px; border-radius: 16px; }
 .duck-loading.compacto p { font-size: 14px; color: var(--suave); }
 @media (prefers-reduced-motion: reduce) { .abertura { transition: none; } }
+
+/* P09-A · Carimbo "Já fui" na ficha: segurar 600 ms tira do álbum; o fundo enche da esquerda para a direita. */
+.btn-carimbo {
+  position: relative; overflow: hidden; isolation: isolate; display: inline-grid; justify-items: center; align-content: center; flex: none;
+  min-width: 104px; min-height: 52px; margin: 0 6px; padding: 3px 14px 4px; border: 3px double var(--territorio); border-radius: 10px;
+  background: transparent; color: var(--territorio); font-family: var(--font-serif); font-style: italic; line-height: 1.2;
+  transform: rotate(-4deg); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.btn-carimbo strong { position: relative; z-index: 1; font-size: var(--text-body); font-weight: 600; }
+.btn-carimbo .num { position: relative; z-index: 1; font-family: var(--font-sans); font-style: normal; font-size: var(--text-sm); font-weight: 700; }
+.btn-carimbo.batendo { animation: carimbar-pe .26s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes carimbar-pe { from { transform: rotate(-12deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+.segurar-fundo { position: absolute; inset: 0; z-index: 2; background: var(--cartao); opacity: .78; transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); pointer-events: none; }
+.segurando .segurar-fundo { transform: scaleX(1); transition: transform var(--seg, 600ms) linear; }
+/* Sem movimento: o enchimento continua (é a única pista de quanto falta), sem o pulo do carimbo. */
+@media (prefers-reduced-motion: reduce) {
+  .segurando .segurar-fundo { transition: transform var(--seg, 600ms) linear !important; }
+  .btn-carimbo.batendo { animation: none !important; }
+}
+.carimbo-dica { flex: 1 1 160px; display: flex; align-items: center; gap: 8px; margin: 0; color: var(--suave); font-size: var(--text-sm); line-height: 1.35; }
+.carimbo-dica .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
+.carimbo-dica strong { color: var(--texto); font-weight: 600; }
+.ficha-pe:has(.btn-carimbo) { justify-content: flex-start; }

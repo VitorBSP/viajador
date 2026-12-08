@@ -513,6 +513,12 @@
   let mapaFicha = false;
   // Lugar cuja história está sendo lida em voz alta (o botão vira "Parar a leitura").
   let lendoId = null;
+  // P09-A: segurar o carimbo "Já fui" por 600 ms tira do álbum. A dica some depois que a pessoa aprende (só nesta sessão).
+  const SEGURAR_MS = 600;
+  let aprendeuTirar = false;
+  let segurando = null;
+  let acabouDeSegurar = false;
+  let marcadoEm = 0;
   // Acordeão até 767 px; acima, abas (P05-A).
   const MQ_ACORDEAO = window.matchMedia ? matchMedia("(max-width: 767px)") : { matches: false };
   const fichaAcordeao = () => MQ_ACORDEAO.matches;
@@ -1109,6 +1115,7 @@
     aviso: '<path d="M12 4.2 21 19.5H3z"/><path d="M12 10v4.2M12 17.2v.1"/>',
     dica: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.9 1 .9 1.7v.4h5v-.4c0-.7.4-1.3.9-1.7A6 6 0 0 0 12 3z"/>',
     calendario: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    segurar: '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4.6 16a1.6 1.6 0 0 1 2.3-2.2L9 15.5"/>',
     alfinete: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
     balao: '<path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/>',
@@ -1686,7 +1693,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             </div>
             <div class="ficha-pe">
               ${fui ? "" : `<button class="btn btn-sec ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
-              <button class="btn btn-sec ${fui ? "on-verde" : ""}" data-acao="fui" data-lugar="${esc(g.lugar)}" aria-pressed="${Boolean(fui)}">${ico("check")}Já fui</button>
+              ${fui ? `<button type="button" class="btn-carimbo ${recemColado === g.lugar ? "batendo" : ""}" data-segurar data-lugar="${esc(g.lugar)}" aria-pressed="true" aria-label="Já fui em ${esc(fui.split("-").reverse().join("/"))}: ${esc(g.lugar)}. Segure o carimbo para tirar do álbum" title="Segure para tirar do álbum"><strong>Já fui</strong><span class="num">${esc(fui.split("-").reverse().join("/"))}</span><span class="segurar-fundo" aria-hidden="true"></span></button>
+                ${aprendeuTirar ? "" : `<p class="carimbo-dica">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong>.</span></p>`}`
+              : `<button class="btn btn-sec" data-acao="fui" data-lugar="${esc(g.lugar)}" aria-pressed="false">${ico("check")}Já fui</button>`}
             </div>
           </article>`;
       }
@@ -2754,7 +2763,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const nome = b.dataset.lugar;
       const on = !jaFui[nome];
       const antes = paginasCompletas();
-      if (on) { jaFui[nome] = new Date().toISOString().slice(0, 10); queroIr = queroIr.filter((x) => x !== nome); }
+      if (on) { jaFui[nome] = new Date().toISOString().slice(0, 10); queroIr = queroIr.filter((x) => x !== nome); marcadoEm = Date.now(); }
       else delete jaFui[nome];
       salvarMarcas();
       if (on) {
@@ -2764,7 +2773,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       avisar(on ? `Figurinha colada em ${NOME_ALBUM}` : `Tirado de ${NOME_ALBUM}`);
       const tinhaFoco = document.activeElement === b;
       render();
-      const mesmo = main.querySelector(`[data-acao="fui"][data-lugar="${CSS.escape(nome)}"]`);
+      const mesmo = main.querySelector(`[data-acao="fui"][data-lugar="${CSS.escape(nome)}"], [data-segurar][data-lugar="${CSS.escape(nome)}"]`);
       if (tinhaFoco && mesmo) mesmo.focus({ preventScroll: true });
       return;
     }
@@ -3222,6 +3231,72 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#gps-agora-nao").addEventListener("click", () => dialogoGps.close());
     dialogoGps.addEventListener("close", () => { const p = $("#pilula-gps"); if (p) p.focus(); });
   }
+  // Carimbo da ficha (P09-A). Segurar (dedo, mouse, Espaço ou Enter) enche o carimbo em 600 ms e tira do álbum, com Desfazer.
+  // Toque curto não apaga nada: explica e oferece "Tirar do álbum" (alternativa para quem não consegue segurar).
+  const focarNaFicha = (sel) => { const el = main.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+  function tirarDoAlbum(nome, teclado) {
+    const data = jaFui[nome];
+    if (!data) return;
+    delete jaFui[nome];
+    salvarMarcas();
+    aprendeuTirar = true;
+    render();
+    focarNaFicha('.ficha-pe [data-acao="fui"]');
+    avisar(`${nome} saiu do álbum.`, {
+      acao: () => { jaFui[nome] = data; salvarMarcas(); render(); focarNaFicha("[data-segurar]"); avisar("Desfeito."); },
+      focar: teclado,
+      volta: main.querySelector('.ficha-pe [data-acao="fui"]'),
+    });
+  }
+  function oferecerTirar(btn, teclado) {
+    if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
+    avisar("Para tirar do álbum, segure o carimbo.", { acao: () => tirarDoAlbum(btn.dataset.lugar, teclado), rotulo: "Tirar do álbum", focar: teclado, volta: btn });
+  }
+  function comecarSegurar(btn, teclado) {
+    if (segurando) return;
+    btn.style.setProperty("--seg", `${SEGURAR_MS}ms`);
+    btn.classList.add("segurando");
+    segurando = { btn, teclado, t: setTimeout(() => concluirSegurar(btn, teclado), SEGURAR_MS) };
+  }
+  function cancelarSegurar() {
+    if (!segurando) return false;
+    clearTimeout(segurando.t);
+    segurando.btn.classList.remove("segurando");
+    segurando = null;
+    return true;
+  }
+  function concluirSegurar(btn, teclado) {
+    segurando = null;
+    acabouDeSegurar = true;
+    setTimeout(() => { acabouDeSegurar = false; }, 400);
+    btn.classList.remove("segurando");
+    try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    tirarDoAlbum(btn.dataset.lugar, teclado);
+  }
+  main.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest("[data-segurar]");
+    if (!b || e.button > 0) return;
+    e.preventDefault();
+    b.focus({ preventScroll: true });
+    comecarSegurar(b, false);
+  });
+  ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, () => cancelarSegurar()));
+  main.addEventListener("pointerout", (e) => {
+    if (segurando && e.target.closest("[data-segurar]") === segurando.btn && !segurando.btn.contains(e.relatedTarget)) cancelarSegurar();
+  });
+  main.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-segurar]");
+    if (b && e.detail > 0) oferecerTirar(b, false);
+  });
+  main.addEventListener("keydown", (e) => {
+    const b = e.target.closest("[data-segurar]");
+    if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b, true); }
+  });
+  main.addEventListener("keyup", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    const b = e.target.closest("[data-segurar]");
+    if (b && cancelarSegurar() && !acabouDeSegurar) oferecerTirar(b, true);
+  });
   // Ficha aberta e a janela cruzou 768 px: troca acordeão por abas (ou o contrário).
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
