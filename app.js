@@ -713,10 +713,6 @@
   // "Do meu jeito" sem nenhum Quero ir mostra o automático; para tudo o mais, vale como o Automático.
   const modoMeu = () => roteiro.modo === "meu" && queroIr.some((n) => lugarPorNome(n));
   let nivelAlbum = "turista";
-  // Capa do álbum: "mapa" (padrão) ou "fotos" (mosaico das figurinhas coladas). Preferência só deste aparelho.
-  const CHAVE_CAPA_ALBUM = "viajador:album-capa";
-  let capaAlbum = "mapa";
-  try { capaAlbum = localStorage.getItem(CHAVE_CAPA_ALBUM) === "fotos" ? "fotos" : "mapa"; } catch (e) {}
   // Três níveis do álbum, a partir da `prioridade` que o lugar já tem: nada de campo novo no dado.
   const NIVEIS_ALBUM = [
     ["turista", "Turista", "os obrigatórios", (l) => l.prioridade === "obrigatorio"],
@@ -1236,6 +1232,8 @@
     bola: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 3.5v4M20.2 9.4l-4.6.7M17.2 19l-3-4.7M6.8 19l3-4.7M3.8 9.4l4.6.7"/>',
     trofeu: '<path d="M8 20.5h8M12 16.5v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 3.5M17 6h2.5a2.5 2.5 0 0 1-3 3.5"/>',
     voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    proximo: '<path d="M9 5.5 15.5 12 9 18.5"/>',
+    semFoto: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="m9 10 6 6M15 10l-6 6"/>',
     tirar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
     trocar: '<path d="M7 4v14m0 0-3-3m3 3 3-3"/><path d="M17 20V6m0 0-3 3m3-3 3 3"/>',
     carro: '<path d="M3.5 16v-3.2l2-5A1.5 1.5 0 0 1 6.9 7h10.2a1.5 1.5 0 0 1 1.4.8l2 5V16a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 12.5h17"/><path d="M7 17v2M17 17v2"/>',
@@ -2489,134 +2487,139 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           ${corpo}
         </div>`;
     },
+    // Álbum P03-A · Passaporte. Celular: capa (mapa, leque de postais, níveis, índice, compartilhar) e página por rota.
+    // PC (>= 960 px): o passaporte aberto em duas folhas, lista à esquerda e a página à direita.
     album(param) {
-      const barra = (k, rotulo) => `<div class="album-barra">
-          <span class="album-rotulo">${rotulo}</span>
-          <span class="album-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.pct}"><span style="width:${k.pct}%"></span></span>
-          <span class="album-num">${k.feitos}/${k.total}</span>
-        </div>`;
-      const dataBr = (iso) => iso.split("-").reverse().join("/");
-      // Parabéns com uma comemoração local (`parabens` no dado), sempre a mesma para a mesma região e nível.
-      const giria = (cidade, n) => {
-        const lista = pais.parabens || ["Parabéns"];
-        return lista[(pais.cidades.indexOf(cidade) + n) % lista.length];
-      };
-      const todos = pais.lugares.flatMap((x) => x.itens);
+      const largo = MQ_PAINEL.matches;
+      const todos = todosDoAlbum();
       const coladas = todos.filter((l) => jaFui[l.nome]).length;
-      // Como no álbum de papel: cada figurinha tem sigla e número, na ordem das páginas.
-      const numero = (l) => `${pais.codigo.toUpperCase()} ${String(todos.indexOf(l) + 1).padStart(2, "0")}`;
-      const figurinha = (l) => {
-        const n = todos.indexOf(l);
-        const fui = jaFui[l.nome];
-        const g = pontos().find((p) => p.lugar === l.nome);
-        const foto = g && fotoLugar(g.id);
-        const especial = l.prioridade === "obrigatorio";
-        const historia = g ? `<a class="figurinha-link" href="#/guia/${g.id}">História</a>` : "";
-        if (!fui) {
-          return `<div class="figurinha vaga">
-            <div class="fig-cartao">
-              <span class="fig-num">${numero(l)}</span>
-              ${foto ? `<span class="fig-foto-vaga" aria-hidden="true"><img src="${foto}" alt="" loading="lazy"></span>` : `<span class="fig-silhueta" aria-hidden="true">${l.icone}</span>`}
-              <strong lang="${LANG}">${esc(l.nome)}</strong>
-              <small>${especial ? "Especial" : "Comum"}</small>
-            </div>
-            <div class="fig-acoes">
-              <button class="btn" data-acao="fui" data-lugar="${esc(l.nome)}" aria-pressed="false">Colar: já fui</button>
-              ${historia}
-            </div>
-          </div>`;
-        }
-        // Inclinação fixa por figurinha, de -2° a 2°: parece colada à mão, mas não pula a cada visita.
-        return `<div class="figurinha colada ${especial ? "especial" : ""} ${l.nome === recemColado ? "nova" : ""}" style="--cor:${corDoIndice(n)};--gira:${((n * 7) % 5) - 2}deg">
-            <div class="fig-cartao">
-              <span class="fig-num">${numero(l)}</span>
-              <span class="fig-arte">${foto ? `<img src="${foto}" alt="" loading="lazy">` : `<span aria-hidden="true">${l.icone}</span>`}</span>
-              <span class="fig-faixa"><strong lang="${LANG}">${esc(l.nome)}</strong><small>${dataBr(fui)}</small></span>
-              ${especial ? `<span class="fig-selo">Especial</span>` : ""}
-              <span class="fig-brilho" aria-hidden="true"></span>
-            </div>
-            <div class="fig-acoes">
-              <button class="btn on" data-acao="fui" data-lugar="${esc(l.nome)}" aria-pressed="true">${ico("check")}Já fui</button>
-              ${historia}
-            </div>
-          </div>`;
-      };
-      const c = param === undefined ? null : pais.lugares[+param];
-      if (c) {
-        const i = +param;
-        const k = NIVEIS_ALBUM.map(([id, rotulo, desc, f], n) => ({ id, rotulo, desc, n, ...contaAlbum(c.itens, f) }));
-        const feitos = c.itens.filter((l) => jaFui[l.nome]).length;
-        const vizinha = (j, seta) => {
-          const x = pais.lugares[j];
-          if (!x) return "<span></span>";
-          const rotulo = seta === "←" ? `← ${esc(x.cidade)}` : `${esc(x.cidade)} →`;
-          return `<a class="btn" href="#/album/${j}" data-virar="${seta === "←" ? "tras" : "frente"}">${rotulo}</a>`;
-        };
-        return `<a class="voltar" href="#/album" data-virar="tras">← Capa do álbum</a>
-          <article class="album-pagina ${direcaoPagina ? `vira-${direcaoPagina}` : ""}" aria-labelledby="pagina-titulo">
-            <header class="pagina-topo">
-              <span class="pagina-num">Página ${i + 1} de ${pais.lugares.length}</span>
-              <h1 id="pagina-titulo">${esc(c.cidade)}</h1>
-              <span class="pagina-conta"><strong>${feitos}</strong>/${c.itens.length}</span>
-            </header>
-            ${k.map((x) => barra(x, `${x.rotulo} <small>${x.desc}</small>`)).join("")}
-            <div class="carimbos">${k.filter((x) => x.total && x.feitos === x.total).map((x) => `
-              <p class="carimbo ${comemorar === `${c.cidade}|${x.id}` ? "batendo" : ""}" style="--gira:${-6 + x.n * 5}deg">
-                <span class="carimbo-nivel">${x.rotulo}</span>
-                <span class="carimbo-data">${dataBr(x.ultima)}</span>
-                <span class="carimbo-giria">${esc(giria(c.cidade, x.n))}</span>
-              </p>`).join("")}
-            </div>
-            <div class="album-figurinhas">${c.itens.map(figurinha).join("")}</div>
-            <nav class="pagina-nav" aria-label="Páginas do álbum">${vizinha(i - 1, "←")}${vizinha(i + 1, "→")}</nav>
-          </article>`;
-      }
-      const nivel = NIVEIS_ALBUM.find((n) => n[0] === nivelAlbum) || NIVEIS_ALBUM[0];
-      const k = contaAlbum(todos, nivel[3]);
-      const pctTotal = todos.length ? Math.round((coladas / todos.length) * 100) : 0;
-      // Capa: o mapa pintado com a bandeira. Com figurinhas coladas, dá para trocar por um mosaico das fotos mais recentes.
-      const fotosColadas = todos.filter((l) => jaFui[l.nome]).sort((a, b) => jaFui[b.nome].localeCompare(jaFui[a.nome]))
-        .map((l) => { const g = pontos().find((p) => p.lugar === l.nome); return g && fotoLugar(g.id); }).filter(Boolean).slice(0, 4);
-      const temMapa = Boolean(CONTORNOS[pais.codigo]);
-      const mosaico = fotosColadas.length > 0 && (capaAlbum === "fotos" || !temMapa);
-      return `<section class="album-capa ${temMapa || mosaico ? "com-mapa" : ""} ${mosaico ? "com-mosaico" : ""}">
-          ${mosaico ? `<div class="capa-mosaico" aria-hidden="true">${fotosColadas.map((f, i) => `<img src="${esc(f)}" alt="" style="--i:${i}">`).join("")}</div>` : mapaDoAlbum(pctTotal, nivel[3])}
-          <div class="capa-texto">
-            <p class="capa-kicker">Álbum de figurinhas</p>
-            <h1>${NOME_ALBUM}</h1>
-            <p class="capa-sub">${esc(pais.nome)} · ${pais.lugares.length} páginas</p>
-            <p class="capa-pct"><strong>${pctTotal}%</strong> ${pctTotal === 100 ? "do álbum completo!" : "do mapa pintado com a bandeira"}</p>
-            <div class="capa-botoes">
-              <a class="btn capa-abrir" href="#/album/0" data-virar="frente">Abrir o álbum</a>
-              ${fotosColadas.length && temMapa ? `<button class="btn capa-trocar" id="capa-trocar" data-acao="album-capa" aria-pressed="${mosaico}">${mosaico ? "Ver o mapa" : "Ver minhas fotos"}</button>` : ""}
-            </div>
-          </div>
-          <p class="capa-selo"><strong>${coladas}</strong><small>de ${todos.length}</small></p>
-        </section>
-        ${coladas ? `<p class="lead">Marque com “Já fui” os lugares que você conheceu ${esc(doNome)} e cole as figurinhas. Fica só neste aparelho.</p>` : `
-        <div class="estado-vazio compacto" id="album-vazio">
+      const pct = todos.length ? Math.round((coladas / todos.length) * 100) : 0;
+      const nivel = nivelDoAlbum();
+      const nPag = pais.lugares.length;
+      const pag = param === undefined ? (largo ? 0 : null) : Math.min(nPag - 1, Math.max(0, Math.floor(Number(param)) || 0));
+      const perto = pertoDoAlbum(todos);
+      const barra = (k, rot) => `<div class="barra"><span class="barra-rot">${rot}</span><span class="barra-num">${k.feitos} de ${k.total}</span>
+          <span class="trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.pct}" aria-label="${k.pct}%"><span style="transform:scaleX(${k.pct / 100})"></span></span></div>`;
+      const niveisHtml = `<div class="niveis-wrap"><div class="niveis" role="group" aria-label="Nível do álbum">${NIVEIS_ALBUM.map(([id, rot]) => `<button type="button" class="nivel-tab" data-acao="album-nivel" data-nivel="${id}" aria-pressed="${id === nivel[0]}">${rot}</button>`).join("")}</div></div>`;
+      const totalHtml = `<div class="barras">${barra(contaAlbum(todos, nivel[3]), `<strong>${nivel[1]}</strong> · ${nivel[2]}`)}
+          <p class="sub">${coladas} de ${plural(todos.length, "lugar", "lugares")} ${esc(doNome)} no álbum. Fica só neste aparelho.</p></div>`;
+      const compartilharHtml = coladas ? `<div class="acoes-linha"><button type="button" class="btn-sec" data-acao="album-compartilhar">${ico("compartilhar")}Compartilhar o álbum</button></div>` : "";
+      // P11-A: antes do primeiro Já fui, o convite para o Explorar.
+      const vazioHtml = coladas ? "" : `<div class="estado-vazio compacto" id="album-vazio">
           <h2>Seu álbum ainda não tem figurinhas</h2>
           <p>Quando visitar um lugar, toque em Já fui e ele vira figurinha. São ${plural(todos.length, "lugar", "lugares")} no álbum ${esc(doNome)}. Fica só neste aparelho.</p>
           <div class="vazio-acoes"><a class="btn-cta" href="#/guia">Ver o que está perto</a></div>
-        </div>`}
-        <div class="filtros" role="group" aria-label="Nível do álbum">${NIVEIS_ALBUM.map(([id, rotulo]) => `
-          <button class="btn ${id === nivel[0] ? "on" : ""}" data-acao="album-nivel" data-nivel="${id}" aria-pressed="${id === nivel[0]}">${rotulo}</button>`).join("")}
-        </div>
-        ${barra(k, `${nivel[1]} <small>${nivel[2]}</small>`)}
-        <h2>Páginas</h2>
-        <div class="album-indice">${pais.lugares.map((x, i) => {
-          const p = contaAlbum(x.itens, nivel[3]);
-          const completa = p.total && p.feitos === p.total;
-          // Foto de capa da página: a do primeiro lugar que tem foto, em cinza até a página ir sendo completada.
-          const comFoto = x.itens.map((l) => pontos().find((g) => g.lugar === l.nome)).find((g) => g && fotoLugar(g.id));
-          return `<a class="miniatura ${completa ? "completa" : ""}" href="#/album/${i}" data-virar="frente" style="--p:${p.pct}">
-            ${comFoto ? `<span class="mini-foto"><img src="${fotoLugar(comFoto.id)}" alt="" loading="lazy"></span>` : ""}
-            <span class="mini-num">${i + 1}</span>
-            <strong>${esc(x.cidade)}</strong>
-            <span class="mini-slots" aria-hidden="true">${x.itens.filter(nivel[3]).map((l) => `<i class="${jaFui[l.nome] ? "on" : ""}"></i>`).join("")}</span>
-            <small class="ponto-dist">${p.feitos} de ${p.total} · ${nivel[1]}${completa ? " · completa" : ""}</small>
-          </a>`;
-        }).join("")}</div>`;
+        </div>`;
+      const pertoHtml = () => {
+        if (!perto) return "";
+        const n = pais.lugares.findIndex((c) => c.itens.includes(perto.l));
+        return `<aside class="perto" aria-label="Sugestão do GPS">
+            <span class="perto-ico">${ico("alfinete")}</span>
+            <p><strong>Você está perto de <span lang="${LANG}">${esc(perto.l.nome)}</span></strong><span>A ${perto.m} m, segundo o GPS. Se você foi, cole a figurinha.</span></p>
+            <div class="perto-acoes">
+              <button type="button" class="btn-sec" data-acao="fui" data-lugar="${esc(perto.l.nome)}" aria-pressed="false">Colar: Já fui</button>
+              ${n === pag ? "" : `<a class="btn-texto" href="#/album/${n}" data-virar="${pag === null || n > pag ? "frente" : "tras"}">Ver a página</a>`}
+              <button type="button" class="btn-texto" data-acao="album-dispensar" data-lugar="${esc(perto.l.nome)}">Agora não</button>
+            </div>
+          </aside>`;
+      };
+      // Figurinha: colada com foto, faixa colorida, reflexo e holográfico; vaga só com o contorno em cinza. Nada escrito sobre a foto.
+      const figA = (l) => {
+        const n = todos.indexOf(l);
+        const fui = jaFui[l.nome];
+        const f = fotoDoAlbum(l);
+        const esp = l.prioridade === "obrigatorio";
+        const aqui = perto && perto.l === l;
+        const cod = codigoFig(l, todos);
+        const cartao = fui
+          ? `<div class="fig-cartao"><span class="fig-arte">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : contornoMini(coordsDoAlbum(l))}</span>
+              <span class="fig-faixa"><strong lang="${LANG}">${esc(l.nome)}</strong><small>${cod}${esp ? " · Especial" : ""}</small></span>
+              <span class="fig-brilho" aria-hidden="true"></span></div>`
+          : `<div class="fig-cartao"><span class="fig-cod">${cod}</span><span class="fig-silhueta" aria-hidden="true">${contornoMini(coordsDoAlbum(l))}</span><strong lang="${LANG}">${esc(l.nome)}</strong></div>`;
+        const pe = fui ? `<p class="carimbo ${l.nome === recemColado ? "batendo" : ""}"><strong>Já fui</strong><span>${dataBrAlbum(fui)}</span></p>`
+          : aqui ? `<p class="perto-fig">${ico("alfinete")}Perto de você · ${perto.m} m</p>`
+          : `<span class="fig-tipo">${esp ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`;
+        const foto = fui && temFotosProprias ? (fotosProprias.has(l.nome)
+          ? `<button type="button" class="btn-ico" data-acao="album-foto-tirar" data-lugar="${esc(l.nome)}" aria-label="Voltar à foto do guia: ${esc(l.nome)}" title="Voltar à foto do guia">${ico("semFoto")}</button>`
+          : `<button type="button" class="btn-ico" data-acao="album-foto" data-lugar="${esc(l.nome)}" aria-label="Pôr sua foto: ${esc(l.nome)}" title="Pôr sua foto">${ico("camera")}</button>`) : "";
+        return `<li class="figurinha ${fui ? "colada" : "vaga"} ${fui && esp ? "especial" : ""} ${l.nome === recemColado ? "nova" : ""} ${l.nome === realceAlbum ? "realce" : ""} ${aqui && !fui ? "perto-aqui" : ""}" style="--cor:${corDoIndice(n)};--gira:${((n * 7) % 5) - 2}deg">
+            ${cartao}
+            <div class="fig-pe">${pe}
+              <div class="fig-botoes">
+                <button type="button" class="btn-sec ${fui ? "ativo-fui" : ""}" data-acao="fui" data-lugar="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Colar: Já fui"}</button>
+                ${foto}
+              </div>
+            </div>
+          </li>`;
+      };
+      // Comemoração local (`parabens` no dado), sempre a mesma para a mesma página e nível.
+      const giria = (cidade, n) => { const lista = pais.parabens || ["Parabéns"]; return lista[(pais.cidades.indexOf(cidade) + n) % lista.length]; };
+      const paginaHtml = (i) => {
+        const c = pais.lugares[i];
+        const k = NIVEIS_ALBUM.map(([id, rot, desc, f], n) => ({ id, rot, desc, n, ...contaAlbum(c.itens, f) }));
+        const feitos = c.itens.filter((l) => jaFui[l.nome]).length;
+        const viz = (j, dir) => {
+          const x = pais.lugares[j];
+          return x ? `<a class="btn-sec" href="#/album/${j}" data-virar="${dir}" aria-label="${dir === "tras" ? "Página anterior" : "Próxima página"}: ${esc(x.cidade)}">${dir === "tras" ? ico("voltar") : ""}${esc(x.cidade)}${dir === "frente" ? ico("proximo") : ""}</a>` : "<span></span>";
+        };
+        const selos = k.filter((x) => x.total && x.feitos === x.total);
+        const dica = (j, cls, nomeIco) => { const x = pais.lugares[j]; return x ? `<span class="folha-dica ${cls}" aria-hidden="true">${cls === "ant" ? ico(nomeIco) : ""}${esc(x.cidade)}${cls === "prox" ? ico(nomeIco) : ""}</span>` : ""; };
+        return `<div class="folhear">${dica(i - 1, "ant", "voltar")}${dica(i + 1, "prox", "proximo")}<article class="pagina-album papel ${direcaoPagina ? `vira-${direcaoPagina}` : ""}" id="pagina-album" aria-labelledby="pag-t" data-swipe="${i}">
+            <div class="pag-topo"><h2 id="pag-t" tabindex="-1">${esc(c.cidade)}</h2><span>Página ${i + 1} de ${nPag} · ${feitos} de ${c.itens.length}</span></div>
+            <div class="barras">${k.map((x) => barra(x, `<strong>${x.rot}</strong> · ${x.desc}`)).join("")}</div>
+            ${selos.length ? `<div class="selos">${selos.map((x) => `<p class="selo-pagina ${comemorar === `${c.cidade}|${x.id}` ? "batendo" : ""}" style="--gira:${-6 + x.n * 5}deg"><strong>${x.rot}</strong><span>${dataBrAlbum(x.ultima)}</span><span lang="${LANG}">${esc(giria(c.cidade, x.n))}</span></p>`).join("")}</div>` : ""}
+            <ul class="album-figs" aria-label="Figurinhas de ${esc(c.cidade)}">${c.itens.map(figA).join("")}</ul>
+            <nav class="pag-nav" aria-label="Páginas do álbum">${viz(i - 1, "tras")}${viz(i + 1, "frente")}</nav>
+          </article></div>`;
+      };
+      const indiceHtml = `<ul class="indice" aria-label="Páginas">${pais.lugares.map((x, i) => {
+          const k = contaAlbum(x.itens, nivel[3]);
+          const completa = k.total && k.feitos === k.total;
+          return `<li><a class="${completa ? "completa" : ""}" href="#/album/${i}" data-pag="${i}" data-virar="${pag === null || i > pag ? "frente" : "tras"}" ${pag === i ? 'aria-current="page"' : ""}>
+              <strong>${esc(x.cidade)}</strong><span class="conta">${k.feitos} de ${k.total}</span>
+              <span class="slots" aria-hidden="true">${x.itens.filter(nivel[3]).map((l) => `<i class="${jaFui[l.nome] ? "on" : ""}"></i>`).join("")}</span>
+            </a></li>`;
+        }).join("")}</ul>`;
+      // Últimos postais em leque: os 5 últimos Já fui; tocar abre a página com a figurinha em destaque.
+      const rec = recentesDoAlbum(todos, 5);
+      const passo = largo ? 54 : 50;
+      const lequeHtml = rec.length ? `<section class="leque-a" aria-labelledby="leque-t">
+            <h2 id="leque-t" class="leque-tit">Últimos postais</h2>
+            <div class="leque">${rec.map((l, i) => {
+              const f = fotoDoAlbum(l);
+              const m = i - (rec.length - 1) / 2;
+              const p = pais.lugares.findIndex((x) => x.itens.includes(l));
+              return `<a href="#/album/${p}" data-virar="frente" data-realce="${esc(l.nome)}" aria-label="${esc(l.nome)}, ${dataBrAlbum(jaFui[l.nome])}. Abrir a página" style="--r:${m * 8}deg;--dx:${m * passo}px;z-index:${i}">
+                ${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span class="sem">${contornoMini(coordsDoAlbum(l))}</span>`}<span class="leque-nome" lang="${LANG}">${esc(l.nome)}</span></a>`;
+            }).join("")}</div>
+          </section>` : "";
+      let html;
+      if (largo) {
+        html = `<div class="livro">
+            <section class="folha folha-esq papel" aria-labelledby="titulo-album">
+              <div class="esq-topo"><h1 id="titulo-album" class="titulo-album">${NOME_ALBUM}</h1><p class="sub">${esc(pais.nome)} · ${plural(nPag, "página", "páginas")}</p></div>
+              <div class="esq-mapa">${mapaDoAlbum(pct, nivel[3])}<p class="capa-pct"><span><strong>${pct}%</strong> ${pct === 100 ? "do álbum completo" : "do mapa pintado"}</span><span>${coladas} de ${todos.length} figurinhas coladas</span></p></div>
+              ${pertoHtml()}${lequeHtml}${niveisHtml}${totalHtml}${vazioHtml}${indiceHtml}${compartilharHtml}
+            </section>
+            <section class="folha folha-dir papel" aria-label="Página do álbum">${paginaHtml(pag)}</section>
+          </div>`;
+      } else if (pag !== null) {
+        html = `<h1 class="sr">${NOME_ALBUM}</h1><a class="voltar" href="#/album" data-virar="tras" data-capa="${pag}">${ico("voltar")}Capa do álbum</a>${pertoHtml()}${paginaHtml(pag)}`;
+      } else {
+        // A capa abre na primeira página que ainda falta no nível escolhido.
+        const proxima = Math.max(0, pais.lugares.findIndex((c) => { const k = contaAlbum(c.itens, nivel[3]); return k.feitos < k.total; }));
+        html = `<section class="passaporte" aria-labelledby="titulo-album">
+            ${mapaDoAlbum(pct, nivel[3])}
+            <h1 id="titulo-album">${NOME_ALBUM}</h1>
+            <p class="capa-sub">${esc(pais.nome)} · ${plural(nPag, "página", "páginas")}</p>
+            <p class="capa-pct"><strong>${pct}%</strong> ${pct === 100 ? "do álbum completo" : "do mapa pintado com a bandeira"}</p>
+            <a class="btn-capa" href="#/album/${proxima}" data-virar="frente">${coladas ? "Continuar o álbum" : "Abrir o álbum"}</a>
+            <p class="selo-ouro" aria-label="${coladas} de ${todos.length} lugares"><strong>${coladas}</strong><span>de ${todos.length}</span></p>
+          </section>
+          ${pertoHtml()}${lequeHtml}${niveisHtml}${totalHtml}${vazioHtml}${indiceHtml}${compartilharHtml}`;
+      }
+      pctVistoAlbum = pct;
+      return `<div class="al">${html}</div>`;
     },
     favoritos() {
       const fs = favoritos.map((es) => todas.find((f) => f.es === es)).filter(Boolean);
@@ -2680,7 +2683,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Sub-abas só nas telas principais; nas de detalhe (lugar, capítulo, situação…) a barra já marca o pilar e há o "voltar".
     // Explorar (P01) tem o próprio cabeçalho e o Caderno com as outras seções: sem fileira de sub-abas.
     main.dataset.tela = rota === "guia" && param ? "ficha" : termo ? "busca" : rota || "inicio";
-    main.innerHTML = `${(param === undefined || rota === "s") && pilar && rota !== "guia" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}<p class="versao">Viajador por Duck AI · versão ${VERSAO_APP} · <a href="#/creditos">Créditos das imagens</a></p>`;
+    main.innerHTML = `${(param === undefined || rota === "s" || (rota === "album" && MQ_PAINEL.matches)) && pilar && rota !== "guia" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}<p class="versao">Viajador por Duck AI · versão ${VERSAO_APP} · <a href="#/creditos">Créditos das imagens</a></p>`;
     if (comemorar && rota === "album") confete();
     recemColado = null;
     comemorar = null;
@@ -2723,8 +2726,41 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     secoes.forEach((x) => obsDias.observe(x));
   }
 
-  // Mapa da capa do álbum: o contorno vai se enchendo com a bandeira, de baixo para cima, na proporção das figurinhas
-  // coladas; o resto fica em cinza. Cada cidade ou região vira um alfinete na média das coordenadas dos seus pontos.
+  // ---------- Álbum P03-A: peças comuns ----------
+  const todosDoAlbum = () => pais.lugares.flatMap((x) => x.itens);
+  const nivelDoAlbum = () => NIVEIS_ALBUM.find((n) => n[0] === nivelAlbum) || NIVEIS_ALBUM[0];
+  const guiaDoLugarAlbum = (l) => pontos().find((g) => g.lugar === l.nome);
+  const coordsDoAlbum = (l) => { const g = guiaDoLugarAlbum(l); return g && g.coords; };
+  const fotoDoGuiaAlbum = (l) => { const g = guiaDoLugarAlbum(l); return g ? fotoLugar(g.id) : null; };
+  // A foto da própria pessoa vale só para figurinha colada; sem ela, a do guia.
+  const fotoDoAlbum = (l) => (jaFui[l.nome] && fotosProprias.has(l.nome) ? fotosProprias.get(l.nome).url : fotoDoGuiaAlbum(l));
+  const dataBrAlbum = (iso) => String(iso || "").split("-").reverse().join("/");
+  // Como no álbum de papel: cada figurinha tem sigla e número, na ordem das páginas.
+  const codigoFig = (l, todos) => `${pais.codigo.toUpperCase()} ${String(todos.indexOf(l) + 1).padStart(2, "0")}`;
+  const recentesDoAlbum = (todos, n) => todos.filter((l) => jaFui[l.nome])
+    .sort((a, b) => jaFui[b.nome].localeCompare(jaFui[a.nome]) || todos.indexOf(b) - todos.indexOf(a)).slice(0, n);
+  let pctVistoAlbum = null; // o mapa só enche de novo quando a porcentagem muda
+  let realceAlbum = null; // figurinha em destaque ao chegar pelo leque
+  let focoAlbum = null; // quem recebe o foco depois de trocar de página
+  const dispensadosAlbum = new Set(); // sugestões do GPS dispensadas nesta visita
+  // Contorno do território com o ponto do lugar, para figurinha vaga e lugar sem foto.
+  function contornoMini(coords) {
+    const c = CONTORNOS[pais.codigo];
+    if (!c) return "";
+    let pin = "";
+    if (Array.isArray(coords)) { const [k, x0, y0, e] = c.proj; pin = `<circle cx="${((coords[1] * k - x0) * e).toFixed(1)}" cy="${((-coords[0] - y0) * e).toFixed(1)}" r="20"/>`; }
+    return `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true" focusable="false"><path d="${c.d}"/>${pin}</svg>`;
+  }
+  // GPS só sugere, e só se a pessoa já ligou o GPS no app: o lugar sem figurinha mais perto, até 500 m.
+  function pertoDoAlbum(todos) {
+    if (!posicao) return null;
+    const lista = todos.filter((l) => !jaFui[l.nome] && !dispensadosAlbum.has(l.nome) && Array.isArray(coordsDoAlbum(l)))
+      .map((l) => ({ l, km: distanciaKm(posicao, coordsDoAlbum(l)) })).sort((a, b) => a.km - b.km);
+    return lista[0] && lista[0].km <= 0.5 ? { l: lista[0].l, m: Math.max(10, Math.round((lista[0].km * 1000) / 10) * 10) } : null;
+  }
+
+  // Mapa do álbum: o contorno se enche com a bandeira, de baixo para cima, na proporção das figurinhas coladas; o resto
+  // fica em cinza. Cada cidade ou região vira um alfinete na média dos seus pontos. Só anima quando a porcentagem muda.
   function mapaDoAlbum(pct, filtroNivel) {
     const c = CONTORNOS[pais.codigo];
     if (!c) return "";
@@ -2733,35 +2769,322 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const miolo = (BANDEIRAS[pais.codigo] || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
     const flag = `<svg width="${c.w}" height="${c.h}" viewBox="0 0 27 18" preserveAspectRatio="xMidYMid slice">${miolo}</svg>`;
     const altura = (c.h * pct) / 100;
+    const enche = pctVistoAlbum !== pct && pct > 0;
+    const de = pctVistoAlbum && pct ? Math.min(1, pctVistoAlbum / pct).toFixed(3) : 0;
     const pinos = pais.lugares.map((x, i) => {
-      const cs = pontos().filter((g) => lugarDo(g).cidade === x.cidade).map((g) => g.coords);
+      const cs = x.itens.map(coordsDoAlbum).filter(Array.isArray);
       if (!cs.length) return "";
       const [px, py] = ponto([cs.reduce((s, q) => s + q[0], 0) / cs.length, cs.reduce((s, q) => s + q[1], 0) / cs.length]);
       const p = contaAlbum(x.itens, filtroNivel).pct;
-      return `<a href="#/album/${i}" data-virar="frente" tabindex="-1" class="pino ${p === 100 ? "completo" : ""}" style="--p:${p}">
-        <title>${esc(x.cidade)}: ${p}%</title>
-        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9"/>
-        ${p === 100 ? `<path d="M${(px - 4).toFixed(1)} ${py.toFixed(1)}l3 3 5-6" />` : ""}
-      </a>`;
+      return `<a href="#/album/${i}" data-virar="frente" tabindex="-1" class="pino ${p === 100 ? "completo" : ""}" style="--p:${p}"><title>${esc(x.cidade)}: ${p}%</title>
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9"/>${p === 100 ? `<path d="M${(px - 4).toFixed(1)} ${py.toFixed(1)}l3 3 5-6"/>` : ""}</a>`;
     }).join("");
-    return `<svg class="capa-mapa" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="Mapa ${esc(doNome)}: ${pct}% pintado com a bandeira">
+    return `<svg class="mapa-album" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="Mapa ${esc(doNome)}: ${pct}% pintado com a bandeira">
       <defs>
         <clipPath id="album-contorno"><path d="${c.d}"/></clipPath>
-        <clipPath id="album-nivel"><rect class="mapa-nivel" x="-12" y="${(c.h - altura).toFixed(1)}" width="${c.w + 24}" height="${(altura + 12).toFixed(1)}"/></clipPath>
+        <clipPath id="album-nivel"><rect class="mapa-nivel ${enche ? "enche" : ""}" style="--de:${de}" x="-12" y="${(c.h - altura).toFixed(1)}" width="${c.w + 24}" height="${(altura + 12).toFixed(1)}"/></clipPath>
         <filter id="album-cinza"><feColorMatrix type="saturate" values="0"/></filter>
       </defs>
       <path class="mapa-sombra" d="${c.d}"/>
       <g clip-path="url(#album-contorno)">
-        <rect x="-12" y="-12" width="${c.w + 24}" height="${c.h + 24}" fill="#fff" opacity=".22"/>
+        <rect class="mapa-fundo" x="-12" y="-12" width="${c.w + 24}" height="${c.h + 24}"/>
         <g filter="url(#album-cinza)" opacity=".5">${flag}</g>
-        <g clip-path="url(#album-nivel)">${flag}</g>
+        ${pct > 0 ? `<g clip-path="url(#album-nivel)">${flag}</g>` : ""}
       </g>
       <path class="mapa-borda" d="${c.d}"/>
       ${pinos}
     </svg>`;
   }
 
-  // Confete de página completa: pedaços de papel com queda, giro e cor sorteados, que somem sozinhos.
+  // Depois de trocar de página: destaque da figurinha vinda do leque, foco onde a pessoa estava ou no título da página.
+  function posAlbum() {
+    const [, rota, param] = location.hash.split("/");
+    if (rota !== "album") return false;
+    const titulo = $("#pag-t");
+    if (realceAlbum) {
+      realceAlbum = null;
+      const fig = main.querySelector(".figurinha.realce");
+      if (titulo) titulo.focus({ preventScroll: true });
+      if (fig) fig.scrollIntoView({ block: "center", behavior: semMovimento() ? "auto" : "smooth" });
+      setTimeout(() => main.querySelectorAll(".figurinha.realce").forEach((x) => x.classList.remove("realce")), 1800);
+      return true;
+    }
+    if (focoAlbum) {
+      const el = main.querySelector(focoAlbum);
+      focoAlbum = null;
+      if (el) { el.focus(); return true; }
+    }
+    if (param !== undefined && titulo) { titulo.focus({ preventScroll: true }); return true; }
+    return false;
+  }
+
+  // ---------- Pôr sua foto: guardada só neste aparelho (IndexedDB), nunca enviada ----------
+  const fotosProprias = new Map(); // nome do lugar -> { url, blob }
+  const temFotosProprias = typeof indexedDB !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
+  let dbFotos = null;
+  const chaveFoto = (nome) => `${pais.codigo}:${nome}`;
+  function abrirFotos() {
+    if (!temFotosProprias) return Promise.reject(new Error("sem IndexedDB"));
+    if (!dbFotos) {
+      dbFotos = new Promise((ok, falha) => {
+        const r = indexedDB.open("viajador-fotos", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("fotos");
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => falha(r.error);
+      });
+      dbFotos.catch(() => { dbFotos = null; });
+    }
+    return dbFotos;
+  }
+  async function lerFotosProprias() {
+    try {
+      const db = await abrirFotos();
+      await new Promise((ok) => {
+        const req = db.transaction("fotos").objectStore("fotos").openCursor();
+        req.onsuccess = () => {
+          const cur = req.result;
+          if (!cur) return ok();
+          const k = String(cur.key);
+          if (k.startsWith(`${pais.codigo}:`) && cur.value instanceof Blob) fotosProprias.set(k.slice(pais.codigo.length + 1), { url: URL.createObjectURL(cur.value), blob: cur.value });
+          cur.continue();
+        };
+        req.onerror = () => ok();
+      });
+      if (fotosProprias.size && main.dataset.tela === "album") render();
+    } catch (e) { /* sem IndexedDB: o álbum segue com as fotos do guia */ }
+  }
+  async function gravarFoto(nome, blob) {
+    const db = await abrirFotos();
+    await new Promise((ok, falha) => {
+      const tx = db.transaction("fotos", "readwrite");
+      if (blob) tx.objectStore("fotos").put(blob, chaveFoto(nome));
+      else tx.objectStore("fotos").delete(chaveFoto(nome));
+      tx.oncomplete = ok;
+      tx.onerror = () => falha(tx.error);
+      tx.onabort = () => falha(tx.error);
+    });
+  }
+  // A foto vira JPEG de até 1600 px: cabe no aparelho e perde os dados gravados nela (como a localização).
+  async function prepararFoto(arq) {
+    try {
+      const bmp = await createImageBitmap(arq, { imageOrientation: "from-image" });
+      const r = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * r);
+      cv.height = Math.round(bmp.height * r);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      if (bmp.close) bmp.close();
+      return (await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.86))) || arq;
+    } catch (e) { return arq; }
+  }
+  let fotoAlvo = null;
+  async function porFoto(nome, blob) {
+    const velha = fotosProprias.get(nome);
+    try { await gravarFoto(nome, blob); } catch (e) { avisar("Não deu para guardar a foto neste aparelho."); return false; }
+    if (velha) URL.revokeObjectURL(velha.url);
+    fotosProprias.set(nome, { url: URL.createObjectURL(blob), blob });
+    return true;
+  }
+  async function tirarFoto(nome) {
+    const velha = fotosProprias.get(nome);
+    if (!velha) return null;
+    try { await gravarFoto(nome, null); } catch (e) { avisar("Não deu para tirar a foto agora."); return null; }
+    fotosProprias.delete(nome);
+    URL.revokeObjectURL(velha.url);
+    return velha.blob;
+  }
+
+  // ---------- Compartilhar o álbum: um formato por destino, imagem feita aqui mesmo ----------
+  // A web não posta direto em nenhum app: abre o compartilhar do aparelho com a imagem pronta, ou baixa a imagem.
+  const FORMATOS_ALBUM = {
+    stories: { rot: "Stories do Instagram", W: 1080, H: 1920, prop: "9:16" },
+    insta: { rot: "Post do Instagram", W: 1080, H: 1350, prop: "4:5" },
+    facebook: { rot: "Post do Facebook", W: 1080, H: 1350, prop: "4:5" },
+    x: { rot: "Post no X", W: 1600, H: 900, prop: "16:9" },
+    whatsapp: { rot: "Status do WhatsApp", W: 1080, H: 1920, prop: "9:16" },
+  };
+  const comp = { recorte: -1, nivel: null, formato: "stories", previa: null, pedido: 0, origem: null };
+  const carregarImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const bandeiraImg = () => carregarImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18" width="540" height="360">${(BANDEIRAS[pais.codigo] || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`));
+  async function desenharMapaAlbum(g, box, pct) {
+    const c = CONTORNOS[pais.codigo];
+    if (!c) return;
+    const e = Math.min(box.w / c.w, box.h / c.h);
+    const ox = box.x + (box.w - c.w * e) / 2, oy = box.y + (box.h - c.h * e) / 2;
+    const contorno = new Path2D(c.d);
+    const flag = await bandeiraImg();
+    const cobrir = () => { if (!flag) return; const r = Math.max(c.w / 27, c.h / 18); g.drawImage(flag, (c.w - 27 * r) / 2, (c.h - 18 * r) / 2, 27 * r, 18 * r); };
+    g.save(); g.translate(ox + 8, oy + 12); g.scale(e, e); g.fillStyle = "rgba(0,0,0,.35)"; g.fill(contorno); g.restore();
+    g.save(); g.translate(ox, oy); g.scale(e, e); g.clip(contorno);
+    g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(0, 0, c.w, c.h);
+    g.filter = "grayscale(1)"; g.globalAlpha = 0.5; cobrir(); g.filter = "none"; g.globalAlpha = 1;
+    const alt = (c.h * pct) / 100; g.beginPath(); g.rect(0, c.h - alt, c.w, alt); g.clip(); cobrir();
+    g.restore();
+    g.save(); g.translate(ox, oy); g.scale(e, e); g.strokeStyle = "#FFFFFF"; g.lineWidth = 6 / e; g.lineJoin = "round"; g.stroke(contorno); g.restore();
+  }
+  // Postal com borda branca, foto em "cover" e legenda em itálico.
+  function postalCanvas(g, im, nome, x, y, w, giro) {
+    const pad = w * 0.06, fw = w - pad * 2, fh = fw * 0.75, h = pad + fh + w * 0.2;
+    g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((giro * Math.PI) / 180);
+    g.shadowColor = "rgba(0,0,0,.38)"; g.shadowBlur = 34; g.shadowOffsetY = 14;
+    g.fillStyle = "#FFFFFF"; g.fillRect(-w / 2, -h / 2, w, h);
+    g.shadowColor = "transparent";
+    const px = -w / 2 + pad, py = -h / 2 + pad;
+    if (im) {
+      const r = Math.max(fw / im.naturalWidth, fh / im.naturalHeight), sw = fw / r, sh = fh / r;
+      g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, px, py, fw, fh);
+    } else { g.fillStyle = "#DCE5F4"; g.fillRect(px, py, fw, fh); }
+    g.fillStyle = "#162032"; g.font = `italic 400 ${Math.round(w * 0.075)}px Fraunces, Georgia, serif`;
+    let t = nome; while (g.measureText(t).width > fw && t.length > 4) t = t.slice(0, -2);
+    g.fillText(t === nome ? t : `${t.trim()}…`, px, py + fh + w * 0.12);
+    g.restore();
+  }
+  function recorteAlbum() {
+    const x = comp.recorte >= 0 ? pais.lugares[comp.recorte] : null;
+    const niv = NIVEIS_ALBUM.find((n) => n[0] === (comp.nivel || nivelAlbum)) || NIVEIS_ALBUM[0];
+    const itens = x ? x.itens : todosDoAlbum();
+    return { x, niv, itens, k: contaAlbum(itens, niv[3]), nome: x ? x.cidade : pais.nome };
+  }
+  // Alfinete da página escolhida, na mesma projeção do mapa do álbum.
+  function alfineteCanvas(g, box, x) {
+    const c = CONTORNOS[pais.codigo];
+    if (!c || !x) return;
+    const cs = x.itens.map(coordsDoAlbum).filter(Array.isArray);
+    if (!cs.length) return;
+    const [kk, x0, y0, e0] = c.proj;
+    const lat = cs.reduce((s, q) => s + q[0], 0) / cs.length, lon = cs.reduce((s, q) => s + q[1], 0) / cs.length;
+    const e = Math.min(box.w / c.w, box.h / c.h);
+    const ox = box.x + (box.w - c.w * e) / 2, oy = box.y + (box.h - c.h * e) / 2;
+    const px = ox + (lon * kk - x0) * e0 * e, py = oy + (-lat - y0) * e0 * e;
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 18;
+    g.fillStyle = "#F2C96B"; g.beginPath(); g.arc(px, py, 26, 0, Math.PI * 2); g.fill();
+    g.shadowColor = "transparent";
+    g.strokeStyle = "#103269"; g.lineWidth = 8; g.beginPath(); g.arc(px, py, 26, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  async function cartaoAlbum(fmt) {
+    const F = FORMATOS_ALBUM[fmt] || FORMATOS_ALBUM.stories;
+    const W = F.W, H = F.H;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    try { await document.fonts.ready; } catch (e) { /* segue com a fonte do sistema */ }
+    const fundo = g.createLinearGradient(0, 0, W * 0.7, H);
+    fundo.addColorStop(0, "#18448C"); fundo.addColorStop(0.6, "#103269"); fundo.addColorStop(1, "#0B2350");
+    g.fillStyle = fundo; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 0, 26, H);
+    const R = recorteAlbum();
+    const pct = R.k.pct;
+    const todos = todosDoAlbum();
+    const rec = recentesDoAlbum(todos, todos.length).filter((l) => R.itens.includes(l) && R.niv[3](l) && fotoDoAlbum(l)).slice(0, 3);
+    const fotos = await Promise.all(rec.map((l) => carregarImg(fotoDoAlbum(l))));
+    const deitado = W > H, alto = H / W > 1.5;
+    const L = deitado
+      ? { mapa: { x: 70, y: 90, w: 600, h: 640 }, tx: 740, tit: 200, titPx: 92, sub: 262, post: { y: 320, w: 240, xs: [740, 1000, 1260] }, pct: 740, rod: 856 }
+      : alto
+        ? { mapa: { x: 140, y: 170, w: 800, h: 760 }, tx: 90, tit: 1080, titPx: 110, sub: 1150, post: { y: 1235, w: 300, xs: [90, 390, 690] }, pct: 1740, rod: 1856 }
+        : rec.length
+          ? { mapa: { x: 70, y: 80, w: 580, h: 640 }, tx: 90, tit: 900, titPx: 104, sub: 965, post: { w: 330, xs: [690, 690], ys: [100, 420] }, pct: 1170, rod: 1296 }
+          : { mapa: { x: 150, y: 110, w: 780, h: 700 }, tx: 90, tit: 940, titPx: 104, sub: 1010, post: null, pct: 1190, rod: 1296 };
+    await desenharMapaAlbum(g, L.mapa, pct);
+    alfineteCanvas(g, L.mapa, R.x);
+    if (L.post) rec.slice(0, L.post.xs.length).forEach((l, i) => postalCanvas(g, fotos[i], l.nome, L.post.xs[i], L.post.ys ? L.post.ys[i] : L.post.y + (i % 2) * 18, L.post.w, [-5, 3, -2][i]));
+    g.fillStyle = "#F2C96B"; g.font = `italic 400 ${L.titPx}px Fraunces, Georgia, serif`;
+    let tit = R.nome; while (g.measureText(tit).width > W - L.tx - 70 && tit.length > 4) tit = tit.slice(0, -2);
+    g.fillText(tit === R.nome ? tit : `${tit.trim()}…`, L.tx, L.tit);
+    g.fillStyle = "#DCE5F4"; g.font = "500 40px Inter, system-ui, sans-serif"; g.fillText(`${R.niv[1]} · ${R.k.feitos} de ${R.k.total} ${R.niv[2].replace(/^(os|todos os) /, "")}`, L.tx + 2, L.sub);
+    g.fillStyle = "#F2C96B"; g.font = "600 150px Fraunces, Georgia, serif"; g.fillText(`${pct}%`, L.tx - 2, L.pct);
+    const larg = g.measureText(`${pct}%`).width;
+    g.fillStyle = "#DCE5F4"; g.font = "500 38px Inter, system-ui, sans-serif";
+    g.fillText(`do nível ${R.niv[1]}`, L.tx + 20 + larg, L.pct - 50);
+    g.fillText(pct === 100 ? "completo" : "concluído", L.tx + 20 + larg, L.pct - 2);
+    g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(L.tx + 2, L.rod - 60, W - L.tx - 94, 2);
+    g.fillStyle = "#F5F3EE"; g.font = "600 36px Inter, system-ui, sans-serif"; g.fillText("Viajador", L.tx + 2, L.rod);
+    g.fillStyle = "#DCE5F4"; g.font = "italic 400 34px Fraunces, Georgia, serif"; g.textAlign = "right"; g.fillText(R.x ? `${NOME_ALBUM} · ${pais.nome}` : NOME_ALBUM, W - 92, L.rod);
+    return cv;
+  }
+  async function atualizarPrevia() {
+    const caixa = $("#comp-previa");
+    const pedido = ++comp.pedido;
+    comp.previa = null;
+    caixa.setAttribute("aria-busy", "true");
+    const cv = await cartaoAlbum(comp.formato);
+    if (pedido !== comp.pedido) return;
+    comp.previa = cv;
+    const R = recorteAlbum();
+    const F = FORMATOS_ALBUM[comp.formato];
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", `Prévia: ${R.nome}, ${R.niv[1]}, ${R.k.pct}%. ${F.rot}, ${cv.width} por ${cv.height}`);
+    caixa.replaceChildren(cv);
+    caixa.removeAttribute("aria-busy");
+  }
+  function abrirCompartilhar(btn) {
+    const dlg = $("#dlg-compartilhar");
+    if (!dlg || typeof dlg.showModal !== "function") return;
+    comp.origem = btn;
+    if (!comp.nivel) comp.nivel = nivelAlbum;
+    $("#comp-recorte").innerHTML = `<option value="-1">${esc(pais.nome)} inteiro</option>${pais.lugares.map((x, i) => `<option value="${i}">${esc(x.cidade)}</option>`).join("")}`;
+    $("#comp-recorte").value = String(comp.recorte);
+    $("#comp-nivel").innerHTML = NIVEIS_ALBUM.map((n) => `<option value="${n[0]}">${n[1]}</option>`).join("");
+    $("#comp-nivel").value = comp.nivel;
+    $("#comp-destinos").innerHTML = Object.entries(FORMATOS_ALBUM).map(([k, f]) => `<label class="comp-destino"><input type="radio" name="formato" value="${k}" ${k === comp.formato ? "checked" : ""}><span class="comp-forma" style="aspect-ratio:${f.prop.replace(":", "/")}" aria-hidden="true"></span><span class="comp-destino-txt">${f.rot}<small>${f.prop}</small></span></label>`).join("");
+    dlg.showModal();
+    const marcado = dlg.querySelector("input[name=formato]:checked");
+    if (marcado) marcado.focus();
+    atualizarPrevia();
+  }
+  async function enviarAlbum(soBaixar) {
+    const cv = comp.previa || (await cartaoAlbum(comp.formato));
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+    if (!blob) return;
+    const R = recorteAlbum();
+    const slug = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const nome = `viajador-album-${pais.codigo}${R.x ? `-${slug(R.x.cidade)}` : ""}-${R.niv[0]}-${comp.formato}.png`;
+    const arq = typeof File === "function" ? new File([blob], nome, { type: "image/png" }) : null;
+    const dlg = $("#dlg-compartilhar");
+    if (!soBaixar && arq && navigator.canShare && navigator.canShare({ files: [arq] })) {
+      await navigator.share({ files: [arq], title: NOME_ALBUM, text: `${R.nome}: ${R.k.pct}% do nível ${R.niv[1]} no Viajador` }).catch(() => {});
+      dlg.close();
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nome; a.hidden = true;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    dlg.close();
+    avisar(soBaixar ? "Imagem do álbum salva." : "Imagem do álbum salva. Poste pelo app.");
+  }
+  const dlgComp = $("#dlg-compartilhar");
+  if (dlgComp) {
+    $("#comp-recorte").addEventListener("change", (e) => { comp.recorte = Number(e.target.value); atualizarPrevia(); });
+    $("#comp-nivel").addEventListener("change", (e) => { comp.nivel = e.target.value; atualizarPrevia(); });
+    $("#comp-destinos").addEventListener("change", (e) => { if (e.target.name === "formato") { comp.formato = e.target.value; atualizarPrevia(); } });
+    $("#btn-comp-fechar").addEventListener("click", () => dlgComp.close());
+    ["btn-comp-enviar", "btn-comp-baixar"].forEach((id) => $(`#${id}`).addEventListener("click", (e) => {
+      const b = e.currentTarget;
+      b.setAttribute("aria-busy", "true"); b.disabled = true;
+      enviarAlbum(id === "btn-comp-baixar").finally(() => { b.removeAttribute("aria-busy"); b.disabled = false; });
+    }));
+    dlgComp.addEventListener("close", () => {
+      const b = comp.origem && document.contains(comp.origem) ? comp.origem : main.querySelector('[data-acao="album-compartilhar"]');
+      if (b) b.focus();
+    });
+  }
+  const arquivoFoto = $("#arquivo-foto");
+  if (arquivoFoto) arquivoFoto.addEventListener("change", async (e) => {
+    const arq = e.target.files && e.target.files[0];
+    const nome = fotoAlvo;
+    fotoAlvo = null;
+    if (!arq || !nome) return;
+    if (!/^image\//.test(arq.type)) { avisar("Escolha uma imagem."); return; }
+    if (!(await porFoto(nome, await prepararFoto(arq)))) return;
+    render();
+    const b = main.querySelector(`[data-acao="album-foto-tirar"][data-lugar="${CSS.escape(nome)}"]`);
+    if (b) b.focus({ preventScroll: true });
+    avisar("Sua foto entrou no álbum. Fica só neste aparelho.");
+  });
+
+  // Confete de página completa, nas cores do território.
   const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Loading com o Duck procurando a próxima viagem no mapa.
   // `compacto` (pequeno, dentro de telas como o GuIA): sempre a imagem parada.
@@ -2775,7 +3098,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   }
   function confete() {
     if (semMovimento()) return;
-    const cores = ["#f2a900", "#0f356b", "#e4002b", "#00843d", "#8fb6ff", "#ff8a7a"];
+    const cores = pais.codigo === "rs" ? ["#F2C96B", "#2E5D40", "#C81E2B", "#E59A00", "#7BC99A", "#103269"] : ["#F2C96B", "#103269", "#0B5ED7", "#E59A00", "#87BFE0", "#2F6E96"];
     const caixa = document.createElement("div");
     caixa.className = "confete";
     caixa.setAttribute("aria-hidden", "true");
@@ -2788,23 +3111,68 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     setTimeout(() => caixa.remove(), 2800);
   }
 
-  // Álbum: a página vira para a frente ou para trás conforme o link, e dá para folhear deslizando o dedo.
+  // Álbum: links de página dizem para que lado a folha vira; o do leque destaca a figurinha. Mesma página: só redesenha.
+  let engolirClique = false;
   document.addEventListener("click", (e) => {
-    const a = e.target.closest("a[data-virar]");
-    if (a) direcaoPagina = a.dataset.virar;
+    const a = e.target.closest && e.target.closest("a[data-virar]");
+    if (!a) return;
+    if (engolirClique && a.closest("[data-swipe]")) { e.preventDefault(); return; }
+    direcaoPagina = a.dataset.virar;
+    realceAlbum = a.dataset.realce || null;
+    focoAlbum = a.dataset.capa !== undefined ? `.indice a[data-pag="${a.dataset.capa}"]`
+      : a.closest(".indice") && MQ_PAINEL.matches ? `.indice a[data-pag="${a.dataset.pag}"]` : null;
+    if (a.getAttribute("href") === location.hash) { e.preventDefault(); render(); posAlbum(); }
   });
-  let toque = null;
-  main.addEventListener("touchstart", (e) => { toque = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-  main.addEventListener("touchend", (e) => {
+  // Folhear deslizando o dedo: a página acompanha o dedo e, passando de 60 px, vira para a vizinha.
+  let arrasto = null;
+  main.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    const pg = e.target.closest("[data-swipe]");
+    arrasto = pg ? { x: e.clientX, y: e.clientY, dx: 0, pg, i: Number(pg.dataset.swipe), on: false, id: e.pointerId } : null;
+  });
+  main.addEventListener("pointermove", (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
+    if (!arrasto.on) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { arrasto = null; return; }
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      arrasto.on = true;
+    }
+    const tem = pais.lugares[arrasto.i + (dx < 0 ? 1 : -1)];
+    const dd = tem ? dx : dx * 0.25;
+    arrasto.dx = dx;
+    if (!semMovimento()) arrasto.pg.style.transform = `translateX(${dd.toFixed(0)}px) rotate(${(dd / 60).toFixed(2)}deg)`;
+    const dica = arrasto.pg.parentElement.querySelector(dx < 0 ? ".folha-dica.prox" : ".folha-dica.ant");
+    arrasto.pg.parentElement.querySelectorAll(".folha-dica").forEach((x) => { x.style.opacity = x === dica && tem ? Math.min(1, Math.abs(dx) / 80).toFixed(2) : 0; });
+  });
+  function soltarFolha(e, cancelou) {
+    if (!arrasto || (e && e.pointerId !== arrasto.id)) return;
+    const { on, dx, pg, i } = arrasto;
+    arrasto = null;
+    if (!on) return;
+    engolirClique = true;
+    setTimeout(() => { engolirClique = false; }, 350);
+    const j = i + (dx < 0 ? 1 : -1);
+    if (!cancelou && Math.abs(dx) >= 60 && pais.lugares[j]) { direcaoPagina = dx < 0 ? "frente" : "tras"; location.hash = `#/album/${j}`; return; }
+    pg.classList.add("solta");
+    pg.style.transform = "";
+    pg.parentElement.querySelectorAll(".folha-dica").forEach((x) => { x.style.opacity = 0; });
+    setTimeout(() => pg.classList.remove("solta"), 220);
+  }
+  document.addEventListener("pointerup", (e) => soltarFolha(e, false));
+  document.addEventListener("pointercancel", (e) => soltarFolha(e, true));
+  // Setas do teclado folheiam quando o foco não está num botão, link ou campo.
+  document.addEventListener("keydown", (e) => {
+    if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey) return;
     const [, rota, param] = location.hash.split("/");
-    if (!toque || rota !== "album" || param === undefined) return;
-    const dx = e.changedTouches[0].clientX - toque[0];
-    const dy = e.changedTouches[0].clientY - toque[1];
-    toque = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    const j = +param + (dx < 0 ? 1 : -1);
+    if (rota !== "album" || document.querySelector("dialog[open]") || !$("#mostrar").hidden) return;
+    if (e.target.closest && e.target.closest("button, input, textarea, select, a, summary")) return;
+    const atual = param !== undefined ? Number(param) : MQ_PAINEL.matches ? 0 : null;
+    if (atual === null) return;
+    const j = atual + (e.key === "ArrowRight" ? 1 : -1);
     if (!pais.lugares[j]) return;
-    direcaoPagina = dx < 0 ? "frente" : "tras";
+    e.preventDefault();
+    direcaoPagina = e.key === "ArrowRight" ? "frente" : "tras";
     location.hash = `#/album/${j}`;
   });
   // Figurinha colada inclina na direção do mouse, com o reflexo acompanhando (só com mouse).
@@ -3083,6 +3451,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const nome = b.dataset.lugar;
       const on = !jaFui[nome];
       const antes = paginasCompletas();
+      const quero0 = queroIr;
+      const data0 = jaFui[nome];
       if (on) { jaFui[nome] = new Date().toISOString().slice(0, 10); queroIr = queroIr.filter((x) => x !== nome); marcadoEm = Date.now(); }
       else delete jaFui[nome];
       salvarMarcas();
@@ -3090,19 +3460,65 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         recemColado = nome;
         comemorar = [...paginasCompletas()].find((x) => !antes.has(x)) || null;
       }
-      avisar(on ? `Figurinha colada em ${NOME_ALBUM}` : `Tirado de ${NOME_ALBUM}`);
       const tinhaFoco = document.activeElement === b;
+      const comemorou = comemorar;
       render();
-      const mesmo = main.querySelector(`[data-acao="fui"][data-lugar="${CSS.escape(nome)}"], [data-segurar][data-lugar="${CSS.escape(nome)}"]`);
+      const sel = `[data-acao="fui"][data-lugar="${CSS.escape(nome)}"]`;
+      // No álbum (P03-A), o foco fica no Já fui da figurinha (também quando veio da sugestão do GPS), com Desfazer.
+      if (main.dataset.tela === "album") {
+        const el = main.querySelector(`.pagina-album ${sel}`) || main.querySelector(sel) || $("#pag-t") || $("#titulo-album");
+        if (el) el.focus({ preventScroll: true });
+        const desfazer = () => {
+          if (on) { delete jaFui[nome]; queroIr = quero0; } else jaFui[nome] = data0;
+          salvarMarcas();
+          render();
+          focarVisivel(`.pagina-album ${sel}`, sel, "#pag-t", "#titulo-album");
+          avisar("Desfeito.");
+        };
+        const [cid, niv] = (comemorou || "|").split("|");
+        const nivelRot = (NIVEIS_ALBUM.find((x) => x[0] === niv) || [])[1];
+        avisar(on ? (comemorou ? `Página completa: ${nivelRot} em ${cid}.` : `${nome} colado no álbum.`) : `${nome} saiu do álbum.`, { acao: desfazer, volta: el });
+        return;
+      }
+      avisar(on ? `Figurinha colada em ${NOME_ALBUM}` : `Tirado de ${NOME_ALBUM}`);
+      const mesmo = main.querySelector(`${sel}, [data-segurar][data-lugar="${CSS.escape(nome)}"]`);
       if (tinhaFoco && mesmo) mesmo.focus({ preventScroll: true });
       return;
     }
-    if (b.dataset.acao === "album-capa") {
-      capaAlbum = capaAlbum === "fotos" ? "mapa" : "fotos";
-      try { localStorage.setItem(CHAVE_CAPA_ALBUM, capaAlbum); } catch (err) {}
+    if (b.dataset.acao === "album-compartilhar") { abrirCompartilhar(b); return; }
+    if (b.dataset.acao === "album-dispensar") {
+      dispensadosAlbum.add(b.dataset.lugar);
       render();
-      const botao = $("#capa-trocar");
-      if (botao) botao.focus({ preventScroll: true });
+      avisar("Sugestão do GPS dispensada.");
+      focarVisivel("#pag-t", "#titulo-album");
+      return;
+    }
+    if (b.dataset.acao === "album-foto") {
+      const inp = $("#arquivo-foto");
+      if (!inp) return;
+      fotoAlvo = b.dataset.lugar;
+      inp.value = "";
+      inp.click();
+      return;
+    }
+    if (b.dataset.acao === "album-foto-tirar") {
+      const nome = b.dataset.lugar;
+      tirarFoto(nome).then((blob) => {
+        if (!blob) return;
+        render();
+        const volta = main.querySelector(`[data-acao="album-foto"][data-lugar="${CSS.escape(nome)}"]`);
+        if (volta) volta.focus({ preventScroll: true });
+        avisar("Voltou a foto do guia.", {
+          acao: () => porFoto(nome, blob).then((ok) => {
+            if (!ok) return;
+            render();
+            const el = main.querySelector(`[data-acao="album-foto-tirar"][data-lugar="${CSS.escape(nome)}"]`);
+            if (el) el.focus({ preventScroll: true });
+            avisar("Desfeito.");
+          }),
+          volta,
+        });
+      });
       return;
     }
     if (b.dataset.acao === "ficha-aba") {
@@ -3232,7 +3648,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     if (b.dataset.acao === "album-nivel") {
       nivelAlbum = b.dataset.nivel;
-      return render();
+      render();
+      focarVisivel(`.nivel-tab[data-nivel="${b.dataset.nivel}"]`);
+      return;
     }
     if (b.dataset.acao === "moeda-inverter" && moedaEst) {
       moedaEst.direcao = moedaEst.direcao === "local-brl" ? "brl-local" : "local-brl";
@@ -3350,6 +3768,14 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         if (botao) { botao.click(); botao.focus({ preventScroll: true }); }
         return;
       }
+      // Álbum no celular (P03-A): Esc fecha a página e volta à capa, com o foco no item do índice.
+      const [, rotaEsc, pagEsc] = location.hash.split("/");
+      if (rotaEsc === "album" && pagEsc !== undefined && !MQ_PAINEL.matches && !ativo.closest("#aviso")) {
+        focoAlbum = `.indice a[data-pag="${Number(pagEsc)}"]`;
+        direcaoPagina = "tras";
+        location.hash = "#/album";
+        return;
+      }
       if (rtMenuCidades && (ativo.closest("#rt-menu-cidades") || ativo.matches(".rt-chip-mais"))) {
         rtMenuCidades = false;
         render();
@@ -3363,7 +3789,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   MQ_PAINEL.addEventListener("change", () => {
     if (main.querySelector(".falar") && !$("#busca").value) { falarAberta = -1; render(); }
     // O Roteiro troca entre a lateral do PC e o resumo em linha do celular.
-    else if (main.dataset.tela === "roteiro" && !$("#busca").value) render();
+    else if ((main.dataset.tela === "roteiro" || main.dataset.tela === "album") && !$("#busca").value) render();
   });
 
   main.addEventListener("keydown", (e) => {
@@ -3395,6 +3821,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#busca").value = "";
     render();
     window.scrollTo(0, 0);
+    if (posAlbum()) return;
     if (!preencherPergunta()) main.focus({ preventScroll: true });
   });
   $("#pular").addEventListener("click", (e) => {
@@ -3734,6 +4161,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
   window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
+  lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
     const anterior = paises[trocaRecente.de];
     avisar(`Agora ${prep(pais, "em")}.`, {

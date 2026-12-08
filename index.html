@@ -123,6 +123,26 @@
     <p class="atlas-nota" id="atlas-nota"></p>
   </dialog>
 
+  <!-- Álbum (P03-A): foto da própria pessoa (fica no aparelho) e Compartilhar com a imagem no tamanho de cada rede. -->
+  <input type="file" id="arquivo-foto" accept="image/*" hidden>
+  <dialog class="dlg-comp" id="dlg-compartilhar" aria-labelledby="comp-t">
+    <div class="comp-in">
+      <div class="comp-topo"><h2 id="comp-t">Compartilhar o álbum</h2><button type="button" class="btn-ico" id="btn-comp-fechar" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg></button></div>
+      <div class="comp-grade">
+        <div class="comp-previa" id="comp-previa"></div>
+        <div class="comp-lado">
+          <div class="comp-escolha">
+            <label><span>O quê</span><select id="comp-recorte"></select></label>
+            <label><span>Nível</span><select id="comp-nivel"></select></label>
+          </div>
+          <fieldset class="comp-destinos"><legend class="sr">Onde vai postar</legend><div id="comp-destinos"></div></fieldset>
+          <p class="comp-nota">Abre o compartilhar do aparelho com a imagem no tamanho certo. Nada sai daqui sem você mandar.</p>
+          <div class="acoes-linha"><button type="button" class="btn-capa" id="btn-comp-enviar">Compartilhar</button><button type="button" class="btn-sec" id="btn-comp-baixar">Baixar imagem</button></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <div class="aviso" id="aviso" role="status" aria-live="polite"><span id="aviso-texto"></span></div>
 
   <!-- Ranking online. A chave publicável pode ficar aqui: as regras em supabase/ranking.sql protegem os dados. -->
