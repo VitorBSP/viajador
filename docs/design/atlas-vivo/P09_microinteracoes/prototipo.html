@@ -243,7 +243,7 @@
     /* =========================================================================
        P09 · comum às 3 opções
        ========================================================================= */
-    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
     .toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
     .toast button[hidden] { display: none; }
@@ -329,6 +329,10 @@
     /* Mapa do lugar */
     .painel { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-float); }
     .painel::backdrop { background: rgba(8, 12, 20, .5); }
+    .painel[open]::backdrop { animation: fundo-entra .26s var(--ease); }
+    .painel.fechando::backdrop { animation: fundo-sai .22s var(--ease) forwards; }
+    @keyframes fundo-entra { from { opacity: 0; } }
+    @keyframes fundo-sai { to { opacity: 0; } }
     .painel-in { display: grid; gap: 12px; padding: 18px; }
     .painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .painel-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.15; }
@@ -689,7 +693,19 @@
           <p class="mapa-sub">${esc(aba.nome)} · ${esc(d.p.nome)}</p>
           ${l.dica ? `<p>${esc(l.dica)}</p>` : ""}`;
       }
-      let origemMapa = null;
+      let origemMapa = null, fechandoMapa = false;
+      // A e C: o painel volta encolhendo até o cartão, com o fundo clareando junto
+      function fecharMapa() {
+        const dlg = document.getElementById("dlg-mapa");
+        if (!dlg.open || fechandoMapa) return;
+        const card = origemMapa && document.contains(origemMapa) && origemMapa.closest(".lugar");
+        if (!((state.opcao === "a" || state.opcao === "c") && card && !semMovimento() && dlg.animate)) { dlg.close(); return; }
+        fechandoMapa = true;
+        const r = card.getBoundingClientRect(), f = dlg.getBoundingClientRect();
+        dlg.classList.add("fechando");
+        const a = dlg.animate([{ transformOrigin: "0 0", transform: "none", opacity: 1 }, { transformOrigin: "0 0", transform: `translate(${r.left - f.left}px, ${r.top - f.top}px) scale(${r.width / f.width}, ${r.height / f.height})`, opacity: 0.4 }], { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        a.onfinish = a.oncancel = () => { dlg.classList.remove("fechando"); fechandoMapa = false; dlg.close(); };
+      }
       function abrirMapa(btn, nome) {
         const d = dados();
         const l = d.abas.flatMap((x) => x.itens).find((y) => y.nome === nome);
@@ -710,18 +726,35 @@
 
       // ---------- Toast com Desfazer ----------
       let toastTimer = null, desfazerFn = null, desfazerFoco = null;
-      function mostrarToast(txt, fn, foco) {
-        const t = document.getElementById("toast");
+      // opts.rotulo troca "Desfazer" por uma ação (ex.: "Tirar do álbum"); opts.focar leva o foco ao botão do aviso
+      let toastOrigem = null, toastAcao = false;
+      function esconderToast(t) {
+        if (t.contains(document.activeElement)) { clearTimeout(toastTimer); toastTimer = setTimeout(() => esconderToast(t), 2000); return; }
+        t.classList.remove("on");
+      }
+      function mostrarToast(txt, fn, foco, opts) {
+        const t = document.getElementById("toast"), b = document.getElementById("toast-desfazer");
+        const o = opts || {};
         document.getElementById("toast-txt").textContent = txt;
-        desfazerFn = fn; desfazerFoco = foco || null;
-        document.getElementById("toast-desfazer").hidden = !fn;
+        desfazerFn = fn; desfazerFoco = foco || null; toastAcao = Boolean(o.rotulo); toastOrigem = o.origem || null;
+        b.textContent = o.rotulo || "Desfazer";
+        b.hidden = !fn;
         t.classList.add("on");
-        clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 5000);
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => esconderToast(t), o.rotulo ? 8000 : 5000);
+        if (o.focar && fn) b.focus();
       }
       document.getElementById("toast-desfazer").addEventListener("click", () => {
         const fn = desfazerFn; desfazerFn = null;
         document.getElementById("toast").classList.remove("on");
-        if (fn) { fn(); if (desfazerFoco) { const el = document.querySelector(desfazerFoco); if (el) el.focus(); } avisar("Desfeito."); }
+        if (!fn) return;
+        if (toastAcao) { fn(); return; }
+        fn(); if (desfazerFoco) { const el = document.querySelector(desfazerFoco); if (el) el.focus(); } avisar("Desfeito.");
+      });
+      // Esc no aviso fecha e devolve o foco a quem abriu
+      document.getElementById("toast").addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation(); desfazerFn = null; document.getElementById("toast").classList.remove("on");
+        if (toastOrigem && document.contains(toastOrigem)) toastOrigem.focus();
       });
       function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
 
@@ -745,6 +778,9 @@
         btn.classList.remove("segurando");
         // Vibração curta onde o aparelho permite (Android); no iPhone e no PC não vibra
         try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        executar(btn);
+      }
+      function executar(btn) {
         if (btn.dataset.segurar === "limpar") {
           const antes = [...state.quero];
           state.quero.clear();
@@ -772,7 +808,18 @@
         const b = e.target.closest && e.target.closest("[data-segurar]");
         if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b); }
       });
-      document.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") cancelarSegurar(); });
+      document.addEventListener("keyup", (e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        const b = segurando && segurando.btn;
+        cancelarSegurar();
+        if (b && !acabouDeSegurar) oferecerAcao(b);
+      });
+      function oferecerAcao(b) {
+        if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
+        const limpar = b.dataset.segurar === "limpar";
+        const msg = limpar ? "Para limpar o roteiro, segure Limpar até encher." : b.classList.contains("carimbo-fui") ? `Para tirar ${b.dataset.nome} do álbum, segure o carimbo.` : `Para tirar ${b.dataset.nome} do álbum, segure Já fui até encher.`;
+        mostrarToast(msg, () => executar(b), null, { rotulo: limpar ? "Limpar agora" : "Tirar do álbum", focar: true, origem: b });
+      }
 
       // ---------- Cliques ----------
       const urlSet = (k, v) => { const u = new URL(location.href); u.searchParams.set(k, v); history.replaceState(null, "", u); };
@@ -785,7 +832,7 @@
         const b = t.closest("button");
         if (!b) return;
         if (b.dataset.segurar) {
-          if (!acabouDeSegurar && Date.now() - marcadoEm > 700) { mostrarToast(b.dataset.segurar === "limpar" ? "Segure Limpar até encher." : b.classList.contains("carimbo-fui") ? "Segure o carimbo até apagar para tirar do álbum." : "Segure Já fui até encher para tirar do álbum.", null); }
+          oferecerAcao(b);
           return;
         }
         if (b.id === "btn-salvar") {
@@ -812,7 +859,7 @@
           return;
         }
         if (b.dataset.mapa) { abrirMapa(b, b.dataset.mapa); return; }
-        if (b.id === "btn-fechar-mapa") { document.getElementById("dlg-mapa").close(); return; }
+        if (b.id === "btn-fechar-mapa") { fecharMapa(); return; }
         if (b.dataset.aba !== undefined) { trocarAba(Number(b.dataset.aba)); return; }
         const pilar = b.dataset.pilar;
         if (pilar && b.closest(".v-bottom-nav")) { state.pilar = pilar; marcarPilar(pilar, true); avisar(`${b.textContent.trim()}. Nesta demonstração, a tela não muda.`); return; }
@@ -836,6 +883,7 @@
         if (j === null) return;
         e.preventDefault(); trocarAba(j);
       });
+      document.getElementById("dlg-mapa").addEventListener("cancel", (e) => { e.preventDefault(); fecharMapa(); });
       document.getElementById("dlg-mapa").addEventListener("close", () => { if (origemMapa && document.contains(origemMapa)) origemMapa.focus(); });
       addEventListener("resize", () => { posicionarAba(false); marcarPilar(state.pilar, false); });
 

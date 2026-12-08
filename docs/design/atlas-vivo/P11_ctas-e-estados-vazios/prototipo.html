@@ -243,7 +243,7 @@
     /* =========================================================================
        P11 · comum às 3 opções
        ========================================================================= */
-    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; }
     @media (min-width: 960px) { .toast { bottom: 24px; } }
 

@@ -293,6 +293,14 @@
     .carimbo { justify-self: start; margin: 0; white-space: nowrap; display: inline-grid; justify-items: center; padding: 3px 12px 4px; border: 3px double var(--territorio); border-radius: 10px; color: var(--territorio); line-height: 1.2; transform: rotate(-4deg); }
     .carimbo strong { font-family: var(--font-serif); font-style: italic; font-weight: 600; font-size: var(--text-body); }
     .carimbo span { font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    /* Opção A: o carimbo é o próprio Já fui. Segurar 600 ms tira do álbum (mesmo padrão da P09) */
+    button.carimbo { position: relative; overflow: hidden; isolation: isolate; min-width: 96px; min-height: 48px; align-content: center; background: transparent; font: inherit; cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    button.carimbo > strong, button.carimbo > span:not(.segurar-fundo) { position: relative; z-index: 1; }
+    .segurar-fundo { position: absolute; inset: 0; z-index: 2; background: var(--bg-elevated); opacity: .78; transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); pointer-events: none; }
+    .segurando .segurar-fundo { transform: scaleX(1); transition: transform var(--seg, 600ms) linear; }
+    .dica-carimbo { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px dashed var(--border-sutil); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.35; }
+    .dica-carimbo .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
+    .dica-carimbo strong { color: var(--text-primary); font-weight: 600; }
     .carimbo.batendo { animation: carimbar .55s cubic-bezier(.3, 1.5, .5, 1) both; }
     @keyframes carimbar { 0% { transform: rotate(-4deg) scale(2.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(.92); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
     @keyframes carimbar-selo { 0% { transform: rotate(var(--gira)) scale(2.6); opacity: 0; } 70% { transform: rotate(var(--gira)) scale(.92); opacity: 1; } 100% { transform: rotate(var(--gira)) scale(1); opacity: 1; } }
@@ -342,9 +350,9 @@
     .slots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--text-secondary); }
     .slots i.on { background: var(--territorio); border-color: var(--territorio); }
     .indice .completa strong::after { content: " · completa"; font-weight: 500; color: var(--territorio); font-size: var(--text-sm); }
-    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
     .toast button[hidden] { display: none; }
     @media (min-width: 960px) { .toast { bottom: 24px; } }
 
@@ -485,6 +493,7 @@
       .folha-esq .indice button { min-height: 52px; }
     }
     @media (prefers-reduced-motion: reduce) {
+      :root .segurando .segurar-fundo { transition: transform var(--seg, 600ms) linear !important; }
       .mapa-nivel.enche, .pagina-album, .carimbo.batendo, .selo-pagina.batendo, .figurinha.nova .fig-cartao, .figurinha.nova .fig-brilho, .figurinha.especial .fig-cartao::after { animation: none !important; }
       .figurinha.nova .fig-brilho { opacity: 0; }
     }
@@ -661,6 +670,7 @@
         mais: new Map(),
         menos: new Set(),
         recem: null,
+        aprendeuTirar: false, dicaEm: null,
         comemorar: null,
         leque: false,
         postal: null,
@@ -712,6 +722,7 @@
         compartilhar: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
         pino: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
         camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
+        segurar: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="12" r="3.2"/>',
         semFoto: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="m9 10 6 6M15 10l-6 6"/>',
         fechar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         baixar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
@@ -928,14 +939,15 @@
               <span class="fig-faixa"><strong lang="${d.lang}">${esc(l.nome)}</strong><small>${codigo(d, l)}${esp ? " · Especial" : ""}</small></span>
               <span class="fig-brilho" aria-hidden="true"></span></div>`
           : `<div class="fig-cartao"><span class="fig-cod">${codigo(d, l)}</span><span class="fig-silhueta" aria-hidden="true">${contornoMini(state.pais, d.coords(l))}</span><strong lang="${d.lang}">${esc(l.nome)}</strong></div>`;
-        const pe = fui ? `<p class="carimbo ${state.recem === l.nome ? "batendo" : ""}"><strong>Já fui</strong><span>${dataBr(fui)}</span></p>`
+        const pe = fui ? `<button type="button" class="carimbo ${state.recem === l.nome ? "batendo" : ""}" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui em ${dataBr(fui)}: ${esc(l.nome)}. Segure o carimbo para tirar do álbum" title="Segure para tirar do álbum"><strong>Já fui</strong><span>${dataBr(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>
+              ${!state.aprendeuTirar && state.dicaEm === l.nome ? `<p class="dica-carimbo">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong> até ele apagar.</span></p>` : ""}`
           : perto ? `<p class="perto-fig">${ico("pino")}Perto de você · ${d.perto.m} m</p>`
           : `<span class="fig-tipo">${esp ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`;
         return `<li class="figurinha ${fui ? "colada" : "vaga"} ${fui && esp ? "especial" : ""} ${state.recem === l.nome ? "nova" : ""} ${state.realce === l.nome ? "realce" : ""} ${perto && !fui ? "perto-aqui" : ""}" style="--cor:${corDoIndice(n)};--gira:${((n * 7) % 5) - 2}deg">
             ${cartao}
             <div class="fig-pe">${pe}
               <div class="fig-botoes">
-                <button type="button" class="btn-sec ${fui ? "ativo-fui" : ""}" data-fui="${esc(l.nome)}" aria-pressed="${Boolean(fui)}" aria-label="${fui ? "Desmarcar" : "Marcar"} Já fui: ${esc(l.nome)}">${fui ? `${ico("check")}Já fui` : "Colar: Já fui"}</button>
+                ${fui ? "" : `<button type="button" class="btn-sec" data-fui="${esc(l.nome)}" aria-pressed="false" aria-label="Marcar Já fui: ${esc(l.nome)}">Colar: Já fui</button>`}
                 ${fui ? (state.fotos.has(l.nome)
                   ? `<button type="button" class="btn-ico" data-foto-tirar="${esc(l.nome)}" aria-label="Voltar à foto do guia: ${esc(l.nome)}" title="Voltar à foto do guia">${ico("semFoto")}</button>`
                   : `<button type="button" class="btn-ico" data-foto="${esc(l.nome)}" aria-label="Pôr sua foto: ${esc(l.nome)}" title="Pôr sua foto">${ico("camera")}</button>`) : ""}
@@ -1300,16 +1312,83 @@
       const toast = document.getElementById("toast");
       let desfazer = null, tToast = null;
       function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
-      function mostrarToast(txt, fn, origem) {
+      // opts.rotulo troca "Desfazer" por uma ação (ex.: "Tirar do álbum"), para quem não consegue segurar (leitor de tela, teclado)
+      function esconderToast() {
+        if (toast.contains(document.activeElement)) { clearTimeout(tToast); tToast = setTimeout(esconderToast, 2000); return; }
+        toast.classList.remove("on"); desfazer = null;
+      }
+      function mostrarToast(txt, fn, origem, opts) {
+        const o = opts || {}, bt = document.getElementById("toast-desfazer");
         document.getElementById("toast-txt").textContent = txt;
-        document.getElementById("toast-desfazer").hidden = !fn;
-        desfazer = fn ? { fn, origem } : null;
+        bt.textContent = o.rotulo || "Desfazer";
+        bt.hidden = !fn;
+        desfazer = fn ? { fn, origem, acao: Boolean(o.rotulo), volta: o.volta || null } : null;
         toast.classList.add("on");
-        clearTimeout(tToast); tToast = setTimeout(() => { toast.classList.remove("on"); desfazer = null; }, fn ? 8000 : 3000);
+        clearTimeout(tToast); tToast = setTimeout(esconderToast, fn ? 8000 : 3000);
+        if (o.focar && fn) bt.focus();
       }
       document.getElementById("toast-desfazer").addEventListener("click", () => {
         if (!desfazer) return;
-        const { fn, origem } = desfazer; desfazer = null; toast.classList.remove("on"); fn(); avisar("Desfeito."); if (origem) { const el = document.querySelector(origem); if (el) el.focus(); }
+        const { fn, origem, acao } = desfazer; desfazer = null; toast.classList.remove("on");
+        if (acao) { fn(); return; }
+        fn(); avisar("Desfeito."); if (origem) { const el = document.querySelector(origem); if (el) el.focus(); }
+      });
+      toast.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !desfazer) return;
+        e.stopPropagation(); const v = desfazer.volta || desfazer.origem; desfazer = null; toast.classList.remove("on");
+        const el = v && document.querySelector(v); if (el) el.focus();
+      });
+
+      // ---------- Segurar o carimbo para tirar do álbum (600 ms, vibração curta) ----------
+      const SEGURAR_MS = 600;
+      let segurando = null, acabouDeSegurar = false, marcadoEm = 0;
+      function comecarSegurar(btn) {
+        if (segurando) return;
+        btn.style.setProperty("--seg", `${SEGURAR_MS}ms`);
+        btn.classList.add("segurando");
+        avisar("Segurando. Solte para cancelar.");
+        segurando = { btn, t: setTimeout(() => concluirSegurar(btn), SEGURAR_MS) };
+      }
+      function cancelarSegurar() {
+        if (!segurando) return;
+        clearTimeout(segurando.t); segurando.btn.classList.remove("segurando"); segurando = null;
+      }
+      function concluirSegurar(btn) {
+        segurando = null; acabouDeSegurar = true; setTimeout(() => { acabouDeSegurar = false; }, 400);
+        btn.classList.remove("segurando");
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        tirarDoAlbum(btn.dataset.nome);
+      }
+      function tirarDoAlbum(nome) {
+        state.aprendeuTirar = true;
+        marcar(nome, false);
+        renderTudo();
+        const sel = `[data-fui="${CSS.escape(nome)}"]`;
+        const el = document.querySelector(`.pagina-album ${sel}`) || document.querySelector(sel) || document.getElementById("pag-t");
+        if (el) { if (!el.matches("button")) el.setAttribute("tabindex", "-1"); el.focus(); }
+        mostrarToast(`${nome} saiu do álbum.`, () => { marcar(nome, true); renderTudo(); }, `[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`);
+      }
+      function oferecerAcao(b) {
+        if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
+        const nome = b.dataset.nome;
+        mostrarToast(`Para tirar ${nome} do álbum, segure o carimbo.`, () => tirarDoAlbum(nome), null, { rotulo: "Tirar do álbum", focar: true, volta: `[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]` });
+      }
+      document.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (!b || e.button > 0) return;
+        e.preventDefault(); b.focus({ preventScroll: true }); comecarSegurar(b);
+      });
+      ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, cancelarSegurar));
+      document.addEventListener("pointerout", (e) => { if (segurando && e.target.closest && e.target.closest("[data-segurar]") === segurando.btn && !segurando.btn.contains(e.relatedTarget)) cancelarSegurar(); });
+      document.addEventListener("keydown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b); }
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        const b = segurando && segurando.btn;
+        cancelarSegurar();
+        if (b && !acabouDeSegurar) oferecerAcao(b);
       });
 
       function marcar(nome, ligar) {
@@ -1346,6 +1425,7 @@
           return;
         }
         if (b.hasAttribute("data-capa")) { const volta = state.pagina; state.pagina = null; renderTudo(`.indice [data-pagina="${volta}"]`); return; }
+        if (b.dataset.segurar) { oferecerAcao(b); return; }
         if (b.dataset.fui) {
           const nome = b.dataset.fui;
           const d0 = dados();
@@ -1353,12 +1433,13 @@
           const antes = paginasCompletas(d0);
           marcar(nome, ligar);
           const d1 = dados();
-          if (ligar) { state.recem = nome; const novas = [...paginasCompletas(d1)].filter((x) => !antes.has(x)); state.comemorar = novas[0] || null; }
+          if (ligar) { state.recem = nome; state.dicaEm = nome; marcadoEm = Date.now(); const novas = [...paginasCompletas(d1)].filter((x) => !antes.has(x)); state.comemorar = novas[0] || null; }
           const comemorou = state.comemorar;
           renderTudo();
           // O foco fica no Já fui da figurinha (também quando a marca veio da sugestão do GPS)
           const sel = `[data-fui="${CSS.escape(nome)}"]`;
-          const el = document.querySelector(`.pagina-album ${sel}`) || document.querySelector(sel) || document.getElementById("pag-t") || document.getElementById("titulo-album");
+          const selC = `[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`;
+          const el = document.querySelector(`.pagina-album ${sel}`) || document.querySelector(`.pagina-album ${selC}`) || document.querySelector(sel) || document.querySelector(selC) || document.getElementById("pag-t") || document.getElementById("titulo-album");
           if (el) { if (!el.matches("button")) el.setAttribute("tabindex", "-1"); el.focus(); }
           if (ligar) {
             const [cid, niv] = (comemorou || "|").split("|");
@@ -1434,7 +1515,7 @@
       }
       let arrasto = null, engolirClique = false;
       document.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse" || state.opcao !== "a") return;
+        if (e.pointerType === "mouse" || state.opcao !== "a" || e.target.closest("[data-segurar]")) { arrasto = null; return; }
         const pg = e.target.closest("[data-swipe]");
         arrasto = pg ? { x: e.clientX, y: e.clientY, dx: 0, pg, i: Number(pg.dataset.swipe), on: false, id: e.pointerId } : null;
       });

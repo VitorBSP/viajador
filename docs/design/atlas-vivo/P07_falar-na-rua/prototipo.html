@@ -275,7 +275,10 @@
     }
     .subaba:hover { color: var(--text-primary); }
     .subaba[aria-current="page"] { color: var(--text-primary); font-weight: 700; }
-    .subaba[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+    /* Troca de aba como na P09-A: o sublinhado acende no lugar (opacidade), sem deslizar */
+    .subaba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); opacity: 0; transition: opacity var(--dur) var(--ease); }
+    .subaba[aria-current="page"]::after { opacity: 1; }
+    @starting-style { .subaba[aria-current="page"]::after { opacity: 0; } }
 
     .busca { position: relative; }
     .busca .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }

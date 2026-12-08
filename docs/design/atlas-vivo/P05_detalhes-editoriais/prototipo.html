@@ -355,8 +355,9 @@
     }
     .aba:hover { color: var(--text-primary); }
     .aba[aria-selected="true"] { color: var(--text-primary); font-weight: 700; }
-    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transform-origin: left; transition: transform var(--dur) var(--ease); }
-    .aba[aria-selected="true"]::after { transform: scaleX(1); }
+    /* Troca de aba como na P09-A: o sublinhado acende no lugar (opacidade), sem deslizar */
+    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); opacity: 0; transition: opacity var(--dur) var(--ease); }
+    .aba[aria-selected="true"]::after { opacity: 1; }
     .painel { display: grid; gap: 14px; padding-top: 4px; }
     .painel:focus-visible { outline-offset: 6px; border-radius: 4px; }
     .painel p { margin: 0; max-width: 64ch; }
@@ -519,6 +520,22 @@
     .btn-sec.acabou-marcar .check-desenho { animation: pulo 360ms var(--ease); }
     @keyframes pulo { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
     .ficha-marcado .ico { width: 18px; height: 18px; stroke-width: 2.4; }
+    /* Opção A: o carimbo é o próprio Já fui (P09-A). Segurar 600 ms tira do álbum; toque curto ensina e oferece Tirar do álbum */
+    .ficha-pe { flex-wrap: wrap; align-items: center; }
+    .btn-carimbo { position: relative; overflow: hidden; isolation: isolate; display: inline-grid; justify-items: center; align-content: center; flex: none; min-width: 104px; min-height: 52px; margin: 0 6px; padding: 3px 14px 4px; border: 3px double var(--territorio); border-radius: 10px; background: transparent; color: var(--territorio); font-family: var(--font-serif); font-style: italic; line-height: 1.2; transform: rotate(-4deg); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    .btn-carimbo strong { font-size: var(--text-body); font-weight: 600; }
+    .btn-carimbo span:not(.segurar-fundo) { font-family: var(--font-sans); font-style: normal; font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .btn-carimbo > strong, .btn-carimbo > span:not(.segurar-fundo) { position: relative; z-index: 1; }
+    .btn-carimbo.batendo { animation: carimbar .26s cubic-bezier(.3, 1.4, .5, 1) both; }
+    @keyframes carimbar { from { transform: rotate(-12deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+    .segurar-fundo { position: absolute; inset: 0; z-index: 2; background: var(--bg-elevated); opacity: .78; transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); pointer-events: none; }
+    .segurando .segurar-fundo { transform: scaleX(1); transition: transform var(--seg, 600ms) linear; }
+    @media (prefers-reduced-motion: reduce) { :root .segurando .segurar-fundo { transition: transform var(--seg, 600ms) linear !important; } }
+    .carimbo-dica { flex: 1 1 160px; display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.35; }
+    .carimbo-dica .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
+    .carimbo-dica strong { color: var(--text-primary); font-weight: 600; }
+    .aviso-pe { flex: 1 1 100%; order: -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0; padding-bottom: 8px; border-bottom: 1px dashed var(--border-sutil); font-size: var(--text-sm); color: var(--text-primary); }
+    .aviso-pe .text-action { min-height: 44px; white-space: nowrap; }
 
     /* =========================================================================
        4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
@@ -607,6 +624,8 @@
         aba: "historia",
         mapa: false,
         falando: false,
+        aprendeuTirar: false,
+        avisoPe: null,
         quero: new Set(),
         fui: new Map(),
         origemSel: null,
@@ -633,6 +652,7 @@
         check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
         ouvir: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
         parar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+        segurar: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="12" r="3.2"/>',
         pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
         dica: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
         foto: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-4.5-4.5L7.5 18.5"/>',
@@ -846,9 +866,20 @@
       function acoesHtml(x, noPe) {
         const quero = state.quero.has(x.g.lugar);
         const fui = state.fui.get(x.g.lugar);
+        if (noPe && fui) {
+          const nome = x.g.lugar;
+          return `${avisoPeHtml()}<button type="button" class="btn-carimbo ${state.animarCheck ? "batendo" : ""}" data-segurar data-nome="${esc(nome)}" aria-pressed="true" aria-label="Já fui em ${fmtData(fui)}: ${esc(nome)}. Segure o carimbo para tirar do álbum" title="Segure para tirar do álbum"><strong>Já fui</strong><span>${fmtData(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>
+            ${state.aprendeuTirar ? "" : `<p class="carimbo-dica">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong>.</span></p>`}`;
+        }
+        if (noPe && state.avisoPe) return `${avisoPeHtml()}${acoesHtml(x, false).replace(/^<div class="acoes">|<\/div>$/g, "")}`;
         const botoes = `${fui ? "" : `<button type="button" class="btn-sec ${quero ? "ativo-ouro" : ""}" data-quero aria-pressed="${quero}">${ico("salvar")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
           <button type="button" class="btn-sec ${fui ? "ativo-verde" : ""} ${fui && state.animarCheck ? "acabou-marcar" : ""}" data-fui aria-pressed="${Boolean(fui)}">${ico("check", "check-desenho")}Já fui</button>`;
         return noPe ? botoes : `<div class="acoes">${botoes}</div>`;
+      }
+      // Aviso no pé da ficha (dentro do diálogo, para ficar visível sobre a ficha): oferece a ação ou o Desfazer
+      function avisoPeHtml() {
+        const a = state.avisoPe;
+        return a ? `<p class="aviso-pe" role="status"><span>${esc(a.txt)}</span><button type="button" class="text-action" data-aviso-acao>${a.rotulo}</button></p>` : "";
       }
       // Lugares da mesma cidade, na ordem do guia: anterior e próximo sem fechar a ficha
       function vizinhos(x, d) {
@@ -1019,7 +1050,7 @@
 
       function aoFechar() {
         pararLeitura();
-        state.aberto = null;
+        state.aberto = null; state.avisoPe = null; cancelarSegurar();
         const url = new URL(location.href); url.searchParams.delete("lugar"); history.replaceState(null, "", url);
         renderPagina();
         // Volta para onde a pessoa estava, com o foco no lugar que abriu a ficha
@@ -1124,11 +1155,14 @@
           avisar(state.quero.has(x.g.lugar) ? "Adicionado ao Quero ir." : "Removido do Quero ir.");
           return;
         }
+        if (t.closest("[data-aviso-acao]")) { const a = state.avisoPe; state.avisoPe = null; if (a) a.fn(); return; }
+        if (t.closest("[data-segurar]")) { oferecerTirar(x); return; }
         if (t.closest("[data-fui]")) {
           // Como no app: Já fui guarda a data do dia e tira o lugar do Quero ir
           if (state.fui.has(x.g.lugar)) state.fui.delete(x.g.lugar);
-          else { state.fui.set(x.g.lugar, new Date().toISOString().slice(0, 10)); state.quero.delete(x.g.lugar); state.animarCheck = true; }
-          renderFicha("[data-fui]");
+          else { state.fui.set(x.g.lugar, new Date().toISOString().slice(0, 10)); state.quero.delete(x.g.lugar); state.animarCheck = true; marcadoEm = Date.now(); }
+          state.avisoPe = null;
+          renderFicha(state.opcao === "a" && state.fui.has(x.g.lugar) ? "[data-segurar]" : "[data-fui]");
           state.animarCheck = false;
           avisar(state.fui.has(x.g.lugar) ? "Marcado como visitado." : "Visita desmarcada.");
           return;
@@ -1158,6 +1192,72 @@
         renderFicha(`#aba-${state.aba}`);
       });
       dlg.addEventListener("close", aoFechar);
+
+      // ---------- Segurar o carimbo para tirar do álbum (P09-A: 600 ms, vibração curta, alternativa sem segurar) ----------
+      const SEGURAR_MS = 600;
+      let segurando = null, acabouDeSegurar = false, marcadoEm = 0, tAviso = null;
+      function lugarAberto() { return dados().pontos.find((p) => p.g.id === state.aberto); }
+      function armarAviso() {
+        clearTimeout(tAviso);
+        tAviso = setTimeout(function some() {
+          const pe = document.querySelector(".aviso-pe");
+          if (pe && pe.contains(document.activeElement)) { tAviso = setTimeout(some, 2000); return; }
+          if (state.avisoPe) { state.avisoPe = null; if (pe) pe.remove(); }
+        }, 8000);
+      }
+      function tirarDoAlbum(x) {
+        const nome = x.g.lugar, data = state.fui.get(nome);
+        state.fui.delete(nome); state.aprendeuTirar = true;
+        state.avisoPe = { txt: `${nome} saiu do álbum.`, rotulo: "Desfazer", fn: () => { state.fui.set(nome, data); renderFicha("[data-segurar]"); avisar("Desfeito."); } };
+        renderFicha("[data-aviso-acao]");
+        avisar(`${nome} saiu do álbum.`);
+        armarAviso();
+      }
+      function oferecerTirar(x) {
+        if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
+        state.avisoPe = { txt: "Para tirar do álbum, segure o carimbo.", rotulo: "Tirar do álbum", fn: () => tirarDoAlbum(lugarAberto()) };
+        renderFicha("[data-aviso-acao]");
+        armarAviso();
+      }
+      function comecarSegurar(btn) {
+        if (segurando) return;
+        btn.style.setProperty("--seg", `${SEGURAR_MS}ms`);
+        btn.classList.add("segurando");
+        avisar("Segurando. Solte para cancelar.");
+        segurando = { btn, t: setTimeout(() => concluirSegurar(btn), SEGURAR_MS) };
+      }
+      function cancelarSegurar() {
+        if (!segurando) return;
+        clearTimeout(segurando.t); segurando.btn.classList.remove("segurando"); segurando = null;
+      }
+      function concluirSegurar(btn) {
+        segurando = null; acabouDeSegurar = true; setTimeout(() => { acabouDeSegurar = false; }, 400);
+        btn.classList.remove("segurando");
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        tirarDoAlbum(lugarAberto());
+      }
+      document.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (!b || e.button > 0) return;
+        e.preventDefault(); b.focus({ preventScroll: true }); comecarSegurar(b);
+      });
+      ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, cancelarSegurar));
+      document.addEventListener("pointerout", (e) => { if (segurando && e.target.closest && e.target.closest("[data-segurar]") === segurando.btn && !segurando.btn.contains(e.relatedTarget)) cancelarSegurar(); });
+      document.addEventListener("keydown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b); return; }
+        // Esc no aviso fecha só o aviso e devolve o foco ao carimbo (ou ao Já fui)
+        if (e.key === "Escape" && e.target.closest && e.target.closest(".aviso-pe")) {
+          e.preventDefault(); e.stopPropagation(); state.avisoPe = null;
+          renderFicha(state.fui.has(lugarAberto().g.lugar) ? "[data-segurar]" : "[data-fui]");
+        }
+      }, true);
+      document.addEventListener("keyup", (e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        const b = segurando && segurando.btn;
+        cancelarSegurar();
+        if (b && !acabouDeSegurar) oferecerTirar(lugarAberto());
+      });
       window.addEventListener("popstate", () => { if (state.opcao === "c" && state.aberto) voltarDaPagina(); });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && state.opcao === "c" && state.aberto && !dlg.open) { e.preventDefault(); if (history.state && history.state.p05 === "lugar") history.back(); else voltarDaPagina(); }

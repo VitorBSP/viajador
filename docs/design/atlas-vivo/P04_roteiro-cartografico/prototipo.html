@@ -417,9 +417,9 @@
     .sem-coords { margin: 0; padding: 18px; font-size: var(--text-sm); color: var(--text-secondary); }
 
     /* Aviso com Desfazer */
-    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
     .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    .toast button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
     .toast button[hidden] { display: none; }
     @media (min-width: 960px) { .toast { bottom: 24px; } }
 
@@ -441,6 +441,12 @@
     .salvo-abrir strong { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
     .salvo-abrir small { font-size: var(--text-sm); color: var(--text-secondary); }
     .salvo-apagar { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+    /* Apagar um roteiro salvo: segurar 600 ms, como Limpar na P09-A. O círculo enche de baixo para cima */
+    .salvo-apagar { position: relative; overflow: hidden; isolation: isolate; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    .salvo-apagar .ico { position: relative; z-index: 1; }
+    .segurar-fundo { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--warning); opacity: .24; transform: scaleY(0); transform-origin: center bottom; transition: transform var(--dur) var(--ease); pointer-events: none; }
+    .segurando .segurar-fundo { transform: scaleY(1); transition: transform var(--seg, 600ms) linear; }
+    @media (prefers-reduced-motion: reduce) { :root .segurando .segurar-fundo { transition-duration: var(--seg, 600ms) !important; } }
     .salvo-apagar:hover { background: var(--bg-secondary); color: var(--text-primary); }
 
     /* =========================================================================
@@ -1138,7 +1144,7 @@
         return `<div class="salvos"><details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
               <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
                 <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Automático"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
-                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" aria-label="Apagar o roteiro ${esc(x.nome)}">${ico("lixo")}</button>
+                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" data-nome="${esc(x.nome)}" aria-label="Apagar o roteiro ${esc(x.nome)}. Segure para confirmar" title="Segure para apagar">${ico("lixo")}<span class="segurar-fundo" aria-hidden="true"></span></button>
               </li>`).join("")}</ul></details></div>`;
       }
       function salvosHtml(d, P) {
@@ -1150,7 +1156,7 @@
             ${state.salvos.length ? `<details class="recolhido" id="meus-roteiros" ${state.salvosAberto ? "open" : ""}><summary>${ico("baixo")}Meus roteiros (${state.salvos.length})</summary>
               <ul class="salvos-lista">${state.salvos.map((x, i) => `<li>
                 <button type="button" class="salvo-abrir" data-abrir-salvo="${i}"><strong>${esc(x.nome)}</strong><small>${x.modo === "meu" ? "Do meu jeito" : "Automático"}${atual && mesmaEscolha(x, atual) ? " · aberto agora" : ""}</small></button>
-                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" aria-label="Apagar o roteiro ${esc(x.nome)}">${ico("lixo")}</button>
+                <button type="button" class="salvo-apagar" data-apagar-salvo="${i}" data-nome="${esc(x.nome)}" aria-label="Apagar o roteiro ${esc(x.nome)}. Segure para confirmar" title="Segure para apagar">${ico("lixo")}<span class="segurar-fundo" aria-hidden="true"></span></button>
               </li>`).join("")}</ul></details>` : ""}
           </div>`;
       }
@@ -1405,16 +1411,80 @@
       const toast = document.getElementById("toast");
       let desfazer = null, tToast = null;
       function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
-      function mostrarToast(txt, fn, origem) {
+      // opts.rotulo troca "Desfazer" por uma ação (ex.: "Apagar agora"), para quem não consegue segurar (leitor de tela, teclado)
+      function esconderToast() {
+        if (toast.contains(document.activeElement)) { clearTimeout(tToast); tToast = setTimeout(esconderToast, 2000); return; }
+        toast.classList.remove("on"); desfazer = null;
+      }
+      function mostrarToast(txt, fn, origem, opts) {
+        const o = opts || {}, bt = document.getElementById("toast-desfazer");
         document.getElementById("toast-txt").textContent = txt;
-        document.getElementById("toast-desfazer").hidden = !fn;
-        desfazer = fn ? { fn, origem } : null;
+        bt.textContent = o.rotulo || "Desfazer";
+        bt.hidden = !fn;
+        desfazer = fn ? { fn, origem, acao: Boolean(o.rotulo), volta: o.volta || null } : null;
         toast.classList.add("on");
-        clearTimeout(tToast); tToast = setTimeout(() => { toast.classList.remove("on"); desfazer = null; }, fn ? 8000 : 3000);
+        clearTimeout(tToast); tToast = setTimeout(esconderToast, fn ? 8000 : 3000);
+        if (o.focar && fn) bt.focus();
       }
       document.getElementById("toast-desfazer").addEventListener("click", () => {
         if (!desfazer) return;
-        const { fn, origem } = desfazer; desfazer = null; toast.classList.remove("on"); fn(); avisar("Desfeito."); if (origem) { const el = document.querySelector(origem); if (el) el.focus(); }
+        const { fn, origem, acao } = desfazer; desfazer = null; toast.classList.remove("on");
+        if (acao) { fn(); return; }
+        fn(); avisar("Desfeito."); if (origem) { const el = document.querySelector(origem); if (el) el.focus(); }
+      });
+      toast.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !desfazer) return;
+        e.stopPropagation(); const v = desfazer.volta || desfazer.origem; desfazer = null; toast.classList.remove("on");
+        const el = v && document.querySelector(v); if (el) el.focus();
+      });
+
+      // ---------- Segurar para apagar um roteiro salvo (600 ms, vibração curta) ----------
+      const SEGURAR_MS = 600;
+      let segurando = null, acabouDeSegurar = false;
+      function apagarSalvo(i) {
+        const [x] = state.salvos.splice(i, 1);
+        if (!x) return;
+        renderTudo(state.salvos.length ? "#meus-roteiros summary" : "#btn-salvar");
+        mostrarToast(`Apagado: ${x.nome}.`, () => { state.salvos.splice(i, 0, x); state.salvosAberto = true; renderTudo(); }, `[data-abrir-salvo="${i}"]`);
+      }
+      function oferecerApagar(b) {
+        if (acabouDeSegurar) return;
+        const i = Number(b.dataset.apagarSalvo);
+        mostrarToast(`Para apagar ${b.dataset.nome}, segure a lixeira.`, () => apagarSalvo(i), null, { rotulo: "Apagar agora", focar: true, volta: `[data-apagar-salvo="${i}"]` });
+      }
+      function comecarSegurar(btn) {
+        if (segurando) return;
+        btn.style.setProperty("--seg", `${SEGURAR_MS}ms`);
+        btn.classList.add("segurando");
+        avisar("Segurando. Solte para cancelar.");
+        segurando = { btn, t: setTimeout(() => concluirSegurar(btn), SEGURAR_MS) };
+      }
+      function cancelarSegurar() {
+        if (!segurando) return;
+        clearTimeout(segurando.t); segurando.btn.classList.remove("segurando"); segurando = null;
+      }
+      function concluirSegurar(btn) {
+        segurando = null; acabouDeSegurar = true; setTimeout(() => { acabouDeSegurar = false; }, 400);
+        btn.classList.remove("segurando");
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        apagarSalvo(Number(btn.dataset.apagarSalvo));
+      }
+      document.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-apagar-salvo]");
+        if (!b || e.button > 0) return;
+        e.preventDefault(); b.focus({ preventScroll: true }); comecarSegurar(b);
+      });
+      ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, cancelarSegurar));
+      document.addEventListener("pointerout", (e) => { if (segurando && e.target.closest && e.target.closest("[data-apagar-salvo]") === segurando.btn && !segurando.btn.contains(e.relatedTarget)) cancelarSegurar(); });
+      document.addEventListener("keydown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-apagar-salvo]");
+        if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b); }
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        const b = segurando && segurando.btn;
+        cancelarSegurar();
+        if (b && !acabouDeSegurar) oferecerApagar(b);
       });
 
       function selecionar(nome, rolar) {
@@ -1454,11 +1524,7 @@
           else { state.cidades = [...x.cidades]; state.tirados = new Set(x.tirados || []); }
           renderTudo(`[data-abrir-salvo="${b.dataset.abrirSalvo}"]`); avisar(`Aberto: ${x.nome}.`); return;
         }
-        if (b.dataset.apagarSalvo !== undefined) {
-          const i = Number(b.dataset.apagarSalvo); const [x] = state.salvos.splice(i, 1);
-          renderTudo(state.salvos.length ? "#meus-roteiros summary" : "#btn-salvar");
-          mostrarToast(`Apagado: ${x.nome}.`, () => { state.salvos.splice(i, 0, x); state.salvosAberto = true; renderTudo(); }, `[data-abrir-salvo="${i}"]`); return;
-        }
+        if (b.dataset.apagarSalvo !== undefined) { oferecerApagar(b); return; }
         if (b.dataset.modo) { state.modo = b.dataset.modo; state.dia = 0; state.feitos.clear(); renderTudo(`[data-modo="${b.dataset.modo}"]`); avisar(state.modo === "meu" ? "Do meu jeito: só os lugares marcados com Quero ir." : "Automático."); return; }
         if (b.id === "btn-mais-cidade") { state.menuCidades = !state.menuCidades; renderTudo(state.menuCidades ? "#menu-cidades button" : "#btn-mais-cidade"); return; }
         if (b.dataset.cidade !== undefined && b.classList.contains("chip")) {
