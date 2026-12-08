@@ -37,7 +37,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "1.55";
+  const VERSAO_APP = "1.56";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -785,6 +785,51 @@
     ultimoAviso = { chave, valor };
     return valor;
   }
+  // GPS (#157). A pessoa liga uma vez; depois a posição acompanha o deslocamento enquanto o app está na tela
+  // (watchPosition) e a escolha fica salva em viajador:gps. Na abertura seguinte, se a permissão já está dada,
+  // liga sozinho, sem diálogo. Só redesenha quando a pessoa andou o bastante e está numa tela que mostra distância.
+  const CHAVE_GPS = "viajador:gps";
+  const MOVEU_KM = 0.15;
+  const OPCOES_GPS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 };
+  let vigiaGps = null;
+  const gpsSalvo = () => { try { return localStorage.getItem(CHAVE_GPS) === "1"; } catch (e) { return false; } };
+  const salvarGps = (ligado) => { try { ligado ? localStorage.setItem(CHAVE_GPS, "1") : localStorage.removeItem(CHAVE_GPS); } catch (e) {} };
+  const semPermissaoGps = () => {
+    pararVigia();
+    salvarGps(false);
+    estadoGps = "Sem permissão de localização. Escolha um ponto na lista, ou libere nas configurações do navegador.";
+  };
+  // Redesenhar troca a tela inteira: só nas telas com distância e sem a pessoa digitando ou com diálogo aberto.
+  function podeRedesenharGps() {
+    const [, rota = ""] = location.hash.split("/");
+    const ativo = document.activeElement;
+    if (!["guia", "lugares"].includes(rota) || $("#busca").value.trim()) return false;
+    if (ativo && /^(input|textarea|select)$/i.test(ativo.tagName)) return false;
+    return !document.querySelector("dialog[open]");
+  }
+  function vigiarPosicao() {
+    if (vigiaGps !== null || !("geolocation" in navigator) || document.visibilityState === "hidden") return;
+    vigiaGps = navigator.geolocation.watchPosition(
+      (p) => {
+        const nova = [p.coords.latitude, p.coords.longitude];
+        // Parado (ou o GPS oscilando poucos metros): não mexe nas distâncias nem na tela.
+        if (posicao && !estadoGps && distanciaKm(posicao, nova) < MOVEU_KM) return;
+        posicao = nova;
+        estadoGps = "";
+        if (podeRedesenharGps()) render();
+      },
+      (erro) => {
+        if (erro.code !== 1) return; // sem sinal por um momento: fica a última posição
+        semPermissaoGps();
+        if (podeRedesenharGps()) render();
+      },
+      { ...OPCOES_GPS, maximumAge: 30000 }
+    );
+  }
+  function pararVigia() {
+    if (vigiaGps !== null && "geolocation" in navigator) navigator.geolocation.clearWatch(vigiaGps);
+    vigiaGps = null;
+  }
   function pedirPosicao() {
     if (!("geolocation" in navigator)) {
       estadoGps = "Este aparelho não informa a localização. Escolha um ponto na lista.";
@@ -796,17 +841,30 @@
       (p) => {
         posicao = [p.coords.latitude, p.coords.longitude];
         estadoGps = "";
+        salvarGps(true);
+        vigiarPosicao();
         render();
       },
       (erro) => {
-        estadoGps = erro.code === 1
-          ? "Sem permissão de localização. Escolha um ponto na lista, ou libere nas configurações do navegador."
-          : "Não consegui achar sua localização agora. Escolha um ponto na lista.";
+        if (erro.code === 1) semPermissaoGps();
+        else estadoGps = "Não consegui achar sua localização agora. Escolha um ponto na lista.";
         render();
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      OPCOES_GPS
     );
   }
+  // Volta a ligar sem perguntar nada: só com a escolha salva e a permissão já dada (onde dá para saber).
+  function retomarGps() {
+    if (!gpsSalvo() || !("geolocation" in navigator) || !(navigator.permissions && navigator.permissions.query)) return;
+    navigator.permissions.query({ name: "geolocation" }).then((st) => {
+      if (st.state === "granted") vigiarPosicao();
+      else if (st.state === "denied") salvarGps(false);
+    }).catch(() => {});
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") pararVigia();
+    else if (posicao) vigiarPosicao();
+  });
   const lugarDo = (g) => {
     for (const c of pais.lugares) {
       const l = c.itens.find((x) => x.nome === g.lugar);
@@ -2461,7 +2519,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Pílula do Explorar: com GPS ligado, atualiza; com permissão já dada, liga direto; senão explica antes de pedir.
     if (b.dataset.acao === "gps-pilula") {
       focarPilulaGps = true;
-      if (posicao) return pedirPosicao();
+      // Quem já ligou o GPS antes não vê o diálogo de novo; se o sistema voltar a perguntar, é o pedido dele.
+      if (posicao || gpsSalvo()) return pedirPosicao();
       const abrirDialogo = () => {
         const d = $("#dialogo-gps");
         if (d && d.showModal) d.showModal();
@@ -2846,6 +2905,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#gps-agora-nao").addEventListener("click", () => dialogoGps.close());
     dialogoGps.addEventListener("close", () => { const p = $("#pilula-gps"); if (p) p.focus(); });
   }
+  retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
   window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
