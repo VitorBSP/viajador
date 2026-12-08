@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viajador</title>
   <meta name="description" content="Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul: roteiros, lugares perto de você, frases com pronúncia, gírias, álbum, história e GuIA, mesmo sem internet.">
-  <meta name="theme-color" content="#0F356B" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b2a63" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F8F6F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0C0E13" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -44,23 +44,25 @@
   <a class="pular" href="#conteudo" id="pular">Pular para o conteúdo</a>
   <header class="topo" id="topo">
     <div class="topo-linha">
-      <!-- Símbolo C: sol nascendo sobre o horizonte e a estrada. Mesmo desenho de icons/icon.svg. -->
+      <!-- Símbolo C: sol nascendo sobre o horizonte e a estrada. Mesmo desenho de icons/icon.svg; no topo claro a estrada usa a cor do texto. -->
       <a href="#/" class="marca" aria-label="Viajador, início">
         <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
           <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
           <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
           <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
         </svg>
-        <span class="marca-texto"><span>Viajador</span><span class="marca-assina">por Duck AI</span></span>
+        <span class="marca-texto">Viajador</span>
       </a>
       <label class="busca">
         <span class="sr">Buscar frase</span>
         <svg class="ico busca-lupa" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>
         <input id="busca" type="search" placeholder="Buscar: banheiro, conta, foto…" autocomplete="off">
       </label>
-      <label class="pais">
+      <label class="pais" id="pais-rotulo">
         <span class="pais-bandeira" id="pais-bandeira" aria-hidden="true"></span>
-        <span class="sr">País</span>
+        <span class="pais-nome" id="pais-nome" aria-hidden="true"></span><span class="pais-sigla" id="pais-sigla" aria-hidden="true"></span>
+        <svg class="ico pais-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>
+        <span class="sr">Destino</span>
         <select id="pais"></select>
       </label>
     </div>
