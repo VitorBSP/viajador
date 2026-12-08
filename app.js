@@ -3388,6 +3388,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (marcado) marcado.focus();
   }
   $("#pais-bandeira").innerHTML = bandeira(pais);
+  // Bandeira do destino no canto do ícone de Explorar (só se vê na barra do celular), com o destino para leitor de tela.
+  $("#aba-bandeira").innerHTML = bandeira(pais);
+  $("#aba-destino").textContent = `, destino ${pais.nome}`;
   $("#pais-nome").textContent = pais.nome;
   // Em tela estreita, só a sigla (sai do código: "UY", "RS"), para a marca e o destino caberem na mesma linha.
   $("#pais-sigla").textContent = pais.codigo.toUpperCase();
