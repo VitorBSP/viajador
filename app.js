@@ -1453,6 +1453,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </details>
         </header>
         ${supabaseOnline() ? "" : `<p class="frase-dica">O GuIA Turístico ainda não foi configurado.</p>`}
+        ${navigator.onLine ? "" : `<p class="aviso-rede" id="ia-sem-rede">${ico("aviso")}<span>Sem internet agora. O GuIA responde quando a conexão voltar; frases, lugares, roteiro e álbum seguem funcionando.</span></p>`}
         <div class="chat">${conversa.length ? conversa.map(mensagem).join("") : `
           <p class="lead">Pergunte sobre os lugares, a história e ${semTraducao ? "o jeito de falar daqui" : "como falar"}. As respostas usam o conteúdo do Viajador.</p>
           <div class="chat-sugestoes">${sugestoes.map((x) => { const f = fotoDe(x); return `
@@ -3293,8 +3294,14 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     });
     atlas.addEventListener("change", (e) => { if (e.target.name === "destino") atlasRealcar(e.target.value); });
     atlas.addEventListener("close", () => btnDestino.focus());
-    window.addEventListener("online", () => { if (atlas.open) atlasNota(); });
-    window.addEventListener("offline", () => { if (atlas.open) atlasNota(); });
+    // A rede mudou: a nota do Atlas e o aviso do GuIA acompanham (sem redesenhar enquanto a pessoa escreve).
+    const redeMudou = () => {
+      if (atlas.open) atlasNota();
+      const campo = $("#pergunta-ia");
+      if (location.hash === "#/ia" && !$("#busca").value && campo && !campo.value && document.activeElement !== campo) render();
+    };
+    window.addEventListener("online", redeMudou);
+    window.addEventListener("offline", redeMudou);
   } else {
     btnDestino.classList.add("so-um");
     btnDestino.setAttribute("aria-haspopup", "false");
