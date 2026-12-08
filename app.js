@@ -491,7 +491,6 @@
   let secoesAbertas = {};
   // Depois de pedir o GPS pela pílula, cada redesenho devolve o foco a ela (até sair da tela).
   let focarPilulaGps = false;
-  let focarFiltroCidade = false;
   // Ficha do lugar: aba aberta (História, Repare, Frases ou Fontes). Volta a História ao mudar de tela.
   let abaFicha = "historia";
   // Primeiro ano citado no resumo ou na história: aparece como data na ficha.
@@ -577,6 +576,7 @@
       trocas: [...(roteiro.trocas || [])].map((x) => `${x.de}>${x.para}`).sort() };
   const mesmaEscolha = (a, b) => JSON.stringify({ ...a, nome: 0, em: 0 }) === JSON.stringify({ ...b, nome: 0, em: 0 });
 
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   const formatarTempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`);
   // Estrada: distância em linha reta x 1,3 (curvas da estrada), a 70 km/h de média, arredondada a 10 min.
   const estradaEntre = (a, b) => {
@@ -1625,76 +1625,90 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             </div>
           </article>`;
       }
-      // Explorar: um destaque (o melhor lugar para agora) e seções de 4 fotos, cada uma com "Mostrar mais".
-      const pertos = pontos()
-        .map((p, n) => ({ p, n, l: lugarDo(p), km: posicao ? distanciaKm(posicao, p.coords) : null }))
-        .filter(({ l }) => !filtroCidade || l.cidade === filtroCidade);
-      if (posicao) pertos.sort((a, b) => a.km - b.km);
+      // Explorar (P01 · Concierge de Bordo): título do destino, três capas grandes, abas de cidade com sublinhado,
+      // seções em grade com "Mostrar mais", uma matéria da Revista de Bordo, o Caderno do destino, o GuIA e o álbum.
+      const todosPertos = pontos().map((p, n) => ({ p, n, l: lugarDo(p), km: posicao ? distanciaKm(posicao, p.coords) : null }));
+      if (posicao) todosPertos.sort((a, b) => a.km - b.km);
+      const pertos = todosPertos.filter(({ l }) => !filtroCidade || l.cidade === filtroCidade);
       // Só cidades com algum ponto no guia: as outras dariam uma lista vazia.
-      const filtros = [["", "Todas"], ...pais.lugares.filter((c) => pontos().some((p) => lugarDo(p).cidade === c.cidade)).map((c) => [c.cidade, c.cidade])];
+      const filtros = [["", semTraducao ? "Todas" : "Todas"], ...pais.lugares.filter((c) => pontos().some((p) => lugarDo(p).cidade === c.cidade)).map((c) => [c.cidade, c.cidade])];
       const totalLugares = pais.lugares.reduce((s, c) => s + c.itens.length, 0);
+      const totalObrig = pais.lugares.reduce((s, c) => s + c.itens.filter((l) => l.prioridade === "obrigatorio").length, 0);
       const fuiEm = pais.lugares.reduce((s, c) => s + c.itens.filter((l) => jaFui[l.nome]).length, 0);
       const nomeFiltro = semTraducao ? "região" : "cidade";
-      // Foto-first: a tela abre na foto (o título fica só para leitor de tela); GPS e cidade são pílulas sobre a foto.
-      const topoTela = `<h1 class="sr">Perto de você: ${pontos().length} lugares com história</h1>`;
-      const albumHtml = `<p class="explorar-album">${fuiEm ? `Você já foi a ${fuiEm} de ${totalLugares} lugares ${esc(doNome)}.` : "Marque os lugares onde já foi e complete o seu álbum."} <a href="#/album">Ver ${NOME_ALBUM} →</a></p>`;
       const pilulaGps = `<button class="btn btn-gps-pilula ${posicao ? "ligado" : ""}" id="pilula-gps" data-acao="gps-pilula" aria-label="${posicao ? "GPS ligado: atualizar a localização" : "Usar o GPS para ordenar pelo que está mais perto"}">${posicao ? `<span class="gps-ponto" aria-hidden="true"></span>GPS ligado` : `${ico("localizar")}Usar GPS`}</button>`;
-      const seletorCidade = `<label class="sr" for="filtro-cidade">Filtrar por ${nomeFiltro}</label><select class="sel-cidade" id="filtro-cidade">${filtros.map(([v, r]) => `
-          <option value="${esc(v)}"${v === filtroCidade ? " selected" : ""}>${v ? esc(r) : semTraducao ? "Todas as regiões" : "Todas as cidades"}</option>`).join("")}</select>`;
-      const controles = `<div class="sobre-foto">${pilulaGps}${seletorCidade}</div>`;
-      // Atalhos para as outras seções do Explorar (no lugar da fileira de sub-abas).
+      const topoTela = `<header class="ex-topo">
+          <div><h1 class="ex-h1">Descubra ${esc(comArtigo)}.</h1><p class="ex-sub">Lugares, rotas e histórias offline.</p></div>
+          ${pilulaGps}
+        </header>`;
+      // Abas de cidade (ou região) com sublinhado: filtram as seções abaixo das capas.
+      const abasCidade = `<div class="ex-cidades" role="group" aria-label="Filtrar por ${nomeFiltro}">${filtros.map(([v, r]) => `
+          <button type="button" class="ex-cidade" data-acao="cidade" data-cidade="${esc(v)}" aria-pressed="${v === filtroCidade}">${esc(r)}</button>`).join("")}</div>`;
+      // Caderno do destino: as outras seções do Explorar, em chips com ícone.
       const ICONE_SECAO = { lugares: "talheres", historia: "livro", origem: "chapeu", futebol: "bola", quiz: "trofeu" };
-      const atalhosHtml = `<nav class="atalhos-topo" aria-label="Mais do Explorar">${PILARES.explorar
-        .filter(([r]) => r !== "guia" && temSecao[r] !== false)
-        .map(([r, nome]) => `<a href="#/${r}"><span class="atalho-circ" aria-hidden="true">${ico(ICONE_SECAO[r] || "explorar")}</span>${nome}</a>`).join("")}</nav>`;
-      if (!pertos.length) return `${topoTela}<div class="sobre-foto sem-foto">${pilulaGps}${seletorCidade}</div><p class="vazio">Nenhum lugar nesta ${nomeFiltro}.</p>${atalhosHtml}`;
+      const cadernoHtml = `<section class="ex-caderno" aria-labelledby="caderno-titulo">
+          <h2 class="ex-h2" id="caderno-titulo">Caderno ${esc(doNome)}</h2>
+          <nav class="ex-chips" aria-label="Mais do Explorar">${PILARES.explorar
+            .filter(([r]) => r !== "guia" && temSecao[r] !== false)
+            .map(([r, nome]) => `<a class="ex-chip" href="#/${r}">${ico(ICONE_SECAO[r] || "explorar")}${nome}</a>`).join("")}</nav>
+        </section>`;
+      const guiaHtml = temSecao.ia ? `<section class="ex-guia" aria-labelledby="ex-guia-titulo">
+          <h2 id="ex-guia-titulo">Pergunte ao Gu<span class="ia">IA</span></h2>
+          <p>Não sabe aonde ir? Ele sugere o que ver perto de você.</p>
+          <p class="ex-guia-rede ${navigator.onLine ? "" : "fora"}"><span aria-hidden="true"></span>${navigator.onLine ? "Online" : "Sem internet: o resto do app segue funcionando"}</p>
+          <button class="btn ex-guia-btn" data-acao="ia-atalho" data-pergunta="O que tem de interessante perto de mim agora?"><span>Abrir Gu<span class="ia">IA</span></span></button>
+        </section>` : "";
+      const albumHtml = `<section class="ex-album" aria-labelledby="ex-album-titulo">
+          <h2 id="ex-album-titulo">${NOME_ALBUM}</h2>
+          <p class="num">${fuiEm ? `${fuiEm} de ${totalLugares} lugares marcados` : `Marque onde já foi: são ${totalLugares} lugares ${esc(doNome)}.`}</p>
+          <a class="ex-link" href="#/album">Abrir álbum${ico("seta")}</a>
+        </section>`;
 
       // Longe do destino (ainda em casa, por exemplo), as distâncias aparecem, mas sem "a pé" nem "bate-volta".
-      const maisPerto = posicao ? pertos[0] : null;
+      const maisPerto = posicao ? todosPertos[0] : null;
       const chegou = Boolean(maisPerto && maisPerto.km <= LONGE_DO_DESTINO_KM);
       const obrig = (x) => x.l.prioridade === "obrigatorio";
       const aPe = (x) => chegou && x.km <= A_PE_KM;
-      // Destaque: um obrigatório que dá pra ir a pé; se não houver, o obrigatório mais perto (ou o primeiro do guia).
-      // Prefere lugares com foto e onde a pessoa ainda não foi.
-      const candidatos = pertos.filter((x) => !jaFui[x.p.lugar] && fotoLugar(x.p.id));
-      const destaque = candidatos.find((x) => aPe(x) && obrig(x)) || candidatos.find(aPe) || candidatos.find(obrig) || candidatos[0] || pertos[0];
-      const resto = pertos.filter((x) => x !== destaque);
+      // Capas: até 3 lugares para começar, com foto e onde a pessoa ainda não foi. Primeiro um obrigatório a pé,
+      // depois os obrigatórios mais perto (ou na ordem do guia) e, faltando, qualquer um com foto.
+      const comFoto = todosPertos.filter((x) => !jaFui[x.p.lugar] && fotoLugar(x.p.id));
+      const capas = [];
+      [comFoto.find((x) => aPe(x) && obrig(x)), ...comFoto.filter(aPe), ...comFoto.filter(obrig), ...comFoto].forEach((x) => { if (x && !capas.includes(x) && capas.length < 3) capas.push(x); });
       const naRegiao = (x) => x.km > A_PE_KM && x.km <= BATE_VOLTA_KM;
       const secoes = chegou
         ? [
-            { id: "a-pe", titulo: "Dá pra ir a pé", sub: `até ${A_PE_KM} km`, itens: resto.filter(aPe) },
-            { id: "obrigatorios", titulo: "Obrigatórios na região", sub: `até ${BATE_VOLTA_KM} km`, itens: resto.filter((x) => naRegiao(x) && obrig(x)) },
-            { id: "regiao", titulo: "Também na região", sub: `até ${BATE_VOLTA_KM} km`, itens: resto.filter((x) => naRegiao(x) && !obrig(x)) },
+            { id: "a-pe", titulo: "Dá pra ir a pé", sub: `até ${A_PE_KM} km`, itens: pertos.filter(aPe) },
+            { id: "obrigatorios", titulo: "Obrigatórios na região", sub: `até ${BATE_VOLTA_KM} km`, itens: pertos.filter((x) => naRegiao(x) && obrig(x)) },
+            { id: "regiao", titulo: "Também na região", sub: `até ${BATE_VOLTA_KM} km`, itens: pertos.filter((x) => naRegiao(x) && !obrig(x)) },
             // Bate-volta: obrigatórios primeiro, cada grupo do mais perto ao mais longe.
-            { id: "bate-volta", titulo: "Bate-volta", sub: `mais de ${BATE_VOLTA_KM} km`, itens: [...resto.filter((x) => x.km > BATE_VOLTA_KM && obrig(x)), ...resto.filter((x) => x.km > BATE_VOLTA_KM && !obrig(x))] },
+            { id: "bate-volta", titulo: "Bate-volta", sub: `mais de ${BATE_VOLTA_KM} km`, itens: [...pertos.filter((x) => x.km > BATE_VOLTA_KM && obrig(x)), ...pertos.filter((x) => x.km > BATE_VOLTA_KM && !obrig(x))] },
           ]
         : [
-            { id: "obrigatorios", titulo: "Obrigatórios", sub: "", itens: resto.filter(obrig) },
-            { id: "outros", titulo: "Mais lugares", sub: "", itens: resto.filter((x) => !obrig(x)) },
+            { id: "obrigatorios", titulo: "Destinos imperdíveis", sub: "", itens: pertos.filter(obrig) },
+            { id: "outros", titulo: "Mais lugares", sub: "", itens: pertos.filter((x) => !obrig(x)) },
           ];
 
-      // Card enxuto, para a foto aparecer mais: nome, cidade e, quando dá pra ir a pé, quantos minutos.
-      const detalhe = (x) => (aPe(x) ? minutosAPe(x.km) : "");
+      // Detalhe do cartão: cidade e o que ajuda a decidir (distância, minutos a pé ou tempo de visita). Nada escrito sobre a foto.
+      const detalhe = (x) => [x.l.cidade, aPe(x) ? minutosAPe(x.km) : x.km !== null ? formatarDist(x.km) : x.l.minutos ? formatarTempo(x.l.minutos) : ""].filter(Boolean).join(" · ");
+      const botaoQuero = (x, classe) => {
+        const quero = queroIr.includes(x.p.lugar);
+        return `<button class="${classe} ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(x.p.lugar)}" aria-pressed="${quero}" aria-label="Quero ir: ${esc(x.p.lugar)}">${ico(quero ? "marcado" : "quero")}</button>`;
+      };
       const cartao = (x) => {
         const foto = fotoLugar(x.p.id);
-        const quero = queroIr.includes(x.p.lugar);
-        const marca = jaFui[x.p.lugar]
-          ? `<span class="vitrine-fui">${ico("check")}Já fui</span>`
-          : `<button class="vitrine-quero ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(x.p.lugar)}" aria-pressed="${quero}" aria-label="Quero ir: ${esc(x.p.lugar)}">${ico(quero ? "marcado" : "quero")}</button>`;
+        const fui = jaFui[x.p.lugar];
         return `<article class="vitrine-item">
             <a class="vitrine-link" href="#/guia/${x.p.id}">
-              <span class="vitrine-foto" style="--cor:${corDoIndice(x.n)}">
-                ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<span class="vitrine-emoji" aria-hidden="true">${x.l.icone}</span>`}
-                ${obrig(x) ? `<span class="selo-foto">${ico("estrela")}Obrigatório</span>` : ""}
-                ${x.km === null ? "" : `<span class="dist-foto">${formatarDist(x.km)}</span>`}
+              <span class="vitrine-foto ${foto ? "" : "sem-foto"}">
+                ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : `<span class="vitrine-pino" aria-hidden="true">${ico("alfinete")}</span>`}
               </span>
               <span class="vitrine-txt">
                 <strong lang="${LANG}">${esc(x.p.lugar)}</strong>
-                <small>${esc(x.l.cidade)}</small>
-                ${detalhe(x) ? `<small>${detalhe(x)}</small>` : ""}
+                <small class="num">${esc(detalhe(x))}</small>
+                ${fui ? `<small class="vitrine-fui">${ico("check")}Já fui</small>` : obrig(x) && chegou ? `<small class="vitrine-obrig">${ico("estrela")}Obrigatório</small>` : ""}
               </span>
             </a>
-            ${marca}
+            ${fui ? "" : botaoQuero(x, "vitrine-quero")}
           </article>`;
       };
       const secaoHtml = (s) => {
@@ -1702,54 +1716,72 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const n = Math.min(s.itens.length, secoesAbertas[s.id] || POR_SECAO);
         const faltam = s.itens.length - n;
         const botao = faltam > 0
-          ? `<button class="btn mostrar-mais" id="mais-${s.id}" data-acao="secao-mais" data-secao="${s.id}" aria-label="Mostrar mais em ${s.titulo}: faltam ${faltam}">Mostrar mais · faltam ${faltam}${ico("abrir")}</button>`
-          : s.itens.length > POR_SECAO ? `<button class="btn mostrar-mais" id="mais-${s.id}" data-acao="secao-menos" data-secao="${s.id}">Mostrar menos${ico("fechar")}</button>` : "";
+          ? `<button class="ex-link mostrar-mais" id="mais-${s.id}" data-acao="secao-mais" data-secao="${s.id}" aria-label="Mostrar mais em ${s.titulo}: faltam ${faltam}">Mostrar mais ${faltam}</button>`
+          : s.itens.length > POR_SECAO ? `<button class="ex-link mostrar-mais" id="mais-${s.id}" data-acao="secao-menos" data-secao="${s.id}">Mostrar menos</button>` : "";
         return `<section class="secao-explorar" id="secao-${s.id}" aria-labelledby="secao-${s.id}-titulo">
-            <div class="secao-topo"><h2 id="secao-${s.id}-titulo">${s.titulo}</h2><small>${s.itens.length} ${s.itens.length === 1 ? "lugar" : "lugares"}${s.sub ? ` · ${s.sub}` : ""}</small></div>
+            <div class="secao-topo"><h2 class="ex-h2" id="secao-${s.id}-titulo">${s.titulo}</h2><small class="num">${s.itens.length} ${s.itens.length === 1 ? "lugar" : "lugares"}${s.sub ? ` · ${s.sub}` : ""}</small></div>
             <div class="vitrine">${s.itens.slice(0, n).map(cartao).join("")}</div>
             ${botao}
           </section>`;
       };
 
       // Linha de estado só quando há algo a dizer: erro/espera do GPS ou "longe do destino".
-      const estadoTexto = estadoGps || (posicao && !chegou ? `Você está a ${formatarDist(maisPerto.km)} do lugar mais perto${filtroCidade ? ` em ${filtroCidade}` : ` ${doNome}`}. Quando chegar, aparece o que dá pra ir a pé.` : "");
+      const estadoTexto = estadoGps || (posicao && !chegou ? `Você está a ${formatarDist(maisPerto.km)} do lugar mais perto ${doNome}. Quando chegar, aparece o que dá pra ir a pé.` : "");
       const gps = estadoTexto ? `<p class="explorar-estado" role="status">${esc(estadoTexto)}</p>` : "";
       const aqui = chegou && maisPerto.km < 0.3 && !jaFui[maisPerto.p.lugar] ? maisPerto : null;
-      const d = destaque;
-      const fotoD = fotoLugar(d.p.id);
-      const queroD = queroIr.includes(d.p.lugar);
-      // Se o destaque é onde a pessoa está, ele mesmo oferece "Marcar como visitado".
-      const estaNoDestaque = aqui === d;
-      const olho = estaNoDestaque ? `Você está aqui · ${formatarDist(d.km)}`
-        : chegou ? `Você está a ${formatarDist(d.km)}${aPe(d) ? ` · ${minutosAPe(d.km)}` : ""}`
-        : posicao ? `A ${formatarDist(d.km)} de você`
-        : `${obrig(d) ? "Obrigatório" : "Comece por aqui"} · ${esc(d.l.cidade)}`;
-      const destaqueHtml = `<section class="destaque destaque-alto" aria-labelledby="destaque-titulo" style="--cor:${corDoIndice(d.n)}">
-          ${fotoD ? `<img class="destaque-foto" src="${esc(fotoD)}"${srcsetHd(d.p.id)} alt="">` : ""}
-          ${controles}
-          <div class="destaque-texto">
-            <p class="destaque-olho">${olho}</p>
-            <h2 id="destaque-titulo" lang="${LANG}"><a href="#/guia/${d.p.id}">${esc(d.p.lugar)}</a></h2>
-            <p class="destaque-resumo">${esc(d.p.resumo)}</p>
-            <div class="destaque-acoes">
-              <a class="btn btn-claro" href="#/guia/${d.p.id}">Ver a história${ico("seta")}</a>
-              <button class="btn btn-vidro" data-acao="narrar" data-guia="${esc(d.p.id)}" aria-label="Ouvir a história de ${esc(d.p.lugar)}">${ico("ouvir")}</button>
-              ${estaNoDestaque ? `<button class="btn btn-vidro" data-acao="fui" data-lugar="${esc(d.p.lugar)}">${ico("marcado")}Marcar como visitado</button>`
-                : jaFui[d.p.lugar] ? "" : `<button class="btn btn-vidro ${queroD ? "on" : ""}" data-acao="quero" data-lugar="${esc(d.p.lugar)}" aria-pressed="${queroD}">${ico(queroD ? "marcado" : "quero")}Quero ir</button>`}
+      const capaHtml = (x, i) => {
+        const olho = aqui === x ? `Você está aqui` : aPe(x) ? minutosAPe(x.km) : x.km !== null ? `a ${formatarDist(x.km)}` : x.l.cidade;
+        return `<article class="ex-capa" aria-labelledby="capa-${x.p.id}">
+            <img src="${esc(fotoLugar(x.p.id))}"${srcsetHd(x.p.id)} alt="" ${i ? 'loading="lazy"' : ""}>
+            <div class="ex-capa-txt">
+              <h2 id="capa-${x.p.id}" lang="${LANG}"><a href="#/guia/${x.p.id}">${esc(x.p.lugar)}</a></h2>
+              <p class="num">${esc(olho)}</p>
+            </div>
+            <span class="ex-capa-seta" aria-hidden="true">${ico("seta")}</span>
+          </article>`;
+      };
+      const capasHtml = capas.length ? `<section class="ex-capas" aria-label="Para começar">${capas.map(capaHtml).join("")}</section>` : "";
+
+      // Revista de Bordo: uma matéria com foto, o resumo, os números do catálogo e onde fica no mapa.
+      const naCapa = new Set(capas);
+      const materia = comFoto.find((x) => !naCapa.has(x) && x.p.historia.length > 1) || null;
+      const miniMapa = (x) => {
+        const c = CONTORNOS[pais.codigo];
+        if (!c) return "";
+        const [k, x0, y0, e] = c.proj;
+        const [px, py] = [(x.p.coords[1] * k - x0) * e, (-x.p.coords[0] - y0) * e];
+        return `<svg class="ex-mini-mapa" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" aria-hidden="true" focusable="false"><path d="${c.d}"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12"/></svg>`;
+      };
+      const materiaHtml = materia ? `<section class="ex-revista" aria-labelledby="revista-titulo">
+          <img class="ex-revista-foto" src="${esc(fotoLugar(materia.p.id))}"${srcsetHd(materia.p.id)} alt="" loading="lazy">
+          <div class="ex-revista-txt">
+            <p class="ex-revista-rot">Revista de Bordo</p>
+            <h2 class="ex-h2" id="revista-titulo" lang="${LANG}">${esc(materia.p.lugar)}</h2>
+            <p>${esc(materia.p.resumo)}</p>
+            <dl class="ex-fatos num">
+              <div><dt>Catálogo</dt><dd>${totalObrig} obrigatórios · ${totalLugares} lugares</dd></div>
+              <div><dt>Roteiro</dt><dd>${plural(filtros.length - 1, semTraducao ? "região" : "cidade", semTraducao ? "regiões" : "cidades")} com história</dd></div>
+            </dl>
+            <div class="ex-revista-pe">
+              <a class="btn btn-principal" href="#/guia/${materia.p.id}">Abrir história${ico("seta")}</a>
+              <span class="ex-revista-onde">${miniMapa(materia)}<span>${esc(materia.l.cidade)}</span></span>
             </div>
           </div>
-        </section>`;
-      // O GuIA entra depois da primeira seção: perto o bastante para ser visto, sem tirar o lugar do destaque.
-      const [primeira, ...outras] = secoes.map(secaoHtml).filter(Boolean);
+        </section>` : "";
+
+      const listaSecoes = secoes.map(secaoHtml).filter(Boolean);
+      const vazio = `<p class="vazio">Nenhum lugar nesta ${nomeFiltro}.</p>`;
+      const [primeira, ...outras] = listaSecoes;
       return `${topoTela}
         ${gps}
-        ${aqui && aqui !== d ? `<p class="ponto-perto"><span>Está agora em <strong lang="${LANG}">${esc(aqui.p.lugar)}</strong>?</span> <button class="btn" data-acao="fui" data-lugar="${esc(aqui.p.lugar)}">Marcar como visitado</button></p>` : ""}
-        ${destaqueHtml}
-        ${atalhosHtml}
-        ${albumHtml}
-        ${primeira || ""}
-        ${chamadaGuia(`Não sabe aonde ir? Pergunte ao Gu<span class="ia">IA</span>`, "Ele sugere o que ver perto de você, com a sua localização.", "O que tem de interessante perto de mim agora?")}
-        ${outras.join("")}`;
+        ${aqui ? `<p class="ponto-perto"><span>Está agora em <strong lang="${LANG}">${esc(aqui.p.lugar)}</strong>?</span> <button class="btn" data-acao="fui" data-lugar="${esc(aqui.p.lugar)}">Marcar como visitado</button></p>` : ""}
+        ${capasHtml}
+        ${abasCidade}
+        ${primeira || vazio}
+        ${materiaHtml}
+        ${outras.join("")}
+        ${cadernoHtml}
+        <div class="ex-par">${guiaHtml}${albumHtml}</div>`;
     },
     inicio() {
       // Com uma região escolhida, as palavras de todos os temas aparecem juntas, só as daquela região.
@@ -2360,14 +2392,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const arte = nomeArte && (!pais.capas || pais.capas.includes(nomeArte)) ? nomeArte : "";
     const pilar = termo ? null : pilarDa(rota);
     // Sub-abas só nas telas principais; nas de detalhe (lugar, capítulo, situação…) a barra já marca o pilar e há o "voltar".
-    // Perto de você abre direto na foto: as outras seções do Explorar viram atalhos logo abaixo dela.
+    // Explorar (P01) tem o próprio cabeçalho e o Caderno com as outras seções: sem fileira de sub-abas.
     main.innerHTML = `${param === undefined && pilar && rota !== "guia" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}<p class="versao">Viajador por Duck AI · versão ${VERSAO_APP} · <a href="#/creditos">Créditos das imagens</a></p>`;
     if (comemorar && rota === "album") confete();
     recemColado = null;
     comemorar = null;
     direcaoPagina = "";
     if (focarPilulaGps) { const pil = $("#pilula-gps"); if (pil) pil.focus({ preventScroll: true }); }
-    if (focarFiltroCidade) { const sel = $("#filtro-cidade"); if (sel) sel.focus({ preventScroll: true }); focarFiltroCidade = false; }
     // Na fileira de sub-abas que rola no celular, a ativa fica à vista.
     const subAtiva = main.querySelector(".subaba.ativa");
     if (subAtiva) subAtiva.parentElement.scrollLeft = subAtiva.offsetLeft - subAtiva.parentElement.offsetLeft - 16;
@@ -2583,6 +2614,15 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const botao = $(`#mais-${id}`);
         if (botao) botao.focus({ preventScroll: true });
       }
+      return;
+    }
+    // Abas de cidade do Explorar: filtram as seções; o foco fica na aba escolhida.
+    if (b.dataset.acao === "cidade") {
+      filtroCidade = b.dataset.cidade;
+      secoesAbertas = {};
+      render();
+      const aba = main.querySelector(`.ex-cidade[data-cidade="${CSS.escape(filtroCidade)}"]`);
+      if (aba) aba.focus({ preventScroll: true });
       return;
     }
     if (b.dataset.acao === "regiao") {
@@ -2814,12 +2854,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   });
 
   main.addEventListener("change", (e) => {
-    if (e.target.id === "filtro-cidade") {
-      filtroCidade = e.target.value;
-      secoesAbertas = {};
-      focarFiltroCidade = true;
-      return render();
-    }
     if (e.target.id === "moeda-gorjeta" && moedaEst) {
       moedaEst.gorjeta = e.target.checked;
       return atualizarConversorDom();
@@ -2908,7 +2942,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   // O destino anterior fica na sessionStorage só até a nova página abrir e oferecer "Desfazer".
   const CHAVE_DESFAZER = "viajador:destino-anterior";
   const PINO_NEUTRO = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 43s-13-12.4-13-22.5a13 13 0 0 1 26 0C37 30.6 24 43 24 43Z"/><circle cx="24" cy="20.5" r="4.5"/></svg>';
-  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   function resumoDestino(p) {
     const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
     const cidadeDe = new Map();

@@ -987,7 +987,6 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 .conversor-nota { margin: 10px 0 0; font-size: 12px; color: var(--suave); }
 
 
-/* Explorar (Perto de você): um destaque sobre a foto e seções de 4 fotos, cada uma com "Mostrar mais". */
 .ico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .gps-barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 14px; padding: 12px 14px;
@@ -1007,45 +1006,6 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
   .filtros.rolar .btn { flex: none; }
 }
 
-.destaque {
-  position: relative; display: flex; align-items: flex-end; min-height: 330px; margin: 0 0 28px;
-  border-radius: 22px; overflow: hidden; color: #fff; box-shadow: var(--sombra);
-  background: linear-gradient(135deg, var(--topo), var(--cor, #2457b8));
-}
-.destaque-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.destaque::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 14, 26, .08) 10%, rgba(8, 14, 26, .55) 48%, rgba(8, 14, 26, .9));
-}
-.destaque-texto { position: relative; z-index: 1; display: grid; gap: 6px; width: 100%; padding: 18px; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
-.destaque-olho { justify-self: start; margin: 0; padding: 3px 10px; border-radius: 10px; background: rgba(8, 14, 26, .62); font-size: 12px; font-weight: 700; color: var(--brand-dourado); font-variant-numeric: tabular-nums; }
-.destaque h2 { font-size: 28px; line-height: 1.1; }
-.destaque h2 a { text-decoration: none; }
-.destaque-resumo { margin: 0; max-width: 46ch; font-size: 15px; color: #e3eaf6; }
-.destaque-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; text-shadow: none; }
-.destaque :focus-visible { outline-color: var(--brand-dourado); }
-.btn-claro { background: #fff; border-color: #fff; color: var(--brand-passaporte); font-weight: 600; text-decoration: none; }
-.btn-claro:hover { background: #e6eefb; }
-.btn-vidro { border-color: rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .14); color: #fff; }
-.btn-vidro:hover { background: rgba(255, 255, 255, .26); }
-.btn-vidro.on { background: var(--sol); border-color: var(--sol); color: #1b2433; }
-@media (min-width: 700px) { .destaque { min-height: 380px; } .destaque h2 { font-size: 34px; } .destaque-texto { padding: 24px; } }
-
-.secao-explorar { margin: 0 0 28px; }
-.secao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
-.secao-topo h2 { font-size: 21px; }
-.secao-topo small { color: var(--suave); font-size: 13px; text-align: right; }
-.vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 700px) { .vitrine { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.vitrine-item { position: relative; border-radius: 18px; overflow: hidden; background: var(--cartao); box-shadow: var(--sombra); }
-.vitrine-link { display: block; height: 100%; text-decoration: none; }
-.vitrine-link:focus-visible { outline-offset: -3px; }
-.vitrine-foto {
-  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3.3; overflow: hidden;
-  background: linear-gradient(135deg, var(--topo), var(--cor, #2457b8));
-}
-.vitrine-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.vitrine-emoji { font-size: 40px; }
 .selo-foto, .dist-foto {
   position: absolute; left: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px;
   border-radius: 999px; background: rgba(10, 16, 28, .7); font-size: 11px; font-weight: 700; line-height: 1.3;
@@ -1053,35 +1013,153 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 .selo-foto { top: 8px; color: var(--brand-dourado); }
 .selo-foto .ico { width: 12px; height: 12px; fill: currentColor; stroke: none; }
 .dist-foto { bottom: 8px; color: #fff; font-variant-numeric: tabular-nums; }
-.vitrine-txt { display: grid; gap: 2px; padding: 10px 12px 12px; }
-.vitrine-txt strong { font-size: 15px; line-height: 1.25; }
-.vitrine-txt small { overflow: hidden; color: var(--suave); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-/* Quero ir sobre a foto: alvo de 44 px, círculo visível de 32 px. */
+
+/* Explorar (P01 · Concierge de Bordo): título do destino, capas grandes, abas de cidade, grade de lugares,
+   Revista de Bordo, Caderno, GuIA e álbum. Nada escrito sobre as fotos dos cartões. */
+.ex-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; margin: 4px 0 20px; }
+.ex-h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.04; letter-spacing: -.028em; }
+.ex-sub { margin: 8px 0 0; color: var(--suave); font-size: var(--text-body); }
+.ex-h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.02em; }
+.btn-gps-pilula { flex: none; gap: 8px; border-color: var(--linha); background: var(--cartao); font-weight: 600; }
+.btn-gps-pilula:hover { border-color: var(--borda-btn); background: var(--cartao); }
+.btn-gps-pilula .ico { color: var(--celeste); }
+.btn-gps-pilula.ligado { border-color: var(--verde); color: var(--verde); }
+.btn-gps-pilula .gps-ponto { margin: 0 2px; background: var(--verde); box-shadow: 0 0 0 4px color-mix(in srgb, var(--verde) 25%, transparent); }
+.explorar-estado { margin: -8px 0 16px; font-size: var(--text-sm); color: var(--suave); }
+
+/* Capas: três retratos grandes que rolam de lado no celular; no PC, lado a lado. */
+.ex-capas {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 76%); gap: 14px; margin: 0 -16px 24px; padding: 0 16px 4px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.ex-capas::-webkit-scrollbar { display: none; }
+@media (min-width: 700px) { .ex-capas { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 32px; padding: 0; overflow: visible; } }
+.ex-capa {
+  position: relative; display: flex; align-items: flex-end; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; scroll-snap-align: start;
+  background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); color: #fff; box-shadow: var(--shadow-soft);
+}
+.ex-capa { isolation: isolate; }
+.ex-capa img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur) var(--ease); }
+.ex-capa:hover img { transform: scale(1.03); }
+/* Sem posição própria: o link do título (abaixo) cobre a capa inteira. O degradê fica no fundo do texto. */
+.ex-capa-txt { display: grid; gap: 4px; width: 100%; padding: 72px 76px 20px 20px; background: linear-gradient(180deg, transparent, rgba(8, 12, 20, .78)); }
+.ex-capa h2 { margin: 0; font-family: var(--font-serif); font-size: 1.375rem; line-height: 1.15; text-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+/* O link do título cobre a capa inteira (área de toque grande, um só alvo para o leitor de tela). */
+.ex-capa h2 a { color: inherit; text-decoration: none; }
+.ex-capa h2 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.ex-capa h2 a:focus-visible { outline: none; }
+.ex-capa:has(a:focus-visible) { outline: 3px solid var(--foco); outline-offset: 3px; }
+.ex-capa p { margin: 0; font-size: var(--text-sm); color: rgba(255, 255, 255, .88); }
+.ex-capa-seta {
+  position: absolute; right: 18px; bottom: 18px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255, 255, 255, .92); color: #162032; pointer-events: none; transition: transform var(--dur) var(--ease);
+}
+.ex-capa:hover .ex-capa-seta { transform: translateX(3px); }
+
+/* Abas de cidade: texto com sublinhado que cresce do centro, numa linha que rola no celular. */
+.ex-cidades { display: flex; gap: 22px; margin: 0 0 24px; padding: 0 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--linha); }
+.ex-cidades::-webkit-scrollbar { display: none; }
+@media (max-width: 699px) { .ex-cidades { margin: 0 -16px 24px; padding: 0 16px; } }
+.ex-cidade {
+  position: relative; flex: none; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font-size: var(--text-sm); font-weight: 500; color: var(--suave); transition: color var(--dur) var(--ease);
+}
+.ex-cidade:hover { color: var(--texto); }
+.ex-cidade[aria-pressed="true"] { color: var(--texto); font-weight: 700; }
+.ex-cidade::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transition: transform var(--dur) var(--ease); }
+.ex-cidade[aria-pressed="true"]::after { transform: scaleX(1); }
+.ex-cidade:focus-visible { outline-offset: -2px; }
+
+/* Seções em grade: foto 4:3, nome em serifa, cidade e distância embaixo. */
+.secao-explorar { margin: 0 0 36px; }
+.secao-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 16px; }
+.secao-topo small { color: var(--suave); font-size: var(--text-sm); text-align: right; white-space: nowrap; }
+.vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+@media (min-width: 700px) { .vitrine { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; } }
+.vitrine-item { position: relative; min-width: 0; transition: transform var(--dur) var(--ease); }
+.vitrine-item:hover { transform: translateY(-2px); }
+.vitrine-link { display: grid; gap: 10px; text-decoration: none; color: inherit; }
+.vitrine-link:focus-visible { outline-offset: 4px; border-radius: 16px; }
+.vitrine-foto {
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); color: #DCE6F7;
+}
+.vitrine-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur) var(--ease); }
+.vitrine-item:hover .vitrine-foto img { transform: scale(1.035); }
+.vitrine-pino .ico { width: 28px; height: 28px; }
+.vitrine-txt { display: grid; gap: 3px; min-width: 0; }
+.vitrine-txt strong { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.25; }
+.vitrine-txt small { overflow: hidden; color: var(--suave); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.vitrine-txt .vitrine-fui, .vitrine-txt .vitrine-obrig { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.vitrine-txt .vitrine-fui { color: var(--verde); }
+.vitrine-txt .vitrine-obrig { color: var(--sol-texto); }
+.vitrine-txt .ico { width: 14px; height: 14px; stroke-width: 2.2; }
+.vitrine-obrig .ico { fill: currentColor; stroke: none; }
+/* Quero ir: botão salvar no canto da foto (alvo de 44 px, círculo de 32 px). É uma ação, não um selo. */
 .vitrine-quero {
   position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer;
 }
-.vitrine-quero::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(10, 16, 28, .68); }
-.vitrine-quero .ico { position: relative; }
-.vitrine-quero.on { color: #1b2433; }
-.vitrine-quero.on::before { background: var(--sol); }
+.vitrine-quero::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(10, 16, 28, .6); transition: background-color var(--dur) var(--ease); }
+.vitrine-quero .ico { position: relative; width: 18px; height: 18px; }
+.vitrine-quero.on { color: #162032; }
+.vitrine-quero.on::before { background: var(--brand-dourado); }
 .vitrine-quero:focus-visible { outline-color: var(--brand-dourado); outline-offset: -4px; }
-.vitrine-fui {
-  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 5px;
-  border-radius: 999px; background: #1e7a4c; color: #fff; font-size: 11px; font-weight: 700;
+.ex-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--celeste); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;
 }
-.vitrine-fui .ico { width: 14px; height: 14px; stroke-width: 2.2; }
-.mostrar-mais { width: 100%; justify-content: center; margin-top: 12px; font-weight: 600; }
-.mostrar-mais .ico { width: 18px; height: 18px; }
+.ex-link .ico { width: 16px; height: 16px; transition: transform var(--dur) var(--ease); }
+.ex-link:hover .ico { transform: translateX(3px); }
+.mostrar-mais { margin-top: 8px; }
 
-.atalhos-explorar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.atalho-explorar {
-  display: grid; justify-items: center; gap: 6px; padding: 14px 8px; border-radius: var(--raio);
-  background: var(--cartao); box-shadow: var(--sombra); text-align: center; text-decoration: none;
+/* Revista de Bordo: foto e texto lado a lado no PC, uma linha fina separando do resto. */
+.ex-revista { display: grid; gap: 20px; margin: 4px 0 40px; padding: 32px 0; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
+@media (min-width: 700px) { .ex-revista { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; } }
+.ex-revista-foto { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px; background: var(--linha); }
+.ex-revista-txt { display: grid; gap: 12px; align-content: start; }
+.ex-revista-txt p { margin: 0; color: var(--suave); }
+.ex-revista-txt .ex-revista-rot { color: var(--sol-texto); font-size: var(--text-sm); font-weight: 600; }
+.ex-fatos { display: grid; margin: 4px 0; font-size: var(--text-sm); }
+.ex-fatos div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.ex-fatos div:last-child { border-bottom: 1px solid var(--linha); }
+.ex-fatos dt { color: var(--suave); }
+.ex-fatos dd { margin: 0; font-weight: 600; text-align: right; }
+.ex-revista-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.ex-revista-pe .btn-principal { min-height: 48px; padding: 0 20px; text-decoration: none; }
+.ex-revista-onde { display: inline-flex; align-items: center; gap: 10px; font-size: var(--text-sm); color: var(--suave); }
+.ex-mini-mapa { width: 44px; height: 44px; }
+.ex-mini-mapa path { fill: var(--territorio-soft); stroke: var(--territorio); stroke-width: 6; }
+.ex-mini-mapa circle { fill: var(--texto); }
+
+/* Caderno do destino, GuIA e álbum. */
+.ex-caderno { margin: 0 0 32px; }
+.ex-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.ex-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 999px;
+  background: var(--cartao); color: var(--texto); font-size: var(--text-sm); font-weight: 600; text-decoration: none;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.atalho-circ { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--celeste-claro); color: var(--celeste); }
-.atalho-explorar strong { font-size: 14px; }
-.atalho-explorar small { color: var(--suave); font-size: 12px; line-height: 1.3; }
+.ex-chip:hover { border-color: var(--acento); transform: translateY(-1px); }
+.ex-chip .ico { width: 16px; height: 16px; color: var(--acento); }
+.ex-guia, .ex-album { display: grid; gap: 8px; justify-items: start; margin: 0 0 16px; padding: 24px; border-radius: 22px; }
+.ex-par { display: grid; gap: 16px; margin: 0 0 16px; }
+.ex-par > * { margin: 0; }
+@media (min-width: 700px) { .ex-par { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); align-items: stretch; } }
+.ex-guia { background: var(--brand-passaporte); color: #F5F3EE; }
+@media (prefers-color-scheme: dark) { .ex-guia { background: #13264A; } }
+.ex-guia h2, .ex-album h2 { margin: 0; font-family: var(--font-serif); font-size: 1.375rem; }
+.ex-guia .ia { color: var(--brand-dourado); }
+.ex-guia p { margin: 0; color: #DCE5F4; font-size: var(--text-sm); }
+.ex-guia-rede { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.ex-guia-rede span { width: 8px; height: 8px; border-radius: 50%; background: #81D6A4; }
+.ex-guia-rede.fora span { background: var(--brand-dourado); }
+.ex-guia-btn { margin-top: 8px; min-height: 48px; padding: 0 22px; border: 0; background: var(--brand-dourado); color: #162032; font-weight: 700; }
+.ex-guia-btn .ia { color: inherit; }
+.ex-guia-btn:hover { background: #F6D688; }
+.ex-guia :focus-visible { outline-color: var(--brand-dourado); }
+.ex-album { border: 1px solid var(--linha); background: var(--cartao); }
+.ex-album p { margin: 0; color: var(--suave); font-size: var(--text-sm); }
 
 /* ---------- Onda B ---------- */
 .btn .ico { width: 18px; height: 18px; }
@@ -1337,58 +1415,6 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 .atalho-moeda .atalho-icone { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--celeste-claro); color: var(--celeste); }
 .mostrar-btn .ico { width: 24px; height: 24px; }
 .mostrar-acesa .ico { width: 16px; height: 16px; vertical-align: -3px; }
-
-/* Explorar foto-first (v1.50): a tela abre na foto; GPS e cidade ficam em pílulas de vidro sobre ela
-   e as outras seções do Explorar viram atalhos redondos logo abaixo. */
-.sobre-foto { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
-.destaque-alto::before {
-  content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 96px; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8, 14, 26, .5), transparent);
-}
-.btn-gps-pilula, .sel-cidade {
-  flex: none; min-height: 44px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .5);
-  background: rgba(8, 14, 26, .55); color: #fff; font: 600 14px var(--font-sans);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-}
-.btn-gps-pilula { gap: 6px; text-shadow: none; }
-.btn-gps-pilula:hover, .sel-cidade:hover { background: rgba(8, 14, 26, .7); }
-.btn-gps-pilula .ico { color: #fff; }
-.btn-gps-pilula .gps-ponto { margin: 0 2px; background: #3ddc84; box-shadow: 0 0 0 4px rgba(61, 220, 132, .3); }
-.sel-cidade {
-  flex: 0 1 auto; min-width: 0; margin-left: auto; padding: 0 36px 0 14px; cursor: pointer; text-overflow: ellipsis;
-  -webkit-appearance: none; appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
-}
-.sel-cidade option { background: #fff; color: #1b2433; }
-.sobre-foto :focus-visible, .sobre-foto .sel-cidade:focus-visible { outline: 3px solid var(--brand-dourado); outline-offset: 2px; }
-/* Sem lugar na cidade escolhida: as mesmas pílulas, fora da foto. */
-.sobre-foto.sem-foto { position: static; margin: 0 0 16px; }
-.sem-foto .btn-gps-pilula, .sem-foto .sel-cidade { background-color: var(--topo); border-color: var(--topo); }
-.explorar-estado { margin: 0 0 12px; font-size: 13px; color: var(--suave); }
-.explorar-album { margin: 0 0 24px; font-size: 14px; color: var(--suave); }
-.atalhos-topo { display: flex; gap: 4px; margin: -12px -16px 18px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
-.atalhos-topo::-webkit-scrollbar { display: none; }
-.atalhos-topo a {
-  flex: 1 1 0; min-width: 64px; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 2px 0;
-  font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; color: var(--texto);
-}
-.atalhos-topo .atalho-circ { width: 52px; height: 52px; background: var(--cartao); color: var(--acento); box-shadow: var(--sombra); transition: transform .15s; }
-.atalhos-topo .atalho-circ .ico { width: 24px; height: 24px; }
-.atalhos-topo a:hover .atalho-circ { transform: translateY(-2px); }
-/* No celular a foto ocupa quase toda a primeira dobra (deixa os atalhos à vista acima da barra de baixo). */
-@media (max-width: 699px) {
-  .destaque-alto { min-height: max(320px, min(600px, calc(100svh - 316px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))); }
-  .destaque-alto .destaque-texto { padding-top: 72px; }
-}
-@media (min-width: 700px) {
-  .destaque-alto { min-height: 440px; }
-  .atalhos-topo { margin: -8px 0 22px; padding: 4px 0; justify-content: center; gap: 20px; }
-  .atalhos-topo a { flex: 0 0 96px; font-size: 13px; }
-}
-/* Cards das seções: foto em retrato e texto enxuto. */
-.vitrine .vitrine-foto { aspect-ratio: 3 / 4; }
-@media (min-width: 700px) { .vitrine .vitrine-foto { aspect-ratio: 4 / 5; } }
 
 /* Diálogo leve do GPS. */
 .dialogo-gps {
