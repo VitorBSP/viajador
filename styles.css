@@ -148,17 +148,15 @@ button { font: inherit; color: inherit; }
   transition: border-color var(--dur) var(--ease);
 }
 .pais:hover { border-color: var(--borda-btn); }
-.pais:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
+.pais.so-um { cursor: default; }
+.pais.so-um .pais-seta { display: none; }
 .pais-bandeira { display: flex; }
 .pais-nome { white-space: nowrap; }
 .pais-sigla { display: none; font-variant-numeric: tabular-nums; }
 @media (max-width: 399px) { .pais-nome { display: none; } .pais-sigla { display: inline; } }
 .pais-seta { width: 16px; height: 16px; color: var(--suave); }
-.pais select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.pais select:focus-visible { outline: none; }
 .bandeira { width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(22, 32, 50, .14); vertical-align: middle; flex: none; }
 h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2px; }
-.pais option { background: var(--cartao); color: var(--texto); }
 /* Busca em pílula com lupa à esquerda. */
 .busca { position: relative; display: block; order: 3; flex: 1 0 100%; margin: 8px 0 0; }
 .busca-lupa { position: absolute; left: 15px; top: 50%; width: 19px; height: 19px; transform: translateY(-50%); color: var(--suave); pointer-events: none; }
@@ -252,7 +250,6 @@ h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2p
   .abas > a.aba-ia.ativa .aba-icone { background: linear-gradient(150deg, #1B4B99, var(--brand-passaporte)); box-shadow: 0 0 0 4px var(--cartao), 0 0 0 6px var(--brand-dourado); }
   .abas :focus-visible { outline-color: var(--foco); }
   .conteudo { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .aviso { bottom: calc(80px + env(safe-area-inset-bottom)); }
   /* Com o teclado aberto, a barra só atrapalharia. */
   body:has(input:focus, textarea:focus) .abas { display: none; }
 }
@@ -517,6 +514,112 @@ a.btn { text-decoration: none; }
   opacity: 0; transition: .2s; pointer-events: none;
 }
 .aviso.visivel { opacity: 1; transform: translateX(-50%); }
+/* Com ação (Desfazer): recebe toque e foco; o botão em dourado sobre o escuro (no tema escuro, Passaporte sobre o claro). */
+.aviso { z-index: 30; width: max-content; --aviso-acao: var(--brand-dourado); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); max-width: calc(100vw - 32px); }
+@media (prefers-color-scheme: dark) { .aviso { --aviso-acao: var(--brand-passaporte); } }
+/* No celular, acima da barra dos pilares (e do GuIA elevado). Fica depois da regra base para valer. */
+@media (max-width: 699px) { .aviso { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+.aviso.com-acao { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 18px; pointer-events: auto; }
+.aviso.com-acao:not(.visivel) { pointer-events: none; }
+.aviso-acao {
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--aviso-acao); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap;
+}
+.aviso-acao:focus-visible { outline: 3px solid var(--aviso-acao); outline-offset: -3px; }
+
+/* Atlas (P02-A): sheet embaixo no celular; no PC, mapa e lista lado a lado. */
+dialog.atlas {
+  --uy: #2F6E96; --uy-soft: #E7F1F7; --rs: #2E5D40; --rs-soft: #E4EFE8; --sel-bg: var(--brand-passaporte); --sel-fg: #fff;
+  width: min(920px, calc(100vw - 32px)); max-width: none; max-height: min(720px, calc(100dvh - 32px));
+  padding: 0; border: 1px solid var(--linha); border-radius: 24px; overflow: hidden;
+  background: var(--cartao); color: var(--texto); box-shadow: var(--shadow-float);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+dialog.atlas[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+@starting-style { dialog.atlas[open] { opacity: 0; transform: translateY(12px); } }
+dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
+@media (prefers-color-scheme: dark) {
+  dialog.atlas { --uy: #87BFE0; --uy-soft: #172738; --rs: #7BC99A; --rs-soft: #142B20; --sel-bg: var(--brand-dourado); --sel-fg: #101B29; }
+}
+@media (max-width: 767px) {
+  dialog.atlas { width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  @starting-style { dialog.atlas[open] { opacity: 1; transform: translateY(100%); } }
+}
+.atlas-cabeca { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 20px 10px; }
+@media (min-width: 768px) { .atlas-cabeca { padding: 24px 28px 12px; } }
+.atlas-alca { position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--linha); }
+@media (min-width: 768px) { .atlas-alca { display: none; } }
+.atlas-cabeca h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.02em; }
+.atlas-cabeca p { margin: 4px 0 0; font-size: var(--text-sm); color: var(--suave); }
+.atlas-fechar {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); transition: border-color var(--dur) var(--ease);
+}
+.atlas-fechar:hover { border-color: var(--suave); }
+.atlas-corpo { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 10px; align-content: start; padding: 4px 20px 8px; }
+@media (min-width: 768px) { .atlas-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 28px; align-items: start; padding: 4px 28px 12px; } }
+.atlas-mapa { margin: 0; display: grid; gap: 6px; }
+.atlas-mapa svg { width: 100%; height: auto; max-height: 26dvh; }
+@media (min-width: 768px) { .atlas-mapa svg { max-height: 440px; } }
+.terr { --c: var(--action-text); --cs: var(--chip-active-bg); cursor: pointer; opacity: .5; transition: opacity var(--dur) var(--ease); }
+.terr[data-cod="uy"], .destino[data-cod="uy"] { --c: var(--uy); --cs: var(--uy-soft); }
+.terr[data-cod="rs"], .destino[data-cod="rs"] { --c: var(--rs); --cs: var(--rs-soft); }
+.terr path { fill: transparent; stroke: var(--c); stroke-width: 1.4; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; transition: fill var(--dur) var(--ease); }
+.terr .pt { fill: var(--c); opacity: .35; }
+.terr:hover path { fill: var(--cs); }
+.terr.escolhido { opacity: 1; }
+.terr.escolhido path { fill: var(--cs); stroke-width: 2; stroke-dasharray: none; }
+.terr.escolhido .pt { opacity: .95; }
+.terr .pt-fui { fill: var(--verde); opacity: 1; stroke: var(--cartao); stroke-width: 1; }
+.terr .pt-quero { fill: var(--cartao); stroke: var(--brand-dourado); stroke-width: 2; opacity: 1; }
+.atlas-legenda, .atlas-marcas { margin: 0; font-size: var(--text-sm); color: var(--suave); text-align: center; }
+.atlas-legenda strong { color: var(--texto); font-weight: 600; }
+.atlas-marcas, .destino-marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; }
+.atlas-marcas span, .destino-marcas span { display: inline-flex; align-items: center; gap: 6px; }
+.marca-fui, .marca-quero { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.marca-fui { background: var(--verde); }
+.marca-quero { border: 2px solid var(--brand-dourado); }
+.atlas-lista { margin: 0; padding: 0; border: 0; display: grid; min-width: 0; }
+.atlas-lista legend { padding: 0; margin-bottom: 4px; font-size: var(--text-sm); color: var(--suave); }
+.destino {
+  --c: var(--action-text); --cs: var(--chip-active-bg);
+  position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start;
+  padding: 14px 12px; margin: 0 -12px; border-radius: 16px; cursor: pointer; border-bottom: 1px solid var(--linha);
+  transition: background-color var(--dur) var(--ease);
+}
+.destino:last-of-type { border-bottom: 0; }
+.destino:hover { background: var(--fundo); }
+.destino:has(input:checked) { background: var(--chip-active-bg); border-bottom-color: transparent; }
+.destino:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: -3px; }
+.destino input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.destino-contorno { display: grid; place-items: center; width: 56px; height: 56px; }
+.destino-contorno svg { width: 52px; height: 52px; overflow: visible; }
+.destino-contorno path { fill: var(--cs); stroke: var(--c); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.destino-contorno circle { fill: var(--c); }
+.destino-txt { display: grid; gap: 3px; min-width: 0; }
+.destino-nome { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-right: 30px; }
+.destino-nome strong { font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.2; }
+.destino-estado { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-sm); font-weight: 600; color: var(--verde); }
+.destino-estado .ico { width: 15px; height: 15px; }
+.destino-fatos { font-size: var(--text-sm); }
+.destino-marcas { justify-content: flex-start; font-size: var(--text-sm); color: var(--suave); }
+.destino-detalhe { font-size: var(--text-sm); color: var(--suave); }
+@media (max-width: 767px) { .destino-detalhe { display: none; } }
+.destino-marca {
+  position: absolute; top: 18px; right: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid var(--linha); background: var(--cartao); color: transparent;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.destino-marca .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+.destino:has(input:checked) .destino-marca { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+.atlas-nota {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--linha); font-size: var(--text-sm); color: var(--suave);
+}
+@media (min-width: 768px) { .atlas-nota { padding: 16px 28px 22px; } }
+.atlas-nota .ico { width: 16px; height: 16px; margin-top: 2px; }
+.atlas-nota.offline { color: var(--sol-texto); }
+.atlas-nota .ia { color: var(--sol-texto); font-weight: 700; }
 
 /* Roteiro */
 .roteiro-dias { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }

@@ -172,12 +172,36 @@
   }
 
   let timerAviso;
-  function avisar(msg) {
+  // Aviso curto no rodapé. Com `acao`, ganha um botão (Desfazer, por padrão) e fica 8 s; enquanto o foco estiver nele,
+  // não some. Com `focar`, o botão recebe o foco e, quando o aviso fecha (tempo, botão ou Esc), o foco volta para `volta`.
+  function avisar(msg, opc = {}) {
     const a = $("#aviso");
-    a.textContent = msg;
-    a.classList.add("visivel");
+    $("#aviso-texto").textContent = msg;
+    const velho = a.querySelector(".aviso-acao");
+    if (velho) velho.remove();
     clearTimeout(timerAviso);
-    timerAviso = setTimeout(() => a.classList.remove("visivel"), 1800);
+    let botao = null;
+    const fechar = () => {
+      clearTimeout(timerAviso);
+      const tinhaFoco = a.contains(document.activeElement);
+      a.classList.remove("visivel", "com-acao");
+      if (botao) botao.remove();
+      if (tinhaFoco && opc.volta) opc.volta.focus();
+    };
+    if (opc.acao) {
+      botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "aviso-acao";
+      botao.textContent = opc.rotulo || "Desfazer";
+      botao.addEventListener("click", () => { fechar(); opc.acao(); });
+      botao.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); fechar(); } });
+      a.append(botao);
+    }
+    a.classList.add("visivel");
+    a.classList.toggle("com-acao", Boolean(botao));
+    const esperar = (ms) => { timerAviso = setTimeout(() => (botao && a.contains(document.activeElement) ? esperar(2000) : fechar()), ms); };
+    esperar(opc.ms || (botao ? 8000 : 1800));
+    if (botao && opc.focar) botao.focus();
   }
 
   // Mantém a tela acesa enquanto a frase está à mostra, onde o navegador permite.
@@ -2879,22 +2903,167 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (primeiraVez) navigator.serviceWorker.ready.then(() => avisar("Pronto para usar sem internet"));
   }
 
-  // Seletor de país: a troca recarrega, porque quase todo o estado acima depende do país.
-  // A bandeira fica fora da lista, desenhada: o Windows não mostra emoji de bandeira (vira "UY").
-  $("#pais").innerHTML = DESTINOS.slice()
-    .sort((a, b) => a.nome.localeCompare(b.nome, "pt"))
-    .map((p) => `<option value="${esc(p.codigo)}">${esc(p.nome)}</option>`)
-    .join("");
+  // Atlas (P02-A): o botão do destino abre um mapa com os contornos reais lado a lado e a lista de destinos (rádios nativos).
+  // Tocar num destino troca na hora: grava viajador:pais e recarrega, porque quase todo o estado acima depende do destino.
+  // O destino anterior fica na sessionStorage só até a nova página abrir e oferecer "Desfazer".
+  const CHAVE_DESFAZER = "viajador:destino-anterior";
+  const PINO_NEUTRO = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 43s-13-12.4-13-22.5a13 13 0 0 1 26 0C37 30.6 24 43 24 43Z"/><circle cx="24" cy="20.5" r="4.5"/></svg>';
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  function resumoDestino(p) {
+    const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+    const cidadeDe = new Map();
+    p.lugares.forEach((c) => c.itens.forEach((l) => cidadeDe.set(l.nome, c.cidade)));
+    const guia = p.guia || [];
+    const cidades = p.lugares.filter((c) => guia.some((g) => cidadeDe.get(g.lugar) === c.cidade)).map((c) => c.cidade);
+    let fui = {}, quero = [];
+    // Só lê as marcas de cada destino (nunca grava aqui).
+    try { fui = JSON.parse(localStorage.getItem(`viajador:ja-fui:${p.codigo}`)) || {}; } catch (e) {}
+    try { quero = JSON.parse(localStorage.getItem(`viajador:quero-ir:${p.codigo}`)) || []; } catch (e) {}
+    const lingua = semTrad ? "Vocabulário local em português" : /^es/i.test(p.voz[0]) ? "Frases em espanhol com pronúncia" : "Frases no idioma local com pronúncia";
+    return {
+      p, guia: guia.filter((g) => Array.isArray(g.coords) && g.coords.length === 2),
+      fatos: `${plural(guia.length, "lugar com história", "lugares com história")} · ${plural(cidades.length, semTrad ? "região" : "cidade", semTrad ? "regiões" : "cidades")}`,
+      detalhe: `${lingua}. ${cidades.join(", ")}.`,
+      fui: new Set(Object.keys(fui)), quero: new Set(Array.isArray(quero) ? quero : []),
+    };
+  }
+  const marcasTxt = (r) => [r.fui.size ? `<span><i class="marca-fui" aria-hidden="true"></i>${r.fui.size} já fui</span>` : "",
+    r.quero.size ? `<span><i class="marca-quero" aria-hidden="true"></i>${r.quero.size} quero ir</span>` : ""].filter(Boolean).join("");
+  // Os contornos ficam num mesmo plano (equirretangular na latitude média), para os destinos aparecerem onde estão de verdade.
+  function planoDoAtlas() {
+    const KC = Math.cos((31 * Math.PI) / 180);
+    const geo = {};
+    DESTINOS.filter((p) => CONTORNOS[p.codigo]).forEach((p) => {
+      const c = CONTORNOS[p.codigo];
+      const [k, x0, y0, e] = c.proj;
+      const n = c.d.replace(/[MZ]/g, " ").trim().split(/\s+/).map(Number);
+      const pts = [];
+      for (let i = 0; i + 1 < n.length; i += 2) pts.push([-(n[i + 1] / e + y0), (n[i] / e + x0) / k]);
+      geo[p.codigo] = pts;
+    });
+    const todos = Object.values(geo).flat();
+    if (!todos.length) return null;
+    const lons = todos.map((q) => q[1]), lats = todos.map((q) => q[0]);
+    const minLon = Math.min(...lons), maxLon = Math.max(...lons), maxLat = Math.max(...lats), minLat = Math.min(...lats);
+    const W = 400, PAD = 18;
+    const esc2 = (W - PAD * 2) / ((maxLon - minLon) * KC || 1);
+    const H = Math.round((maxLat - minLat) * esc2 + PAD * 2);
+    const proj = ([lat, lon]) => [PAD + (lon - minLon) * KC * esc2, PAD + (maxLat - lat) * esc2];
+    return { geo, W, H, proj };
+  }
+  let plano;
+  function atlasMapa(escolhido) {
+    plano = plano === undefined ? planoDoAtlas() : plano;
+    const legenda = (cod) => { const r = resumoDestino(paises[cod]); return `<strong>${esc(r.p.nome)}</strong> · ${r.fatos}`; };
+    const marcas = (cod) => marcasTxt(resumoDestino(paises[cod]));
+    // Destino sem contorno: sem desenho, só a legenda, para o mapa não mostrar um lugar que não está nele.
+    if (!plano || !plano.geo[escolhido]) return `<p class="atlas-legenda num" id="atlas-legenda">${legenda(escolhido)}</p><p class="atlas-marcas num" id="atlas-marcas">${marcas(escolhido)}</p>`;
+    const { geo, W, H, proj } = plano;
+    const grupos = Object.keys(geo).map((cod) => {
+      const r = resumoDestino(paises[cod]);
+      const ordem = (g) => (r.fui.has(g.lugar) ? 2 : r.quero.has(g.lugar) ? 1 : 0);
+      const pts = [...r.guia].sort((a, b) => ordem(a) - ordem(b)).map((g) => {
+        const [x, y] = proj(g.coords);
+        const cls = r.fui.has(g.lugar) ? "pt pt-fui" : r.quero.has(g.lugar) ? "pt pt-quero" : "pt";
+        return `<circle class="${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${cls === "pt" ? 2.2 : 3.6}"/>`;
+      }).join("");
+      const d = "M" + geo[cod].map((q) => proj(q).map((v) => v.toFixed(1)).join(" ")).join(" ") + "Z";
+      return `<g class="terr ${cod === escolhido ? "escolhido" : ""}" data-cod="${esc(cod)}" data-terr="${esc(cod)}"><path d="${d}"/>${pts}</g>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="atlas-mapa-legenda">${grupos}</svg>
+      <p class="atlas-legenda num" id="atlas-legenda" aria-hidden="true">${legenda(escolhido)}</p>
+      <p class="atlas-marcas num" id="atlas-marcas">${marcas(escolhido)}</p>
+      <figcaption id="atlas-mapa-legenda" class="sr">Contornos reais. Cada ponto é um lugar com história no guia; verdes são os que você já foi, com anel dourado os que quer ir. Toque num destino para trocar.</figcaption>`;
+  }
+  function atlasLista(escolhido) {
+    return `<legend>Destinos disponíveis</legend>${DESTINOS.map((p) => {
+      const r = resumoDestino(p);
+      const c = CONTORNOS[p.codigo];
+      const id = esc(p.codigo);
+      return `<label class="destino" data-cod="${id}">
+          <input type="radio" name="destino" value="${id}" ${p.codigo === escolhido ? "checked" : ""} aria-describedby="destino-${id}-fatos">
+          <span class="destino-contorno">${c ? `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true" focusable="false"><path d="${c.d}"/></svg>` : PINO_NEUTRO}</span>
+          <span class="destino-txt">
+            <span class="destino-nome"><strong>${esc(p.nome)}</strong>${p.codigo === pais.codigo ? `<span class="destino-estado">${ico("check")}Destino atual</span>` : ""}</span>
+            <span class="destino-fatos num" id="destino-${id}-fatos">${r.fatos}</span>
+            ${marcasTxt(r) ? `<span class="destino-marcas num">${marcasTxt(r)}</span>` : ""}
+            <span class="destino-detalhe">${esc(r.detalhe)}</span>
+          </span>
+          <span class="destino-marca" aria-hidden="true">${ico("check")}</span>
+        </label>`;
+    }).join("")}`;
+  }
+  function atlasNota() {
+    const n = $("#atlas-nota");
+    n.classList.toggle("offline", !navigator.onLine);
+    const quantos = DESTINOS.length === 2 ? "Os dois destinos abrem" : `Os ${DESTINOS.length} destinos abrem`;
+    n.innerHTML = navigator.onLine
+      ? `${ico("trocar")}<span>Toque num destino no mapa ou na lista para trocar; dá para desfazer. Funciona sem internet.</span>`
+      : `${ico("aviso")}<span>Sem internet agora. ${quantos} do aparelho; só o Gu<span class="ia">IA</span> espera a rede.</span>`;
+  }
+  const atlas = $("#atlas");
+  const btnDestino = $("#btn-destino");
+  let atlasTeclado = false;
+  // Pré-visualiza (setas do teclado mudam o rádio): realça o destino no mapa e atualiza a legenda.
+  function atlasRealcar(cod) {
+    atlas.querySelectorAll(".terr").forEach((g) => g.classList.toggle("escolhido", g.dataset.terr === cod));
+    if (Boolean(plano && plano.geo[cod]) !== Boolean(atlas.querySelector(".atlas-mapa svg"))) $("#atlas-mapa").innerHTML = atlasMapa(cod);
+    const r = resumoDestino(paises[cod]);
+    const leg = $("#atlas-legenda");
+    if (leg) leg.innerHTML = `<strong>${esc(r.p.nome)}</strong> · ${r.fatos}`;
+    const mar = $("#atlas-marcas");
+    if (mar) mar.innerHTML = marcasTxt(r);
+  }
+  function trocarDestino(cod, teclado) {
+    if (!paises[cod]) return;
+    if (cod === pais.codigo) { atlas.close(); return; }
+    try {
+      localStorage.setItem(CHAVE_PAIS, cod);
+      sessionStorage.setItem(CHAVE_DESFAZER, JSON.stringify({ de: pais.codigo, teclado: Boolean(teclado) }));
+    } catch (e) {}
+    // Sem hash, o app abre no Explorar do novo destino.
+    history.replaceState(null, "", location.pathname + location.search);
+    location.reload();
+  }
+  function abrirAtlas() {
+    $("#atlas-mapa").innerHTML = atlasMapa(pais.codigo);
+    $("#atlas-lista").innerHTML = atlasLista(pais.codigo);
+    atlasNota();
+    atlas.showModal();
+    const marcado = atlas.querySelector('input[name="destino"]:checked');
+    if (marcado) marcado.focus();
+  }
   $("#pais-bandeira").innerHTML = bandeira(pais);
   $("#pais-nome").textContent = pais.nome;
   // Em tela estreita, só a sigla (sai do código: "UY", "RS"), para a marca e o destino caberem na mesma linha.
   $("#pais-sigla").textContent = pais.codigo.toUpperCase();
-  $("#pais").value = pais.codigo;
-  $("#pais").addEventListener("change", (e) => {
-    try { localStorage.setItem(CHAVE_PAIS, e.target.value); } catch (err) {}
-    history.replaceState(null, "", "#/");
-    location.reload();
-  });
+  $("#pais-sr").textContent = DESTINOS.length > 1 ? `Destino: ${pais.nome}. Trocar destino` : `Destino: ${pais.nome}`;
+  if (DESTINOS.length > 1 && atlas && atlas.showModal) {
+    btnDestino.addEventListener("click", abrirAtlas);
+    $("#atlas-fechar").addEventListener("click", () => atlas.close());
+    atlas.addEventListener("click", (e) => {
+      if (e.target === atlas) return atlas.close();
+      const terr = e.target.closest("[data-terr]");
+      if (terr) return trocarDestino(terr.dataset.terr, false);
+      // Toque (ou clique) numa linha troca; pelo teclado, as setas só pré-visualizam e Enter (ou Espaço) troca.
+      const linha = e.target.closest(".destino");
+      if (linha && e.detail > 0 && e.target.tagName !== "INPUT") { e.preventDefault(); trocarDestino(linha.dataset.cod, false); }
+      else if (linha && e.target.tagName === "INPUT" && e.detail > 0) trocarDestino(e.target.value, false);
+    });
+    atlas.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.name === "destino") { e.preventDefault(); trocarDestino(e.target.value, true); }
+    });
+    atlas.addEventListener("change", (e) => { if (e.target.name === "destino") atlasRealcar(e.target.value); });
+    atlas.addEventListener("close", () => btnDestino.focus());
+    window.addEventListener("online", () => { if (atlas.open) atlasNota(); });
+    window.addEventListener("offline", () => { if (atlas.open) atlasNota(); });
+  } else {
+    btnDestino.classList.add("so-um");
+    btnDestino.setAttribute("aria-haspopup", "false");
+  }
+  // Acabou de trocar: oferece voltar para o destino anterior.
+  let trocaRecente = null;
+  try { trocaRecente = JSON.parse(sessionStorage.getItem(CHAVE_DESFAZER)); sessionStorage.removeItem(CHAVE_DESFAZER); } catch (e) {}
   // Pilares que o país não tem somem da barra; sem Perto de você, Explorar abre em Lugares.
   $('#abas [data-pilar="ia"]').hidden = !temSecao.ia;
   $('#abas [data-pilar="roteiro"]').hidden = !temSecao.roteiro;
@@ -2902,11 +3071,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (semTraducao) $("#aba-falar-nome").textContent = "Vocabulário";
   document.title = `Viajador · ${pais.nome}`;
   $("#mostrar-es").lang = LANG;
+  // Atlas Vivo: o app abre no Explorar (Perto de você ou, sem guia, Lugares); a marca leva para lá também.
+  // "#/" continua sendo o Falar. Destino em português é turismo, não comunicação: lá até "#/" abre no Explorar.
+  const rotaAbertura = temSecao.guia ? "#/guia" : "#/lugares";
+  if (["", "#"].includes(location.hash) || (semTraducao && location.hash === "#/")) history.replaceState(null, "", rotaAbertura);
+  $(".marca").setAttribute("href", rotaAbertura);
+  $(".marca").setAttribute("aria-label", "Viajador, Explorar");
   if (semTraducao) {
-    // Destino em português é turismo, não comunicação: abre em Perto de você (ou Lugares), e Situações vira Palavras.
-    const abertura = temSecao.guia ? "#/guia" : "#/lugares";
-    if (["", "#", "#/"].includes(location.hash)) history.replaceState(null, "", abertura);
-    $(".marca").setAttribute("href", abertura);
     $("#busca").placeholder = `Buscar: ${pais.girias.slice(0, 3).map((g) => g.es.toLowerCase()).join(", ")}…`;
   }
   // Diálogo do GPS (index.html): Ativar pede a localização; ao fechar, o foco volta para a pílula.
@@ -2920,6 +3091,19 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
   window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
+  if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
+    const anterior = paises[trocaRecente.de];
+    avisar(`Agora ${prep(pais, "em")}.`, {
+      acao: () => {
+        try { localStorage.setItem(CHAVE_PAIS, anterior.codigo); } catch (e) {}
+        history.replaceState(null, "", location.pathname + location.search);
+        location.reload();
+      },
+      rotulo: "Desfazer",
+      focar: trocaRecente.teclado,
+      volta: btnDestino,
+    });
+  }
   // Abertura do Duck: sempre fica pelo menos 1 s no ar (contado desde que a página começou), com ou sem cache.
   const abertura = $("#abertura");
   if (abertura && abertura.classList) {

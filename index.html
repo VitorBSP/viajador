@@ -58,13 +58,13 @@
         <svg class="ico busca-lupa" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>
         <input id="busca" type="search" placeholder="Buscar: banheiro, conta, foto…" autocomplete="off">
       </label>
-      <label class="pais" id="pais-rotulo">
+      <!-- Destino atual. Abre o Atlas (P02-A): os contornos reais e a lista de destinos; trocar recarrega o app. -->
+      <button type="button" class="pais" id="btn-destino" aria-haspopup="dialog">
         <span class="pais-bandeira" id="pais-bandeira" aria-hidden="true"></span>
         <span class="pais-nome" id="pais-nome" aria-hidden="true"></span><span class="pais-sigla" id="pais-sigla" aria-hidden="true"></span>
         <svg class="ico pais-seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>
-        <span class="sr">Destino</span>
-        <select id="pais"></select>
-      </label>
+        <span class="sr" id="pais-sr"></span>
+      </button>
     </div>
     <!-- Cinco pilares (docs/APP_SPEC.md). No celular a barra vai para baixo da tela, com o GuIA elevado no centro;
          no PC fica na 2ª linha do topo. As outras seções viram sub-abas dentro de cada pilar (PILARES, em app.js). -->
@@ -106,7 +106,24 @@
     </div>
   </dialog>
 
-  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+  <!-- Atlas (P02-A): um destino por vez. Mapa e lista são montados pelo app.js a partir dos dados carregados. -->
+  <dialog class="atlas" id="atlas" aria-labelledby="atlas-titulo" aria-describedby="atlas-desc">
+    <div class="atlas-cabeca">
+      <span class="atlas-alca" aria-hidden="true"></span>
+      <div>
+        <h2 id="atlas-titulo">Para onde é a viagem?</h2>
+        <p id="atlas-desc">Um destino por vez. O guia inteiro dele fica no aparelho.</p>
+      </div>
+      <button type="button" class="atlas-fechar" id="atlas-fechar" aria-label="Fechar sem trocar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg></button>
+    </div>
+    <div class="atlas-corpo">
+      <figure class="atlas-mapa" id="atlas-mapa"></figure>
+      <fieldset class="atlas-lista" id="atlas-lista"></fieldset>
+    </div>
+    <p class="atlas-nota" id="atlas-nota"></p>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"><span id="aviso-texto"></span></div>
 
   <!-- Ranking online. A chave publicável pode ficar aqui: as regras em supabase/ranking.sql protegem os dados. -->
   <script>window.VIAJADOR_SUPABASE = { url: "https://tmhpqmhmjxgpjudruftr.supabase.co", chave: "sb_publishable_qmWelbAPViqydfEpaUXrUA_vaeuThW1" };</script>
