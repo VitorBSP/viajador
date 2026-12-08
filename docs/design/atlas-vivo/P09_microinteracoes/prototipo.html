@@ -1,0 +1,895 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 · Onda 3 · P09 · Microinterações, direção Concierge de Bordo.
+     - Três opções (?opcao=a|b|c) para o mesmo conjunto de momentos, todos sobre dados reais (data/uy.js, data/rs.js, img/guia):
+       Quero ir, Já fui, tirar do álbum (segurar), limpar o roteiro (segurar), troca de aba sublinhada, barra inferior
+       e abertura do mapa do lugar.
+       A · Carimbo, B · Trilho que desliza, C · Expansão.
+     - Estado só em memória: nada é gravado no localStorage. Zero CDN, zero Service Worker, zero emojis na UI. -->
+<html lang="pt-BR" data-pais="uy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P09 · Microinterações</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
+  <style>
+    /* =========================================================================
+       1. TOKENS DO CONCIERGE DE BORDO (PACK-CLAUDE-P02-P12.md, sem desvio)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-primary: #F8F6F1;
+      --bg-secondary: #EFECE5;
+      --bg-elevated: #FFFFFF;
+      --text-primary: #162032;
+      --text-secondary: #4B5968;
+      --border-sutil: #E3DDD1;
+
+      --brand-passaporte: #103269;
+      --brand-passaporte-hover: #18448C;
+      --brand-dourado: #F2C96B;
+      --territorio: #2F6E96;
+      --territorio-soft: #E7F1F7;
+      --success: #1F5B3E;
+      --success-bg: #E3F3EA;
+      --chip-active-bg: #E6EEFB;
+      --action-text: #103269;
+      --warning: #8C5300;
+      --focus: #1B4B99;
+
+      --shadow-soft: 0 12px 32px rgba(22, 32, 50, .08), 0 2px 8px rgba(22, 32, 50, .04);
+      --shadow-float: 0 18px 44px rgba(22, 32, 50, .11), 0 2px 10px rgba(22, 32, 50, .05);
+
+      --font-serif: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --text-heading: clamp(1.5rem, 2.4vw, 2rem);
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+      --grain-opacity: .018;
+
+      --aba-linha: var(--brand-passaporte);
+    }
+    :root[data-pais="rs"] { --territorio: #2E5D40; --territorio-soft: #E4EFE8; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --bg-primary: #0C0E13;
+        --bg-secondary: #07080B;
+        --bg-elevated: #141821;
+        --text-primary: #F5F3EE;
+        --text-secondary: #A6B4C9;
+        --border-sutil: rgba(255, 255, 255, .12);
+        --territorio: #87BFE0;
+        --territorio-soft: #172738;
+        --success: #81D6A4;
+        --success-bg: #132C20;
+        --chip-active-bg: #1C2B47;
+        --action-text: #B7D2FF;
+        --warning: #F2C96B;
+        --focus: #8BB4FF;
+        --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+        --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+        --aba-linha: var(--brand-dourado);
+      }
+      :root[data-pais="rs"]:not([data-tema="claro"]) { --territorio: #7BC99A; --territorio-soft: #142B20; }
+    }
+    :root[data-tema="escuro"] {
+      color-scheme: dark;
+      --bg-primary: #0C0E13;
+      --bg-secondary: #07080B;
+      --bg-elevated: #141821;
+      --text-primary: #F5F3EE;
+      --text-secondary: #A6B4C9;
+      --border-sutil: rgba(255, 255, 255, .12);
+      --territorio: #87BFE0;
+      --territorio-soft: #172738;
+      --success: #81D6A4;
+      --success-bg: #132C20;
+      --chip-active-bg: #1C2B47;
+      --action-text: #B7D2FF;
+      --warning: #F2C96B;
+      --focus: #8BB4FF;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, .42);
+      --shadow-float: 0 18px 46px rgba(0, 0, 0, .52);
+      --aba-linha: var(--brand-dourado);
+    }
+    :root[data-pais="rs"][data-tema="escuro"] { --territorio: #7BC99A; --territorio-soft: #142B20; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+    body {
+      margin: 0; position: relative;
+      background: var(--bg-primary); color: var(--text-primary);
+      font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55;
+      overflow-x: clip; overflow-wrap: anywhere;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+    img { display: block; max-width: 100%; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: var(--action-text); }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Barra de estúdio (só para revisar o protótipo) */
+    .studio-bar { position: relative; z-index: 40; background: #0B111C; color: #DCE5F4; border-bottom: 1px solid rgba(255, 255, 255, .1); padding: 8px 16px; font-size: var(--text-sm); }
+    .studio-inner { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .studio-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .studio-btn {
+      min-height: 34px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #F5F3EE; font-size: var(--text-sm); font-weight: 500;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+    .studio-btn:hover { background: rgba(255, 255, 255, .1); }
+    .studio-btn[aria-pressed="true"] { background: #F5F3EE; color: #101B29; border-color: #F5F3EE; }
+
+    /* =========================================================================
+       2. TOPBAR E GRADE DE LUGARES (mesmo vocabulário visual da P01)
+       ========================================================================= */
+    .topbar { position: relative; z-index: 15; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+    @media (min-width: 768px) { .topbar { padding: 20px 28px 16px; } }
+    .topbar-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex: none; }
+    .marca-simbolo { width: 32px; height: 32px; flex: none; }
+    .marca-sol { fill: var(--brand-dourado); }
+    .marca-raios { stroke: var(--brand-dourado); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .marca-estrada { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+    .logo-txt { font-family: var(--font-serif); font-weight: 700; font-size: 1.375rem; line-height: 1; letter-spacing: -.02em; }
+    .nav-desktop { display: none; }
+    @media (min-width: 960px) {
+      .nav-desktop { display: flex; align-items: center; gap: 4px; }
+      .nav-desktop button {
+        position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+        border: 0; border-radius: 999px; background: none; color: inherit; opacity: .76; font-size: var(--text-body); font-weight: 500; cursor: pointer;
+        transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      }
+      .nav-desktop button:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+      .nav-desktop button[aria-current="page"] { opacity: 1; font-weight: 700; }
+      .nav-desktop button[aria-current="page"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px; background: currentColor; }
+      .nav-desktop .nav-guia { opacity: 1; font-weight: 700; }
+      .nav-desktop .nav-guia .ico { width: 15px; height: 15px; }
+    }
+    .territorio-rot { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); font-size: var(--text-sm); font-weight: 600; }
+    .bandeira { width: 20px; height: 14px; border-radius: 3px; flex: none; }
+
+    .pagina { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 16px 16px calc(108px + env(safe-area-inset-bottom)); display: grid; gap: 20px; }
+    @media (min-width: 768px) { .pagina { padding: 24px 28px calc(108px + env(safe-area-inset-bottom)); } }
+    @media (min-width: 960px) { .pagina { padding-bottom: 56px; } }
+    .pagina > * { min-width: 0; }
+    .pag-h1 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-style: italic; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.04; letter-spacing: -.028em; }
+    .pag-sub { margin: 8px 0 0; color: var(--text-secondary); }
+
+    .city-tabs-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .city-tabs-wrap::-webkit-scrollbar { display: none; }
+    .city-tabs { display: inline-flex; gap: 22px; padding: 2px 2px 0; }
+    .city-tab {
+      position: relative; min-height: 44px; padding: 10px 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease);
+    }
+    .city-tab:hover { color: var(--text-primary); }
+    .city-tab[aria-pressed="true"] { color: var(--text-primary); font-weight: 700; }
+    .city-tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); }
+
+    .rodape-min { padding-top: 16px; border-top: 1px solid var(--border-sutil); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .rodape-desk { display: none; }
+    @media (min-width: 960px) {
+      .rodape-min { display: none; }
+      .rodape-desk { display: block; position: relative; z-index: 2; border-top: 1px solid var(--border-sutil); background: var(--bg-secondary); overflow: hidden; }
+      .rodape-desk-in { max-width: 1160px; margin: 0 auto; padding: 36px 28px 0; display: grid; gap: 20px; }
+      .rodape-desk-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; font-size: var(--text-sm); color: var(--text-secondary); }
+      .rodape-desk-row strong { color: var(--text-primary); font-weight: 600; }
+      .wordmark-cut { height: 96px; overflow: hidden; user-select: none; }
+      .wordmark-cut p {
+        margin: 0; font-family: var(--font-serif); font-style: italic; font-size: clamp(4.75rem, 11vw, 8.75rem); line-height: .9; letter-spacing: -.03em;
+        background: linear-gradient(180deg, rgba(22, 32, 50, .20) 0%, rgba(22, 32, 50, .02) 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      :root[data-tema="escuro"] .wordmark-cut p { background: linear-gradient(180deg, rgba(250, 246, 238, .26) 0%, rgba(250, 246, 238, .02) 95%); -webkit-background-clip: text; background-clip: text; }
+    }
+
+    .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-sec {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font-size: var(--text-sm); font-weight: 600;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    @media (min-width: 768px) { .btn-sec { background: var(--bg-primary); } }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-sec:active { transform: scale(.97); }
+    .btn-sec.ativo-ouro { background: var(--brand-dourado); border-color: var(--brand-dourado); color: #101B29; }
+    .btn-sec.ativo-verde { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .btn-sec .ico { width: 17px; height: 17px; }
+    /* Checkmark que se desenha ao marcar Já fui (P09) */
+    .check-desenho path { stroke-dasharray: 20; stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur) var(--ease); }
+    .btn-sec[aria-pressed="false"] .check-desenho { opacity: .55; }
+    /* =========================================================================
+       4. BARRA INFERIOR (5 pilares, GuIA elevada) · idêntica à P01
+       ========================================================================= */
+    .v-bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+      padding: 4px max(4px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+      background: var(--bg-elevated); border-top: 1px solid var(--border-sutil); box-shadow: 0 -2px 14px rgba(10, 20, 40, .08);
+    }
+    .v-bottom-nav button {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 56px; padding: 4px 2px; border: 0; background: none; cursor: pointer; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      white-space: nowrap; overflow-wrap: normal; letter-spacing: -.01em;
+    }
+    .v-bottom-nav .nav-ico { width: 44px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+    .v-bottom-nav button[aria-current="page"] { color: var(--action-text); font-weight: 700; }
+    .v-bottom-nav button[aria-current="page"] .nav-ico { background: var(--chip-active-bg); }
+    .v-bottom-nav .nav-guia { font-weight: 700; }
+    .v-bottom-nav .nav-guia .nav-ico {
+      width: 52px; height: 52px; margin-top: -24px; border-radius: 17px;
+      background: linear-gradient(150deg, #1B4B99, #103269); color: var(--brand-dourado);
+      box-shadow: 0 0 0 4px var(--bg-elevated), 0 8px 18px rgba(16, 50, 105, .34);
+    }
+    .v-bottom-nav .nav-guia .ico { width: 24px; height: 24px; }
+    .v-bottom-nav .ia { color: var(--warning); font-weight: 700; }
+    @media (min-width: 960px) { .v-bottom-nav { display: none; } }
+
+    /* =========================================================================
+       P09 · comum às 3 opções
+       ========================================================================= */
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--brand-dourado); color: #101B29; font-weight: 700; cursor: pointer; }
+    .toast button[hidden] { display: none; }
+    @media (min-width: 960px) { .toast { bottom: 24px; } }
+
+    .p09-cab { display: grid; gap: 4px; }
+    .p09-cab h1 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.015em; }
+    .p09-cab p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+
+    /* Abas sublinhadas (cidades ou regiões reais) */
+    .abas-wrap { max-width: 100%; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border-sutil); }
+    .abas-wrap::-webkit-scrollbar { display: none; }
+    .abas { position: relative; display: inline-flex; gap: 22px; }
+    .aba { position: relative; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); transition: color var(--dur) var(--ease); }
+    .aba:hover { color: var(--text-primary); }
+    .aba[aria-selected="true"] { color: var(--text-primary); font-weight: 700; }
+    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); opacity: 0; transform: scaleX(1); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .aba[aria-selected="true"]::after { opacity: 1; }
+    .aba-indicador { display: none; }
+
+    /* Cartões de lugar */
+    .lugares { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 600px) { .lugares { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .lugares { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .lugar { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 18px; overflow: hidden; background: var(--bg-elevated); border: 1px solid var(--border-sutil); transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+    .lugar-foto { aspect-ratio: 16 / 10; background: linear-gradient(135deg, var(--brand-passaporte), var(--territorio)); display: grid; place-items: center; overflow: hidden; }
+    .lugar-foto img[hidden] { display: none; }
+    .lugar-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lugar-foto svg { width: 46%; height: auto; }
+    .lugar-foto svg path { fill: rgba(255, 255, 255, .14); stroke: #FFFFFF; stroke-width: 6; }
+    .lugar-corpo { display: grid; gap: 10px; padding: 12px 14px 14px; align-content: start; }
+    .lugar-nome { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); line-height: 1.25; }
+    .lugar-sub { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    .lugar-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .carimbo-fui { display: none; }
+
+    .acao {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border-sutil); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+    }
+    .acao:hover { border-color: var(--brand-passaporte); }
+    .acao:active { transform: scale(.97); }
+    .acao .ico { position: relative; z-index: 1; width: 18px; height: 18px; }
+    .acao > span { position: relative; z-index: 1; }
+    .acao { isolation: isolate; }
+    .acao > .segurar-fundo { position: absolute; z-index: 0; }
+    .acao[aria-pressed="true"] { background: var(--chip-active-bg); border-color: transparent; color: var(--action-text); }
+    .acao.fui[aria-pressed="true"] { background: var(--territorio); color: #FFFFFF; }
+    :root[data-tema="escuro"] .acao.fui[aria-pressed="true"] { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .acao.fui[aria-pressed="true"] { color: #0C0E13; } }
+    .acao-icone { width: 44px; padding: 0; }
+    /* Marcador do Quero ir: o miolo se enche e o ícone dá um pulo curto */
+    .marcador-miolo { fill: transparent; transition: fill var(--dur) var(--ease); }
+    .acao[aria-pressed="true"] .marcador-miolo { fill: currentColor; }
+    .pulo { animation: pulo var(--dur) var(--ease); }
+    @keyframes pulo { 50% { transform: scale(1.18); } }
+    /* Check desenhado (pedido do PACK: checkmark SVG ao salvar e ao visitar) */
+    .check-traco { stroke-dasharray: 20; stroke-dashoffset: 0; }
+    .recem .check-traco { animation: tracar .24s var(--ease) both; }
+    @keyframes tracar { from { stroke-dashoffset: 20; } }
+
+    /* Segurar para tirar ou limpar */
+    .segurar-fundo { position: absolute; inset: 0; background: var(--warning); opacity: .22; transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); pointer-events: none; }
+    .segurando .segurar-fundo { transform: scaleX(1); transition: transform var(--seg, 900ms) linear; }
+    .acao[aria-pressed="true"] .segurar-fundo { background: var(--bg-elevated); opacity: .55; }
+    /* Dica no cartão carimbado: some depois que a pessoa tira um carimbo pela primeira vez */
+    .dica-carimbo { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px dashed var(--border-sutil); color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.35; }
+    .dica-carimbo .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
+    .dica-carimbo strong { color: var(--text-primary); font-weight: 600; }
+    .dica-segurar { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+    /* Seu roteiro (limpar só segurando) */
+    .roteiro-box { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); }
+    .roteiro-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .roteiro-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); }
+    .roteiro-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+    .roteiro-lista li { padding: 6px 12px; border-radius: 999px; background: var(--bg-secondary); font-size: var(--text-sm); }
+    .roteiro-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .recem-salvo .check-traco { animation: tracar .24s var(--ease) both; }
+    .roteiro-vazio { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+    /* Mapa do lugar */
+    .painel { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 24px; background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-float); }
+    .painel::backdrop { background: rgba(8, 12, 20, .5); }
+    .painel[open]::backdrop { animation: fundo-entra .26s var(--ease); }
+    .painel.fechando::backdrop { animation: fundo-sai .22s var(--ease) forwards; }
+    @keyframes fundo-entra { from { opacity: 0; } }
+    @keyframes fundo-sai { to { opacity: 0; } }
+    .painel-in { display: grid; gap: 12px; padding: 18px; }
+    .painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .painel-topo h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.15; }
+    .painel-fechar { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-primary); cursor: pointer; }
+    .painel-fechar:hover { background: var(--bg-secondary); }
+    .mapa-lugar { display: block; width: 100%; height: auto; max-height: min(300px, 40dvh); }
+        .mapa-lugar .contorno { fill: color-mix(in srgb, var(--territorio) 10%, var(--bg-elevated)); stroke: var(--territorio); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .mapa-lugar .pin { fill: var(--text-secondary); opacity: .55; }
+    .mapa-lugar .pin-ativo { fill: var(--brand-dourado); stroke: var(--brand-passaporte); stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .painel p { margin: 0; color: var(--text-secondary); }
+    .painel .mapa-sub { text-align: center; font-size: var(--text-sm); }
+
+    /* Barra inferior: indicador que desliza só na B */
+    .nav-indicador { display: none; }
+    .v-bottom-nav .nav-bandeira { position: absolute; top: -3px; right: 2px; line-height: 0; }
+    .v-bottom-nav .nav-ico { position: relative; }
+    .nav-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--bg-elevated); }
+
+    /* =========================================================================
+       A · Carimbo com expansão (escolhida): o carimbo é o próprio Já fui; o cartão sobe ao carimbar,
+       o cartão vira o painel do mapa, o sublinhado cresce do meio e o alfinete cai no mapa
+       ========================================================================= */
+    [data-opcao="a"] .lugar-corpo { position: relative; }
+    [data-opcao="a"] .lugar:has(.carimbo-fui) .lugar-nome { padding-right: 112px; }
+    [data-opcao="a"] .carimbo-fui { position: absolute; top: 8px; right: 10px; overflow: hidden; isolation: isolate; display: inline-grid; justify-items: center; align-content: center; min-width: 96px; min-height: 48px; margin: 0; padding: 3px 12px 4px; border: 3px double var(--territorio); border-radius: 10px; background: transparent; color: var(--territorio); font-family: var(--font-serif); font-style: italic; font-size: var(--text-sm); line-height: 1.2; transform: rotate(-4deg); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    [data-opcao="a"] .carimbo-fui strong { font-size: var(--text-body); }
+    [data-opcao="a"] .carimbo-fui > span:not(.segurar-fundo), [data-opcao="a"] .carimbo-fui > strong { position: relative; z-index: 1; }
+    /* Segurar o carimbo apaga a tinta da esquerda para a direita */
+    .carimbo-fui > .segurar-fundo { position: absolute; z-index: 2; background: var(--bg-elevated); opacity: .78; }
+    [data-opcao="a"] .lugar.recem { animation: erguer .3s var(--ease); }
+    [data-opcao="a"] .recem .carimbo-fui { animation: carimbar .26s cubic-bezier(.3, 1.4, .5, 1) both; }
+    @keyframes carimbar { from { transform: rotate(-12deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+
+    /* =========================================================================
+       B · Trilho que desliza: um só sublinhado e uma só pílula andam até o item tocado
+       ========================================================================= */
+    [data-opcao="b"] .aba::after { display: none; }
+    [data-opcao="b"] .aba-indicador { display: block; position: absolute; left: 0; bottom: -1px; width: 100px; height: 2px; background: var(--aba-linha); transform-origin: left center; transform: translateX(var(--x, 0px)) scaleX(var(--w, 0)); transition: transform var(--dur) var(--ease); }
+    [data-opcao="b"] .acao.fui[aria-pressed="true"] { background: transparent; color: var(--text-primary); border-color: var(--territorio); }
+    [data-opcao="b"] .acao.fui::before { content: ""; position: absolute; inset: 0; background: var(--territorio); transform: scaleX(0); transform-origin: left center; transition: transform var(--dur) var(--ease); }
+    [data-opcao="b"] .acao.fui[aria-pressed="true"]::before { transform: scaleX(1); }
+    [data-opcao="b"] .acao.fui[aria-pressed="true"] { color: #FFFFFF; }
+    :root[data-tema="escuro"][data-opcao="b"] .acao.fui[aria-pressed="true"] { color: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"])[data-opcao="b"] .acao.fui[aria-pressed="true"] { color: #0C0E13; } }
+    [data-opcao="b"] .recem.acao.fui::before { animation: varrer var(--dur) var(--ease) both; }
+    @keyframes varrer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    [data-opcao="b"] .v-bottom-nav button[aria-current="page"] .nav-ico { background: transparent; }
+    [data-opcao="b"] .v-bottom-nav button.nav-guia[aria-current="page"] .nav-ico { background: linear-gradient(150deg, #1B4B99, #103269); }
+    [data-opcao="b"] .nav-indicador { display: block; position: absolute; left: 0; top: 0; width: 44px; height: 28px; border-radius: 999px; background: var(--chip-active-bg); transform: translate(var(--nx, 0px), var(--ny, 0px)); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); pointer-events: none; z-index: 0; }
+    [data-opcao="b"] .nav-indicador.sobre-guia { opacity: 0; }
+    [data-opcao="b"] .v-bottom-nav button { position: relative; z-index: 1; }
+    [data-opcao="b"] .painel { margin: auto auto 0; border-radius: 24px 24px 0 0; width: min(560px, 100vw); }
+    @media (min-width: 960px) { [data-opcao="b"] .painel { margin: auto; border-radius: 24px; } }
+    [data-opcao="b"] .painel[open] { animation: subir var(--dur) var(--ease); }
+    @keyframes subir { from { transform: translateY(40px); opacity: 0; } }
+
+    /* =========================================================================
+       C · Expansão: o cartão vira o painel do mapa; o sublinhado cresce do meio
+       ========================================================================= */
+    :is([data-opcao="a"], [data-opcao="c"]) .aba::after { transform: scaleX(0); opacity: 1; }
+    :is([data-opcao="a"], [data-opcao="c"]) .aba[aria-selected="true"]::after { transform: scaleX(1); }
+    [data-opcao="c"] .lugar.recem { animation: erguer .3s var(--ease); }
+    @keyframes erguer { 40% { transform: translateY(-4px); box-shadow: var(--shadow-float); } }
+    :is([data-opcao="a"], [data-opcao="c"]) .mapa-lugar .pin-ativo { transform-box: fill-box; transform-origin: center; }
+    :is([data-opcao="a"], [data-opcao="c"]) .painel[open] .pin-ativo { animation: pino-cai .3s var(--ease) .12s both; }
+    @keyframes pino-cai { from { transform: translateY(-14px); opacity: 0; } }
+
+    /* Movimento reduzido (do sistema ou simulado no estúdio): estados finais iguais, sem animar */
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; } }
+    :root[data-movimento="reduzido"] *, :root[data-movimento="reduzido"] *::before, :root[data-movimento="reduzido"] *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+    /* Exceção: o enchimento de Segurar é o próprio aviso de progresso (linear, sem deslocar nada); sem ele, segurar ficaria às cegas */
+    :root .segurando .segurar-fundo { transition: transform var(--seg, 900ms) linear !important; }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Controles do protótipo P09">
+    <div class="studio-inner">
+      <span>P09 · Microinterações · Concierge de Bordo</span>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · Carimbo</button>
+        <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-movimento" aria-pressed="false">Movimento: normal</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+  <nav class="v-bottom-nav" aria-label="Navegação principal">
+    <button type="button" data-pilar="explorar" aria-current="page"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/></svg></span><span>Explorar</span></button>
+    <button type="button" data-pilar="falar"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg></span><span data-falar-label>Falar</span></button>
+    <button type="button" data-pilar="ia" class="nav-guia"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span><span>Gu<span class="ia">IA</span></span></button>
+    <button type="button" data-pilar="roteiro"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.25"/><circle cx="18" cy="18" r="2.25"/><path d="M8.25 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.75"/></svg></span><span>Roteiro</span></button>
+    <button type="button" data-pilar="album"><span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M10 7.5h5v5.5h-5z"/></svg></span><span>Álbum</span></button>
+  </nav>
+
+  <dialog class="painel" id="dlg-mapa" aria-labelledby="mapa-t">
+    <div class="painel-in" id="painel-in"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-txt"></span><button type="button" id="toast-desfazer">Desfazer</button></div>
+  <div id="live-status" class="sr" role="status" aria-live="polite"></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+  <script>
+    // Travessão vira hífen em todos os textos vindos dos dados (só em memória; data/ e o localStorage do app ficam intactos).
+    (function trocar(o) {
+      for (const k in o) {
+        if (typeof o[k] === "string") o[k] = o[k].replace(/ — /g, " - ").replace(/—/g, "-");
+        else if (o[k] && typeof o[k] === "object") trocar(o[k]);
+      }
+    })(window.VIAJADOR);
+  </script>
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const OPCOES = { a: "Carimbo com expansão", b: "Trilho que desliza", c: "Expansão" };
+      const SEGURAR_MS = 600;
+      // Multi-território (#145): lista dos dados, preposição pelo artigo do SCHEMA e fallbacks sem arte própria.
+      const CODS = Object.values(paises).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
+      const proximo = (cod) => CODS[(CODS.indexOf(cod) + 1) % CODS.length];
+      const state = {
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        movimento: qs.get("movimento") === "reduzido" ? "reduzido" : "normal",
+        aba: 0,
+        quero: new Set(),
+        fui: new Map(),
+        recem: null,
+        pulo: null,
+        salvoChave: null,
+        salvoRecem: false,
+        dicaEm: null,
+        aprendeuTirar: false,
+        pilar: "explorar",
+        aberto: null,
+        iniciado: null,
+      };
+
+      const CONTORNOS = {
+        uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
+        rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+      };
+      const BANDEIRAS = {
+        uy: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#fff"/><path fill="#0b5ed7" d="M0 2h27v2H0zm0 4h27v2H0zm0 4h27v2H0zm0 4h27v2H0z"/><rect width="10" height="10" fill="#fff"/><circle cx="5" cy="5" r="2.7" fill="#e59a00"/></svg>',
+        rs: '<svg class="bandeira" viewBox="0 0 27 18" aria-hidden="true"><rect width="27" height="18" fill="#e59a00"/><polygon points="0,0 18,0 0,18" fill="#1b7a4a"/><polygon points="18,0 27,0 9,18 0,18" fill="#c81e2b"/></svg>',
+      };
+
+      const ICO = {
+        marcador: '<path class="marcador-miolo" d="M7 3.5h10a1 1 0 0 1 1 1V20l-6-3.8L6 20V4.5a1 1 0 0 1 1-1z"/>',
+        check: '<path class="check-traco" d="m5.5 12.5 4 4 9-9.5"/>',
+        mapa: '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+        fechar: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
+        segurar: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="12" r="3.2"/>',
+        lixo: '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+      };
+      const ico = (n, cls) => `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const hoje = () => new Date().toISOString().slice(0, 10);
+      const dataBr = (iso) => iso.split("-").reverse().join("/");
+      const semMovimento = () => state.movimento === "reduzido" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function dados() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const imgs = (p.imagens && p.imagens.lugares) || {};
+        const guiaDe = new Map((p.guia || []).map((g) => [g.lugar, g]));
+        const foto = (l) => { const g = guiaDe.get(l.nome); return g && imgs[g.id] ? `../../../../img/guia/${g.id}.jpg` : null; };
+        const coords = (l) => { const g = guiaDe.get(l.nome); return g && g.coords; };
+        // Abas: as 4 primeiras cidades ou regiões; em cada uma, até 6 lugares com foto
+        const abas = p.lugares.slice(0, 4).map((x) => ({ nome: x.cidade, itens: x.itens.filter(foto).slice(0, 6) })).filter((x) => x.itens.length);
+        return { p, semTrad, foto, coords, abas, lang: p.voz[0] };
+      }
+      // Estado inicial de exemplo: 2 lugares no roteiro e 1 já visitado, sempre os mesmos
+      function exemplo() {
+        const d = dados();
+        state.quero.clear(); state.fui.clear();
+        const it = d.abas[0].itens;
+        if (it[1]) state.quero.add(it[1].nome);
+        if (it[2]) state.quero.add(it[2].nome);
+        if (it[0]) state.fui.set(it[0].nome, hoje());
+        state.dicaEm = it[0] ? it[0].nome : null;
+      }
+
+      function contornoMini(d, l) {
+        const c = CONTORNOS[state.pais];
+        if (!c) return "";
+        return `<svg viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" aria-hidden="true"><path d="${c.d}"/></svg>`;
+      }
+      function cartaoHtml(d, l) {
+        const f = d.foto(l);
+        const quero = state.quero.has(l.nome);
+        const fui = state.fui.get(l.nome);
+        const recem = state.recem === l.nome;
+        // Na A, o Já fui fica por último: ao virar carimbo ele some sem empurrar o mapa para baixo do dedo
+        const carimbo = state.opcao === "a" && fui;
+        const botaoFui = carimbo ? "" : fui
+          ? `<button type="button" class="acao fui ${recem ? "recem" : ""}" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui: ${esc(l.nome)}. Segure para tirar do álbum" aria-describedby="dica-segurar">${ico("check")}<span>Já fui</span><span class="segurar-fundo" aria-hidden="true"></span></button>`
+          : `<button type="button" class="acao fui" data-fui="${esc(l.nome)}" aria-pressed="false" aria-label="Já fui: ${esc(l.nome)}"><span>Já fui</span></button>`;
+        return `<li class="lugar ${recem && fui ? "recem" : ""}" data-lugar="${esc(l.nome)}">
+            <div class="lugar-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy" onerror="this.hidden=true">` : contornoMini(d, l)}</div>
+            <div class="lugar-corpo">
+              <h3 class="lugar-nome" lang="${d.lang}">${esc(l.nome)}</h3>
+              ${carimbo ? `<button type="button" class="carimbo-fui" data-segurar="tirar" data-nome="${esc(l.nome)}" aria-pressed="true" aria-label="Já fui em ${dataBr(fui)}: ${esc(l.nome)}. Segure o carimbo para tirar do álbum" aria-describedby="dica-segurar" title="Segure para tirar do álbum"><strong>Já fui</strong><span>${dataBr(fui)}</span><span class="segurar-fundo" aria-hidden="true"></span></button>` : ""}
+              <div class="lugar-acoes">
+                <button type="button" class="acao ${state.pulo === l.nome ? "pulo-alvo" : ""}" data-quero="${esc(l.nome)}" aria-pressed="${quero}" aria-label="Quero ir: ${esc(l.nome)}">${ico("marcador", state.pulo === l.nome ? "pulo" : "")}<span>Quero ir</span></button>
+                ${state.opcao === "a" ? "" : botaoFui}
+                <button type="button" class="acao acao-icone" data-mapa="${esc(l.nome)}" aria-label="Ver ${esc(l.nome)} no mapa" title="Ver no mapa">${ico("mapa")}</button>
+                ${state.opcao === "a" ? botaoFui : ""}
+              </div>
+              ${carimbo && !state.aprendeuTirar && state.dicaEm === l.nome ? `<p class="dica-carimbo">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong> até ele apagar.</span></p>` : ""}
+            </div>
+          </li>`;
+      }
+      function roteiroHtml(d) {
+        const lista = [...state.quero];
+        const salvo = lista.length > 0 && state.salvoChave === lista.join("|");
+        return `<section class="roteiro-box" aria-labelledby="rot-t">
+            <div class="roteiro-topo">
+              <h2 id="rot-t">Seu roteiro · ${lista.length} ${lista.length === 1 ? "lugar" : "lugares"}</h2>
+              ${lista.length ? `<div class="roteiro-botoes"><button type="button" class="acao ${salvo && state.salvoRecem ? "recem-salvo" : ""}" id="btn-salvar" aria-pressed="${salvo}">${ico(salvo ? "check" : "marcador")}<span>${salvo ? "Salvo" : "Salvar"}</span></button><button type="button" class="acao" data-segurar="limpar" aria-label="Limpar o roteiro. Segure para confirmar" aria-describedby="dica-segurar">${ico("lixo")}<span>Limpar</span><span class="segurar-fundo" aria-hidden="true"></span></button></div>` : ""}
+            </div>
+            ${lista.length ? `<ul class="roteiro-lista">${lista.map((n) => `<li lang="${d.lang}">${esc(n)}</li>`).join("")}</ul>` : `<p class="roteiro-vazio">Toque em Quero ir para montar o roteiro.</p>`}
+          </section>`;
+      }
+      function listaHtml(d) {
+        const aba = d.abas[Math.min(state.aba, d.abas.length - 1)];
+        return `<ul class="lugares" id="painel-aba" role="tabpanel" aria-labelledby="aba-${state.aba}">${aba.itens.map((l) => cartaoHtml(d, l)).join("")}</ul>`;
+      }
+      function abasHtml(d) {
+        return `<div class="abas-wrap"><div class="abas" role="tablist" aria-label="${d.semTrad ? "Regiões" : "Cidades"}">${d.abas.map((x, i) => `<button type="button" role="tab" class="aba" id="aba-${i}" data-aba="${i}" aria-selected="${i === state.aba}" aria-controls="painel-aba" tabindex="${i === state.aba ? 0 : -1}">${esc(x.nome)}</button>`).join("")}<span class="aba-indicador" aria-hidden="true"></span></div></div>`;
+      }
+
+      function topbarHtml(d) {
+        return `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="#conteudo-principal" class="brand" aria-label="Viajador">
+                <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                  <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                  <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                  <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+                </svg>
+                <span class="logo-txt">Viajador</span>
+              </a>
+              <nav class="nav-desktop" aria-label="Seções principais">
+                <button type="button" data-pilar="explorar" aria-current="page">Explorar</button>
+                <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+                <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+                <button type="button" data-pilar="roteiro">Roteiro</button>
+                <button type="button" data-pilar="album">Álbum</button>
+              </nav>
+              <span class="territorio-rot">${BANDEIRAS[state.pais] || ""}<span>${esc(d.p.nome)}</span></span>
+            </div>
+          </header>`;
+      }
+      function rodapeDeskHtml() {
+        return `
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · tudo fica só neste aparelho</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      function renderTudo(foco) {
+        const root = document.documentElement;
+        const d = dados();
+        root.dataset.pais = state.pais;
+        root.dataset.opcao = state.opcao;
+        root.dataset.movimento = state.movimento;
+        if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        document.title = `Viajador · P09 · ${d.p.nome}`;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
+        document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-movimento").textContent = `Movimento: ${state.movimento}`;
+        document.getElementById("btn-movimento").setAttribute("aria-pressed", String(state.movimento === "reduzido"));
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
+        marcarPilar(state.pilar, false);
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${topbarHtml(d)}
+          <div class="pagina p09">
+            <header class="p09-cab"><h1>Explorar</h1><p>${esc(d.p.nome)} · toque em Quero ir e Já fui</p></header>
+            ${abasHtml(d)}
+            <div id="area-lista">${listaHtml(d)}</div>
+            <div id="area-roteiro">${roteiroHtml(d)}</div>
+            <p class="dica-segurar" id="dica-segurar">${state.opcao === "a" ? "Para tirar do álbum, segure o carimbo até apagar. Para limpar o roteiro, segure Limpar." : "Para tirar do álbum ou limpar o roteiro, segure o botão até encher."}</p>
+            <footer class="rodape-min"><span>Viajador por Duck AI</span><span>Funciona offline</span></footer>
+          </div>
+          ${rodapeDeskHtml()}`;
+        posicionarAba(false);
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus({ preventScroll: true }); }
+      }
+      // Só a lista e o roteiro, para não recriar as abas (o sublinhado da B precisa continuar no lugar para deslizar)
+      function renderLista(foco) {
+        const d = dados();
+        document.getElementById("area-lista").innerHTML = listaHtml(d);
+        document.getElementById("area-roteiro").innerHTML = roteiroHtml(d);
+        state.recem = null; state.pulo = null;
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus({ preventScroll: true }); }
+      }
+      function posicionarAba(animar) {
+        const ind = document.querySelector(".aba-indicador");
+        const at = document.querySelector('.aba[aria-selected="true"]');
+        if (!ind || !at) return;
+        if (!animar) ind.style.transition = "none";
+        ind.style.setProperty("--x", `${at.offsetLeft}px`);
+        ind.style.setProperty("--w", (at.offsetWidth / 100).toFixed(3));
+        if (!animar) { ind.getBoundingClientRect(); ind.style.transition = ""; }
+      }
+      // B: a pílula da barra inferior anda até o pilar tocado (no app, o pilar abre a tela; aqui a tela fica)
+      function marcarPilar(pilar, animar) {
+        const nav = document.querySelector(".v-bottom-nav");
+        if (!nav) return;
+        nav.querySelectorAll("[data-pilar]").forEach((b) => { if (b.dataset.pilar === pilar) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+        let ind = nav.querySelector(".nav-indicador");
+        if (!ind) { ind = document.createElement("span"); ind.className = "nav-indicador"; ind.setAttribute("aria-hidden", "true"); nav.prepend(ind); }
+        const b = nav.querySelector(`[data-pilar="${pilar}"] .nav-ico`);
+        if (!b) return;
+        const rn = nav.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        if (!animar) ind.style.transition = "none";
+        ind.style.setProperty("--nx", `${(rb.left - rn.left).toFixed(1)}px`);
+        ind.style.setProperty("--ny", `${(rb.top - rn.top).toFixed(1)}px`);
+        ind.classList.toggle("sobre-guia", pilar === "ia");
+        if (!animar) { ind.getBoundingClientRect(); ind.style.transition = ""; }
+      }
+
+      function painelHtml(d, l) {
+        const c = CONTORNOS[state.pais];
+        const aba = d.abas[Math.min(state.aba, d.abas.length - 1)];
+        let mapa = "";
+        if (c && Array.isArray(d.coords(l))) {
+          const [k, x0, y0, e] = c.proj;
+          const ponto = ([lat, lon]) => [(lon * k - x0) * e, (-lat - y0) * e];
+          const outros = aba.itens.filter((y) => y !== l && Array.isArray(d.coords(y)));
+          const [ax, ay] = ponto(d.coords(l));
+          mapa = `<svg class="mapa-lugar" viewBox="-12 -12 ${c.w + 24} ${c.h + 24}" role="img" aria-label="${esc(l.nome)} no mapa ${esc(prep(d.p, "de"))}">
+              <path class="contorno" d="${c.d}"/>
+              ${outros.map((y) => { const [px, py] = ponto(d.coords(y)); return `<circle class="pin" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6"/>`; }).join("")}
+              <circle class="pin-ativo" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="12"/>
+            </svg>`;
+        }
+        return `<div class="painel-topo"><h2 id="mapa-t" lang="${d.lang}">${esc(l.nome)}</h2><button type="button" class="painel-fechar" id="btn-fechar-mapa" aria-label="Fechar">${ico("fechar")}</button></div>
+          ${mapa}
+          <p class="mapa-sub">${esc(aba.nome)} · ${esc(d.p.nome)}</p>
+          ${l.dica ? `<p>${esc(l.dica)}</p>` : ""}`;
+      }
+      let origemMapa = null, fechandoMapa = false;
+      // A e C: o painel volta encolhendo até o cartão, com o fundo clareando junto
+      function fecharMapa() {
+        const dlg = document.getElementById("dlg-mapa");
+        if (!dlg.open || fechandoMapa) return;
+        const card = origemMapa && document.contains(origemMapa) && origemMapa.closest(".lugar");
+        if (!((state.opcao === "a" || state.opcao === "c") && card && !semMovimento() && dlg.animate)) { dlg.close(); return; }
+        fechandoMapa = true;
+        const r = card.getBoundingClientRect(), f = dlg.getBoundingClientRect();
+        dlg.classList.add("fechando");
+        const a = dlg.animate([{ transformOrigin: "0 0", transform: "none", opacity: 1 }, { transformOrigin: "0 0", transform: `translate(${r.left - f.left}px, ${r.top - f.top}px) scale(${r.width / f.width}, ${r.height / f.height})`, opacity: 0.4 }], { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        a.onfinish = a.oncancel = () => { dlg.classList.remove("fechando"); fechandoMapa = false; dlg.close(); };
+      }
+      function abrirMapa(btn, nome) {
+        const d = dados();
+        const l = d.abas.flatMap((x) => x.itens).find((y) => y.nome === nome);
+        if (!l) return;
+        origemMapa = btn;
+        const dlg = document.getElementById("dlg-mapa");
+        document.getElementById("painel-in").innerHTML = painelHtml(d, l);
+        dlg.showModal();
+        document.getElementById("btn-fechar-mapa").focus();
+        // C: o painel nasce do cartão (FLIP, só transform)
+        if ((state.opcao === "a" || state.opcao === "c") && !semMovimento() && dlg.animate) {
+          const card = btn.closest(".lugar").getBoundingClientRect(), fim = dlg.getBoundingClientRect();
+          const sx = card.width / fim.width, sy = card.height / fim.height;
+          const dx = card.left - fim.left, dy = card.top - fim.top;
+          dlg.animate([{ transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.6 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        }
+      }
+
+      // ---------- Toast com Desfazer ----------
+      let toastTimer = null, desfazerFn = null, desfazerFoco = null;
+      // opts.rotulo troca "Desfazer" por uma ação (ex.: "Tirar do álbum"); opts.focar leva o foco ao botão do aviso
+      let toastOrigem = null, toastAcao = false;
+      function esconderToast(t) {
+        if (t.contains(document.activeElement)) { clearTimeout(toastTimer); toastTimer = setTimeout(() => esconderToast(t), 2000); return; }
+        t.classList.remove("on");
+      }
+      function mostrarToast(txt, fn, foco, opts) {
+        const t = document.getElementById("toast"), b = document.getElementById("toast-desfazer");
+        const o = opts || {};
+        document.getElementById("toast-txt").textContent = txt;
+        desfazerFn = fn; desfazerFoco = foco || null; toastAcao = Boolean(o.rotulo); toastOrigem = o.origem || null;
+        b.textContent = o.rotulo || "Desfazer";
+        b.hidden = !fn;
+        t.classList.add("on");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => esconderToast(t), o.rotulo ? 8000 : 5000);
+        if (o.focar && fn) b.focus();
+      }
+      document.getElementById("toast-desfazer").addEventListener("click", () => {
+        const fn = desfazerFn; desfazerFn = null;
+        document.getElementById("toast").classList.remove("on");
+        if (!fn) return;
+        if (toastAcao) { fn(); return; }
+        fn(); if (desfazerFoco) { const el = document.querySelector(desfazerFoco); if (el) el.focus(); } avisar("Desfeito.");
+      });
+      // Esc no aviso fecha e devolve o foco a quem abriu
+      document.getElementById("toast").addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation(); desfazerFn = null; document.getElementById("toast").classList.remove("on");
+        if (toastOrigem && document.contains(toastOrigem)) toastOrigem.focus();
+      });
+      function avisar(t) { const s = document.getElementById("live-status"); s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); }
+
+      // ---------- Segurar para confirmar (tirar do álbum e limpar o roteiro) ----------
+      let segurando = null, acabouDeSegurar = false, marcadoEm = 0;
+      function comecarSegurar(btn) {
+        if (segurando) return;
+        btn.style.setProperty("--seg", `${SEGURAR_MS}ms`);
+        btn.classList.add("segurando");
+        avisar("Segurando. Solte para cancelar.");
+        segurando = { btn, t: setTimeout(() => concluirSegurar(btn), SEGURAR_MS) };
+      }
+      function cancelarSegurar() {
+        if (!segurando) return;
+        clearTimeout(segurando.t);
+        segurando.btn.classList.remove("segurando");
+        segurando = null;
+      }
+      function concluirSegurar(btn) {
+        segurando = null; acabouDeSegurar = true; setTimeout(() => { acabouDeSegurar = false; }, 400);
+        btn.classList.remove("segurando");
+        // Vibração curta onde o aparelho permite (Android); no iPhone e no PC não vibra
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+        executar(btn);
+      }
+      function executar(btn) {
+        if (btn.dataset.segurar === "limpar") {
+          const antes = [...state.quero];
+          state.quero.clear();
+          renderLista("#rot-t");
+          document.getElementById("rot-t").setAttribute("tabindex", "-1"); document.getElementById("rot-t").focus();
+          mostrarToast("Roteiro limpo.", () => { antes.forEach((n) => state.quero.add(n)); renderLista(); }, '[data-segurar="limpar"]');
+        } else {
+          const nome = btn.dataset.nome, data = state.fui.get(nome);
+          state.fui.delete(nome);
+          if (btn.classList.contains("carimbo-fui")) state.aprendeuTirar = true;
+          renderLista(`[data-fui="${CSS.escape(nome)}"]`);
+          mostrarToast(`${nome} saiu do álbum.`, () => { state.fui.set(nome, data); renderLista(); }, `[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`);
+        }
+      }
+      document.addEventListener("pointerdown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (!b || e.button > 0) return;
+        e.preventDefault();
+        b.focus({ preventScroll: true });
+        comecarSegurar(b);
+      });
+      ["pointerup", "pointercancel"].forEach((ev) => document.addEventListener(ev, cancelarSegurar));
+      document.addEventListener("pointerout", (e) => { if (segurando && e.target.closest && e.target.closest("[data-segurar]") === segurando.btn && !segurando.btn.contains(e.relatedTarget)) cancelarSegurar(); });
+      document.addEventListener("keydown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-segurar]");
+        if (b && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) comecarSegurar(b); }
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        const b = segurando && segurando.btn;
+        cancelarSegurar();
+        if (b && !acabouDeSegurar) oferecerAcao(b);
+      });
+      function oferecerAcao(b) {
+        if (acabouDeSegurar || Date.now() - marcadoEm < 700) return;
+        const limpar = b.dataset.segurar === "limpar";
+        const msg = limpar ? "Para limpar o roteiro, segure Limpar até encher." : b.classList.contains("carimbo-fui") ? `Para tirar ${b.dataset.nome} do álbum, segure o carimbo.` : `Para tirar ${b.dataset.nome} do álbum, segure Já fui até encher.`;
+        mostrarToast(msg, () => executar(b), null, { rotulo: limpar ? "Limpar agora" : "Tirar do álbum", focar: true, origem: b });
+      }
+
+      // ---------- Cliques ----------
+      const urlSet = (k, v) => { const u = new URL(location.href); u.searchParams.set(k, v); history.replaceState(null, "", u); };
+      document.addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; urlSet("opcao", state.opcao); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = proximo(state.pais); state.aba = 0; exemplo(); urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-tema") { state.tema = { sistema: "claro", claro: "escuro", escuro: "sistema" }[state.tema]; urlSet("tema", state.tema); renderTudo(); return; }
+        if (t.id === "btn-movimento") { state.movimento = state.movimento === "normal" ? "reduzido" : "normal"; urlSet("movimento", state.movimento); renderTudo(); return; }
+        const b = t.closest("button");
+        if (!b) return;
+        if (b.dataset.segurar) {
+          oferecerAcao(b);
+          return;
+        }
+        if (b.id === "btn-salvar") {
+          const chave = [...state.quero].join("|");
+          if (state.salvoChave === chave) { state.salvoChave = null; renderLista("#btn-salvar"); mostrarToast("Tirado de Meus roteiros.", () => { state.salvoChave = chave; renderLista(); }, "#btn-salvar"); return; }
+          state.salvoChave = chave; state.salvoRecem = true; renderLista("#btn-salvar"); state.salvoRecem = false;
+          mostrarToast("Roteiro salvo em Meus roteiros.", null); return;
+        }
+        if (b.dataset.quero) {
+          const nome = b.dataset.quero;
+          const liga = !state.quero.has(nome);
+          if (liga) state.quero.add(nome); else state.quero.delete(nome);
+          state.pulo = liga ? nome : null;
+          renderLista(`[data-quero="${CSS.escape(nome)}"]`);
+          avisar(liga ? `${nome} entrou no roteiro.` : `${nome} saiu do roteiro.`);
+          return;
+        }
+        if (b.dataset.fui) {
+          const nome = b.dataset.fui;
+          if (state.fui.has(nome)) return;
+          state.fui.set(nome, hoje()); state.recem = nome; state.dicaEm = nome; marcadoEm = Date.now();
+          renderLista(`[data-segurar="tirar"][data-nome="${CSS.escape(nome)}"]`);
+          mostrarToast(state.opcao === "a" ? `${nome} colado no álbum. Para tirar, segure o carimbo.` : `${nome} colado no álbum.`, () => { state.fui.delete(nome); renderLista(); }, `[data-fui="${CSS.escape(nome)}"]`);
+          return;
+        }
+        if (b.dataset.mapa) { abrirMapa(b, b.dataset.mapa); return; }
+        if (b.id === "btn-fechar-mapa") { fecharMapa(); return; }
+        if (b.dataset.aba !== undefined) { trocarAba(Number(b.dataset.aba)); return; }
+        const pilar = b.dataset.pilar;
+        if (pilar && b.closest(".v-bottom-nav")) { state.pilar = pilar; marcarPilar(pilar, true); avisar(`${b.textContent.trim()}. Nesta demonstração, a tela não muda.`); return; }
+      });
+      function trocarAba(i) {
+        const d = dados();
+        if (i < 0 || i >= d.abas.length) return;
+        state.aba = i;
+        document.querySelectorAll(".aba").forEach((x) => { const on = Number(x.dataset.aba) === i; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
+        posicionarAba(!semMovimento());
+        renderLista(`#aba-${i}`);
+        document.getElementById("painel-aba").setAttribute("aria-labelledby", `aba-${i}`);
+        const at = document.getElementById(`aba-${i}`); if (at) at.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      // Setas, Home e End nas abas
+      document.addEventListener("keydown", (e) => {
+        const a = e.target.closest && e.target.closest(".aba");
+        if (!a) return;
+        const n = document.querySelectorAll(".aba").length, i = Number(a.dataset.aba);
+        const j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
+        if (j === null) return;
+        e.preventDefault(); trocarAba(j);
+      });
+      document.getElementById("dlg-mapa").addEventListener("cancel", (e) => { e.preventDefault(); fecharMapa(); });
+      document.getElementById("dlg-mapa").addEventListener("close", () => { if (origemMapa && document.contains(origemMapa)) origemMapa.focus(); });
+      addEventListener("resize", () => { posicionarAba(false); marcarPilar(state.pilar, false); });
+
+      exemplo();
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!doctype html>
+<!-- Protótipo isolado Fase 2 · Onda 3 · P11 · CTAs, estados vazios e encerramentos, direção Concierge de Bordo.
+     - Três opções (?opcao=a|b|c) para os mesmos momentos, com números reais de data/uy.js e data/rs.js:
+       roteiro sem paradas, álbum sem postais, fim do dia (montarRoteiro real), busca sem resultado (busca real),
+       outro território, convite para instalar e rodapé.
+       A · A estrada te espera, B · O mundo deixa marcas, C · Linhas topográficas.
+     - Estado só em memória: nada é gravado no localStorage. Zero CDN, zero Service Worker, zero emojis na UI. -->
+<html lang="pt-BR" data-pais="uy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viajador · P11 · Estados vazios e chamadas</title>
+  <link rel="stylesheet" href="../fontes/fontes.css">
+  <style>
+/*CSS_BASE*/
+
+    /* =========================================================================
+       P11 · comum às 3 opções
+       ========================================================================= */
+    .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: #162032; color: #F5F3EE; box-shadow: var(--shadow-float); font-size: var(--text-sm); transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; }
+    @media (min-width: 960px) { .toast { bottom: 24px; } }
+
+    .p11-cab { display: grid; gap: 4px; }
+    .p11-cab h1 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.1; letter-spacing: -.015em; }
+    .p11-cab p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+
+    .estados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+    @media (min-width: 960px) { .estados { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; } }
+    .estado { display: grid; gap: 14px; align-content: start; padding: 24px 0 28px; border-top: 1px solid var(--border-sutil); }
+    .estado-rot { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+    .vazio { display: grid; gap: 12px; justify-items: center; text-align: center; }
+    .vazio-arte { width: 100%; max-width: 280px; height: auto; display: block; }
+    .vazio h3 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+    .vazio p { margin: 0; max-width: 40ch; color: var(--text-secondary); text-wrap: pretty; }
+    .vazio-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+
+    .btn-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--brand-passaporte); color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer; transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .btn-cta:hover { background: var(--brand-passaporte-hover, #18448C); }
+    .btn-cta:active { transform: scale(.98); }
+    :root[data-tema="escuro"] .btn-cta { background: var(--brand-dourado); color: #101B29; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-cta { background: var(--brand-dourado); color: #101B29; } }
+    .btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border-sutil); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+    .btn-sec:hover { border-color: var(--brand-passaporte); }
+    .btn-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--action-text); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Busca sem resultado (busca real nas frases, gírias e lugares) */
+    .busca-p11 { position: relative; width: 100%; }
+    .busca-p11 .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+    .busca-p11 input { width: 100%; min-height: 48px; padding: 0 16px 0 46px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font: inherit; }
+    .busca-p11 input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .resultados { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; width: 100%; text-align: left; }
+    .resultados li { padding: 10px 14px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); }
+    .resultados small { display: block; color: var(--text-secondary); font-size: var(--text-sm); }
+    .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .sugestoes button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+    .sugestoes button:hover { border-color: var(--brand-passaporte); }
+
+    /* Convite para instalar: um cartão calmo, nunca modal, com Agora não */
+    .instalar-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; width: 100%; padding: 16px; border-radius: 18px; background: var(--bg-elevated); border: 1px solid var(--border-sutil); text-align: left; }
+    .instalar-card .marca-mini { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--brand-passaporte); display: grid; place-items: center; }
+    .instalar-card .marca-mini svg { width: 34px; height: 34px; }
+    .instalar-card h3 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); }
+    .instalar-card p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+    .instalar-card .vazio-acoes { grid-column: 1 / -1; justify-content: flex-start; margin-top: 8px; }
+    .passos { grid-column: 1 / -1; margin: 4px 0 0; padding-left: 20px; color: var(--text-secondary); font-size: var(--text-sm); display: grid; gap: 4px; }
+    .passos .ico { width: 16px; height: 16px; vertical-align: -3px; }
+    .nota-inst { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
+
+    /* Rodapé mínimo do app (celular): uma linha, sem repetir o menu */
+    .rodape-min-p11 { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 18px 0 8px; border-top: 1px solid var(--border-sutil); color: var(--text-secondary); font-size: var(--text-sm); }
+    .rodape-min-p11 button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .rodape-fecho { display: none; }
+
+    /* Arte: traço fino que herda as cores do tema */
+    .arte-traco { fill: none; stroke: var(--territorio); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .arte-traco.fino { stroke-width: 1.25; opacity: .7; }
+    .arte-traco.tinta { stroke: var(--text-primary); }
+    .arte-traco.pontos { stroke-dasharray: 2 7; }
+    .arte-papel { fill: var(--bg-secondary); }
+    .arte-terra { fill: color-mix(in srgb, var(--territorio) 10%, var(--bg-elevated)); stroke: var(--territorio); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    .arte-sol { fill: var(--brand-dourado); }
+    .arte-pin { fill: var(--brand-dourado); stroke: var(--brand-passaporte); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    :root[data-tema="escuro"] .arte-pin { stroke: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .arte-pin { stroke: #0C0E13; } }
+    .arte-texto { paint-order: stroke; stroke: var(--bg-primary); stroke-width: 6px; stroke-linejoin: round; fill: var(--territorio); font-family: var(--font-serif); font-style: italic; font-weight: 600; }
+
+    /* =========================================================================
+       B · O mundo deixa marcas: selo ao lado do texto, alinhado à esquerda
+       ========================================================================= */
+    @media (min-width: 600px) {
+      [data-opcao="b"] .vazio:not(.vazio-largo) { grid-template-columns: 132px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 20px; align-items: center; }
+      [data-opcao="b"] .vazio:not(.vazio-largo) .vazio-arte { grid-row: span 3; max-width: 132px; }
+      [data-opcao="b"] .vazio:not(.vazio-largo) .vazio-acoes { justify-content: flex-start; }
+    }
+    [data-opcao="b"] .vazio-arte { max-width: 150px; }
+
+    /* =========================================================================
+       C · Linhas topográficas: texto à esquerda, curvas de nível atrás; fecho com marca e links
+       ========================================================================= */
+    [data-opcao="c"] .vazio { grid-template-columns: minmax(0, 1fr) clamp(84px, 22vw, 150px); column-gap: 16px; justify-items: start; text-align: left; align-items: start; }
+    [data-opcao="c"] .vazio > * { grid-column: 1; }
+    [data-opcao="c"] .vazio-acoes { justify-content: flex-start; grid-column: 1 / -1; }
+    [data-opcao="c"] .vazio-arte { grid-column: 2; grid-row: 1 / span 2; max-width: 150px; opacity: .8; }
+    [data-opcao="c"] .vazio-largo { grid-template-columns: minmax(0, 1fr); }
+    [data-opcao="c"] .vazio p { max-width: 34ch; }
+    [data-opcao="c"] .vazio-largo .vazio-arte { display: none; }
+    [data-opcao="c"] .rodape-fecho { display: grid; gap: 14px; position: relative; overflow: hidden; isolation: isolate; padding: 28px 0 8px; border-top: 1px solid var(--border-sutil); }
+    [data-opcao="c"] .rodape-fecho .topo-fundo { position: absolute; z-index: -1; inset: 0 -10% auto auto; width: 70%; max-width: 420px; height: auto; opacity: .45; }
+    [data-opcao="c"] .rodape-fecho .fecho-marca { display: flex; align-items: center; gap: 10px; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); }
+    [data-opcao="c"] .rodape-fecho .marca-mini { width: 48px; height: 48px; border-radius: 14px; background: var(--brand-passaporte); display: grid; place-items: center; }
+    [data-opcao="c"] .rodape-fecho .fecho-marca svg { width: 34px; height: 34px; }
+    [data-opcao="c"] .rodape-fecho p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); max-width: 44ch; }
+    [data-opcao="c"] .rodape-fecho nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    [data-opcao="c"] .rodape-fecho nav button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--action-text); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    [data-opcao="c"] .rodape-min-p11 { display: none; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <aside class="studio-bar" aria-label="Controles do protótipo P11">
+    <div class="studio-inner">
+      <span>P11 · Estados vazios e chamadas · Concierge de Bordo</span>
+      <div class="studio-tools">
+        <button type="button" class="studio-btn" id="btn-opcao" aria-pressed="true">Opção A · A estrada te espera</button>
+        <button type="button" class="studio-btn" id="btn-pais" aria-pressed="false">Território: Uruguai</button>
+        <button type="button" class="studio-btn" id="btn-tema" aria-pressed="false">Tema: Sistema</button>
+        <button type="button" class="studio-btn" id="btn-inst" aria-pressed="false">Instalar: Android e PC</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="conteudo-principal" tabindex="-1"></main>
+
+<!--BARRA_INFERIOR-->
+
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-txt"></span></div>
+
+  <script src="../../../../data/uy.js"></script>
+  <script src="../../../../data/rs.js"></script>
+<!--NORMALIZA-->
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const paises = (window.VIAJADOR && window.VIAJADOR.paises) || {};
+      const OPCOES = { a: "A estrada te espera", b: "O mundo deixa marcas", c: "Linhas topográficas" };
+      const INST = { pronto: "Android e PC", iphone: "iPhone", sem: "Sem suporte", instalado: "Já instalado" };
+      const INICIO = { uy: ["Montevidéu", "Punta del Este"], rs: ["Metropolitana e Vales", "Serra Gaúcha"] };
+      // Multi-território (#145): lista dos dados, preposição pelo artigo do SCHEMA e fallbacks sem arte própria.
+      const CODS = Object.values((window.VIAJADOR && window.VIAJADOR.paises) || {}).filter((p) => p && p.codigo && Array.isArray(p.lugares)).map((p) => p.codigo);
+      const CONTRAI = { em: { o: "no", a: "na", os: "nos", as: "nas" }, de: { o: "do", a: "da", os: "dos", as: "das" }, a: { o: "ao", a: "à", os: "aos", as: "às" } };
+      const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
+      const proximo = (cod) => CODS[(CODS.indexOf(cod) + 1) % CODS.length];
+
+      const state = {
+        pais: paises[qs.get("pais")] ? qs.get("pais") : CODS[0],
+        tema: ["claro", "escuro"].includes(qs.get("tema")) ? qs.get("tema") : "sistema",
+        opcao: ["a", "b", "c"].includes(qs.get("opcao")) ? qs.get("opcao") : "a",
+        inst: INST[qs.get("instalar")] ? qs.get("instalar") : "pronto",
+        instDispensado: false,
+        busca: "patinete",
+      };
+      const motores = {};
+
+/*CONTORNOS_BANDEIRAS*/
+
+/*MOTOR_ROTEIRO*/
+
+      const ICO = {
+        busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+        compartilhar: '<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11v8.5h12V11"/>',
+        mais: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>',
+        guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+        instalar: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+      };
+      const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICO[n]}</svg>`;
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+      const MARCA = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z" fill="#F2C96B"/><g fill="none" stroke="#F2C96B" stroke-width="2.4" stroke-linecap="round"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></svg>`;
+
+      function dados() {
+        const p = paises[state.pais];
+        const semTrad = /^pt/i.test((p.voz && p.voz[0]) || "");
+        const m = motores[state.pais] || (motores[state.pais] = motorRoteiro(p));
+        const outroId = proximo(state.pais);
+        const outro = paises[outroId];
+        const todos = p.lugares.flatMap((c) => c.itens.map((l) => ({ ...l, cidade: c.cidade })));
+        const frases = (p.situacoes || []).flatMap((s) => (s.frases || []).map((f) => ({ ...f, situacao: s.titulo })));
+        // Sem cidades iniciais escolhidas: as 2 primeiras do território.
+        const cidades = (INICIO[state.pais] || p.cidades.slice(0, 2)).filter((c) => p.cidades.includes(c));
+        const obrig = todos.filter((l) => cidades.includes(l.cidade) && l.prioridade === "obrigatorio").length;
+        const de = (x) => (CONTRAI.de[x.artigo] || "de");
+        return { p, semTrad, m, outroId, outro, todos, frases, cidades, obrig, de, lang: p.voz[0] };
+      }
+      // Fim do dia: sai do montarRoteiro() real, 2 dias nas cidades iniciais
+      function fimDoDia(d) {
+        const r = d.m.montarRoteiro(d.cidades, 2, { sem: new Set(), forcar: new Set(), limiteEstrada: 0.25 });
+        const lugares = (dia) => dia.flatMap((tu) => tu.itens).filter((y) => y && y.l && !y.estrada && !y.estradaSegue && !y.continua).map((y) => y.l);
+        const d1 = lugares(r.agenda[0] || []), d2 = lugares(r.agenda[1] || []);
+        return { n: d1.length, cidade: (r.agenda[0] && r.agenda[0].cidade) || d.cidades[0], amanha: d2[0] && d2[0].nome };
+      }
+      function buscar(d, q) {
+        const t = norm(q).trim();
+        if (t.length < 2) return [];
+        const r = [];
+        d.frases.forEach((f) => { if (norm(f.es).includes(t) || norm(f.pt).includes(t)) r.push({ titulo: d.semTrad ? f.pt : f.es, sub: d.semTrad ? f.situacao : f.pt, lang: d.lang }); });
+        d.todos.forEach((l) => { if (norm(l.nome).includes(t)) r.push({ titulo: l.nome, sub: l.cidade, lang: d.lang }); });
+        return r;
+      }
+
+      // ---------- Arte das 3 opções (traço fino, cores do tema) ----------
+      function contorno(d, cls, extra, pais) {
+        const c = CONTORNOS[pais || state.pais];
+        return c ? `<path class="${cls}" d="${c.d}" ${extra || ""}/>` : "";
+      }
+      function caixaContorno(pais) { const c = CONTORNOS[pais || state.pais]; return c ? { w: c.w, h: c.h } : { w: 400, h: 400 }; }
+      // A · estrada em perspectiva sobre papel, com variações por momento
+      function arteA(tipo) {
+        const forquilha = tipo === "outro";
+        const horizonte = 70;
+        const extra = {
+          roteiro: `<path class="arte-traco pontos" d="M140 ${horizonte - 8}V30"/><circle class="arte-pin" cx="140" cy="26" r="7"/>`,
+          album: `<rect class="arte-traco tinta" x="176" y="22" width="54" height="40" rx="4" transform="rotate(6 203 42)"/><rect class="arte-traco fino pontos" x="56" y="26" width="46" height="34" rx="4" transform="rotate(-5 79 43)"/>`,
+          fim: `<path class="arte-sol" d="M116 ${horizonte}a24 24 0 0 1 48 0Z"/>`,
+          busca: `<circle class="arte-traco tinta" cx="196" cy="38" r="13"/><path class="arte-traco tinta" d="m205 47 9 9"/>`,
+          outro: "",
+        }[tipo] || "";
+        const estrada = forquilha
+          ? `<path class="arte-traco" d="M128 ${horizonte}L96 150M152 ${horizonte}L184 150"/><path class="arte-traco fino" d="M140 ${horizonte + 6}v10M140 ${horizonte + 26}v12"/><path class="arte-traco" d="M140 ${horizonte + 44}L70 150M140 ${horizonte + 44}L210 150" opacity=".5"/>`
+          : `<path class="arte-traco" d="M128 ${horizonte}L80 150M152 ${horizonte}L200 150"/><path class="arte-traco fino" d="M140 ${horizonte + 8}v10M140 ${horizonte + 30}v14M140 ${horizonte + 58}v16"/>`;
+        return `<svg class="vazio-arte" viewBox="0 0 280 150" aria-hidden="true">
+            <rect class="arte-papel" x="0" y="0" width="280" height="150" rx="18"/>
+            ${extra}
+            <path class="arte-traco tinta" d="M16 ${horizonte}H264"/>
+            ${estrada}
+          </svg>`;
+      }
+      // B · selo com o contorno real do território
+      function arteB(d, tipo) {
+        const { w, h } = caixaContorno();
+        const lado = Math.max(w, h), cx = w / 2, cy = h / 2, R = lado * 0.78;
+        const vazio = tipo === "album" || tipo === "busca";
+        const meio = {
+          roteiro: `<circle class="arte-pin" cx="${cx}" cy="${cy}" r="${lado * 0.07}"/>`,
+          album: "",
+          fim: `<text class="arte-texto" x="${cx}" y="${cy + lado * 0.08}" text-anchor="middle" font-size="${lado * 0.2}">Dia 1</text>`,
+          busca: "",
+          outro: "",
+        }[tipo] || "";
+        const outro = tipo === "outro" && CONTORNOS[d.outroId] ? (() => { const c2 = CONTORNOS[d.outroId]; const s = (lado * 0.62) / Math.max(c2.w, c2.h); return `<g transform="translate(${cx + R * 0.38} ${cy + R * 0.32}) rotate(8) scale(${s.toFixed(3)}) translate(${-c2.w / 2} ${-c2.h / 2})"><path class="arte-terra" d="${c2.d}"/></g>`; })() : "";
+        return `<svg class="vazio-arte" viewBox="${cx - R - 8} ${cy - R - 8} ${2 * R + 16} ${2 * R + 16}" aria-hidden="true">
+            <circle class="arte-traco ${vazio ? "pontos" : ""}" cx="${cx}" cy="${cy}" r="${R}"/>
+            <circle class="arte-traco fino" cx="${cx}" cy="${cy}" r="${R * 0.9}"/>
+            <g transform="translate(${cx} ${cy}) scale(${vazio ? 0.62 : 0.68}) translate(${-cx} ${-cy})" ${vazio ? 'opacity=".45"' : ""}>${contorno(d, vazio ? "arte-traco pontos" : "arte-terra")}</g>
+            ${meio}${outro}
+          </svg>`;
+      }
+      // C · curvas de nível: o contorno real repetido em escalas menores
+      function arteC(d, tipo, classe) {
+        const pais = tipo === "outro" ? d.outroId : state.pais;
+        const { w, h } = caixaContorno(pais);
+        const cx = w / 2, cy = h / 2;
+        const niveis = [1, 0.8, 0.6, 0.42, 0.26].map((s, i) => `<g transform="translate(${cx} ${cy}) scale(${s}) rotate(${i * 4}) translate(${-cx} ${-cy})">${contorno(d, i ? "arte-traco fino" : "arte-traco", "", pais)}</g>`).join("");
+        const pin = tipo === "roteiro" || tipo === "fim" ? `<circle class="arte-pin" cx="${cx}" cy="${cy}" r="${Math.max(w, h) * 0.035}"/>` : "";
+        return `<svg class="${classe || "vazio-arte"}" viewBox="-12 -12 ${w + 24} ${h + 24}" aria-hidden="true">${niveis}${pin}</svg>`;
+      }
+      const arte = (d, tipo) => state.opcao === "a" ? arteA(tipo) : state.opcao === "b" ? arteB(d, tipo) : arteC(d, tipo);
+
+      // ---------- Momentos ----------
+      function roteiroVazio(d) {
+        return `<section class="estado" aria-labelledby="e1"><h2 class="estado-rot" id="e1">Roteiro, antes da primeira parada</h2>
+            <div class="vazio">${arte(d, "roteiro")}
+              <h3>A estrada te espera</h3>
+              <p>Diga quantos dias e por onde começar. Em ${esc(d.cidades.join(" e "))} são ${d.obrig} lugares que ninguém deveria perder.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="roteiro">Montar meu primeiro roteiro</button></div>
+            </div></section>`;
+      }
+      function albumVazio(d) {
+        return `<section class="estado" aria-labelledby="e2"><h2 class="estado-rot" id="e2">Álbum, antes do primeiro postal</h2>
+            <div class="vazio">${arte(d, "album")}
+              <h3>Seu álbum ainda não tem postais</h3>
+              <p>Quando visitar um lugar, toque em Já fui e ele vira postal. São ${d.todos.length} lugares no álbum ${d.de(d.p)} ${esc(d.p.nome)}.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="perto">Ver o que está perto</button></div>
+            </div></section>`;
+      }
+      function fimHtml(d) {
+        const f = fimDoDia(d);
+        return `<section class="estado" aria-labelledby="e3"><h2 class="estado-rot" id="e3">Fim do dia, no roteiro</h2>
+            <div class="vazio">${arte(d, "fim")}
+              <h3>Fim do dia 1</h3>
+              <p>${plural(f.n, "parada", "paradas")} ${d.semTrad ? "na região" : "em"} ${esc(f.cidade)}.${f.amanha ? ` Amanhã começa em <span lang="${d.lang}">${esc(f.amanha)}</span>, de manhã.` : ""}</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="dia2">Ver o dia 2</button><button type="button" class="btn-link" data-acao="marcar">Marcar onde já fui</button></div>
+            </div></section>`;
+      }
+      function buscaHtml(d) {
+        const r = buscar(d, state.busca);
+        const sug = (d.p.situacoes || []).slice(0, 3);
+        const corpo = !state.busca.trim()
+          ? `<p>Digite uma palavra para buscar.</p>`
+          : r.length
+            ? `<ul class="resultados">${r.slice(0, 4).map((x) => `<li><span lang="${x.lang}">${esc(x.titulo)}</span><small>${esc(x.sub)}</small></li>`).join("")}</ul>${r.length > 4 ? `<p>${plural(r.length - 4, "outro resultado", "outros resultados")}</p>` : ""}`
+            : `<div class="vazio vazio-largo" id="sem-resultado">${arte(d, "busca")}
+                <h3>Nada para “${esc(state.busca.trim())}”</h3>
+                <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="guia" aria-label="Perguntar ao GuIA sobre ${esc(state.busca.trim())}">${ico("guia")}Perguntar ao GuIA</button></div>
+                <p>O GuIA responde com internet. Sem internet, comece por uma situação:</p>
+                <div class="sugestoes">${sug.map((s) => `<button type="button" data-situacao="${esc(s.titulo)}">${esc(s.titulo)}</button>`).join("")}</div>
+              </div>`;
+        return `<section class="estado" aria-labelledby="e4"><h2 class="estado-rot" id="e4">Busca sem resultado</h2>
+            <label class="busca-p11">${ico("busca")}<span class="sr">Buscar ${d.semTrad ? "expressões" : "frases"} e lugares</span><input type="search" id="busca" value="${esc(state.busca)}" autocomplete="off" enterkeyhint="search"></label>
+            <div id="busca-res" aria-live="polite">${corpo}</div></section>`;
+      }
+      function outroHtml(d) {
+        const o = d.outro;
+        const lug = o.lugares.reduce((s, c) => s + c.itens.length, 0);
+        const fr = (o.situacoes || []).reduce((s, x) => s + (x.frases || []).length, 0);
+        const oSemTrad = /^pt/i.test((o.voz && o.voz[0]) || "");
+        return `<section class="estado" aria-labelledby="e5"><h2 class="estado-rot" id="e5">Outro destino</h2>
+            <div class="vazio">${arte(d, "outro")}
+              <h3>Depois ${esc(prep(d.p, "de"))}, ${esc(o.artigo ? o.artigo + " " : "")}${esc(o.nome)}</h3>
+              <p>${lug} lugares e ${fr} ${o.codigo === "rs" ? "expressões gaúchas" : oSemTrad ? "expressões locais" : /^es/i.test((o.voz && o.voz[0]) || "") ? "frases em espanhol" : "frases no idioma local"}, no mesmo app. Abre sem internet depois da primeira visita.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="trocar">Trocar para ${esc(o.nome)}</button></div>
+            </div></section>`;
+      }
+      function instalarHtml() {
+        let corpo;
+        if (state.inst === "instalado") corpo = `<p class="nota-inst">Já instalado: o convite não aparece.</p>`;
+        else if (state.inst === "sem") corpo = `<p class="nota-inst">Este navegador não instala apps. O Viajador segue funcionando aqui, inclusive sem internet depois da primeira visita.</p>`;
+        else if (state.instDispensado) corpo = `<p class="nota-inst">Convite dispensado. Ele volta só quando você abrir o Viajador de novo.</p>`;
+        else if (state.inst === "iphone") corpo = `<div class="instalar-card" id="instalar-card"><span class="marca-mini">${MARCA}</span><h3>Viajador na tela de início</h3>
+              <p>No Safari, em dois toques:</p>
+              <ol class="passos"><li>Toque em Compartilhar ${ico("compartilhar")}</li><li>Escolha Adicionar à Tela de Início ${ico("mais")}</li></ol>
+              <div class="vazio-acoes"><button type="button" class="btn-sec" data-acao="dispensar">Agora não</button></div></div>`;
+        else corpo = `<div class="instalar-card" id="instalar-card"><span class="marca-mini">${MARCA}</span><h3>Viajador na tela de início</h3>
+              <p>Abre como app e funciona sem internet depois da primeira visita.</p>
+              <div class="vazio-acoes"><button type="button" class="btn-cta" data-acao="instalar">${ico("instalar")}Instalar</button><button type="button" class="btn-link" data-acao="dispensar">Agora não</button></div></div>`;
+        return `<section class="estado" aria-labelledby="e6"><h2 class="estado-rot" id="e6">Convite para instalar</h2>${corpo}</section>`;
+      }
+      function rodapeHtml(d) {
+        return `<footer class="rodape-min-p11" aria-label="Rodapé"><span>Viajador por Duck AI</span><span>Tudo fica neste aparelho</span><button type="button" data-acao="creditos">Créditos das fotos</button></footer>
+          <footer class="rodape-fecho" aria-label="Rodapé">${arteC(d, "fecho", "topo-fundo")}
+            <div class="fecho-marca"><span class="marca-mini">${MARCA}</span>Viajador</div>
+            <p>Feito para quem viaja. Funciona sem internet, sem cadastro e sem rastreadores.</p>
+            <nav aria-label="Links essenciais"><button type="button" data-acao="creditos">Créditos das fotos</button><button type="button" data-acao="privacidade">Privacidade</button><button type="button" data-acao="sobre">Sobre o Duck AI</button></nav>
+          </footer>`;
+      }
+
+      function topbarHtml(d) {
+        return `
+          <header class="topbar">
+            <div class="topbar-inner">
+              <a href="#conteudo-principal" class="brand" aria-label="Viajador">
+                <svg class="marca-simbolo" viewBox="0 0 48 48" aria-hidden="true">
+                  <path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/>
+                  <g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g>
+                  <g class="marca-estrada"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g>
+                </svg>
+                <span class="logo-txt">Viajador</span>
+              </a>
+              <nav class="nav-desktop" aria-label="Seções principais">
+                <button type="button" data-pilar="explorar" aria-current="page">Explorar</button>
+                <button type="button" data-pilar="falar">${d.semTrad ? "Vocabulário" : "Falar"}</button>
+                <button type="button" data-pilar="ia" class="nav-guia">${ico("guia")}<span>GuIA</span></button>
+                <button type="button" data-pilar="roteiro">Roteiro</button>
+                <button type="button" data-pilar="album">Álbum</button>
+              </nav>
+              <span class="territorio-rot">${BANDEIRAS[state.pais] || ""}<span>${esc(d.p.nome)}</span></span>
+            </div>
+          </header>`;
+      }
+      function rodapeDeskHtml() {
+        return `
+          <footer class="rodape-desk" aria-label="Créditos e assinatura">
+            <div class="rodape-desk-in">
+              <div class="rodape-desk-row">
+                <span><strong>Viajador por Duck AI</strong> · tudo fica só neste aparelho</span>
+                <span>Fotografias Wikimedia Commons (CC) · sem rastreadores</span>
+              </div>
+              <div class="wordmark-cut" aria-hidden="true"><p>Viajador</p></div>
+            </div>
+          </footer>`;
+      }
+
+      function renderTudo(foco) {
+        const root = document.documentElement;
+        const d = dados();
+        root.dataset.pais = state.pais;
+        root.dataset.opcao = state.opcao;
+        if (state.tema === "sistema") delete root.dataset.tema; else root.dataset.tema = state.tema;
+        document.title = `Viajador · P11 · ${d.p.nome}`;
+        document.getElementById("btn-opcao").textContent = `Opção ${state.opcao.toUpperCase()} · ${OPCOES[state.opcao]}`;
+        document.getElementById("btn-pais").textContent = `Território: ${d.p.nome}`;
+        document.getElementById("btn-tema").textContent = `Tema: ${state.tema === "sistema" ? "Sistema" : state.tema === "claro" ? "Claro" : "Escuro"}`;
+        document.getElementById("btn-tema").setAttribute("aria-pressed", String(state.tema !== "sistema"));
+        document.getElementById("btn-inst").textContent = `Instalar: ${INST[state.inst]}`;
+        document.querySelectorAll("[data-falar-label]").forEach((el) => { el.textContent = d.semTrad ? "Vocabulário" : "Falar"; });
+        (function () { const ex = document.querySelector('.v-bottom-nav [data-pilar="explorar"]'); if (!ex) return; const ic = ex.querySelector(".nav-ico"); let b = ic.querySelector(".nav-bandeira"); if (!b) { b = document.createElement("span"); b.className = "nav-bandeira"; ic.appendChild(b); } b.innerHTML = BANDEIRAS[state.pais] || ""; let s = ex.querySelector(".sr"); if (!s) { s = document.createElement("span"); s.className = "sr"; ex.appendChild(s); } s.textContent = `, destino ${d.p.nome}`; })();
+        document.getElementById("conteudo-principal").innerHTML = `
+          ${topbarHtml(d)}
+          <div class="pagina p11">
+            <header class="p11-cab"><h1>Quando ainda não tem nada</h1><p>Seis momentos com os números reais ${d.de(d.p)} ${esc(d.p.nome)}</p></header>
+            <div class="estados">
+              ${roteiroVazio(d)}${albumVazio(d)}${fimHtml(d)}${buscaHtml(d)}${outroHtml(d)}${instalarHtml()}
+            </div>
+            ${rodapeHtml(d)}
+          </div>
+          ${rodapeDeskHtml()}`;
+        if (foco) { const el = document.querySelector(foco); if (el) el.focus({ preventScroll: true }); }
+      }
+      function renderBusca() {
+        const d = dados();
+        const tmp = document.createElement("div");
+        tmp.innerHTML = buscaHtml(d);
+        document.getElementById("busca-res").replaceWith(tmp.querySelector("#busca-res"));
+      }
+
+      let toastTimer = null;
+      function toast(txt) {
+        const t = document.getElementById("toast");
+        document.getElementById("toast-txt").textContent = txt;
+        t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 3800);
+      }
+      // Instalação real quando o navegador oferecer (Chrome, Edge, Android)
+      let pedidoInstalar = null;
+      addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pedidoInstalar = e; });
+
+      const urlSet = (k, v) => { const u = new URL(location.href); u.searchParams.set(k, v); history.replaceState(null, "", u); };
+      document.addEventListener("input", (e) => { if (e.target.id === "busca") { state.busca = e.target.value; renderBusca(); } });
+      document.addEventListener("click", (e) => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        if (t.id === "btn-opcao") { state.opcao = { a: "b", b: "c", c: "a" }[state.opcao]; urlSet("opcao", state.opcao); renderTudo(); return; }
+        if (t.id === "btn-pais") { state.pais = state.pais === "uy" ? "rs" : "uy"; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo(); return; }
+        if (t.id === "btn-tema") { state.tema = { sistema: "claro", claro: "escuro", escuro: "sistema" }[state.tema]; urlSet("tema", state.tema); renderTudo(); return; }
+        if (t.id === "btn-inst") { state.inst = { pronto: "iphone", iphone: "sem", sem: "instalado", instalado: "pronto" }[state.inst]; state.instDispensado = false; urlSet("instalar", state.inst); renderTudo(); return; }
+        if (t.dataset.situacao) { toast(`No app, abre a situação ${t.dataset.situacao}.`); return; }
+        const a = t.dataset.acao;
+        if (!a) return;
+        const d = dados();
+        if (a === "trocar") { state.pais = d.outroId; state.busca = "patinete"; urlSet("pais", state.pais); renderTudo('[data-acao="trocar"]'); toast(`Agora ${prep(dados().p, "em")}.`); return; }
+        if (a === "dispensar") { state.instDispensado = true; renderTudo(); const s = document.getElementById("e6"); s.tabIndex = -1; s.focus(); toast("Tudo bem. Dá para instalar depois pelo menu do navegador."); return; }
+        if (a === "instalar") {
+          if (pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar.userChoice.finally(() => { pedidoInstalar = null; }); }
+          else toast("No app, aqui abre a janela de instalação do navegador.");
+          return;
+        }
+        const MSG = {
+          roteiro: `No app, abre o Roteiro com ${d.cidades.join(" e ")} e 3 dias.`,
+          perto: "No app, abre Perto de você e pede o GPS só nessa hora.",
+          dia2: "No app, rola até o dia 2 do roteiro.",
+          marcar: "No app, abre a lista de paradas de hoje para marcar Já fui.",
+          guia: `No app, abre o GuIA com a pergunta “${state.busca.trim()}”. Precisa de internet.`,
+          creditos: "No app, abre os créditos de cada foto.",
+          privacidade: "Nada sai do aparelho: sem conta, sem rastreadores.",
+          sobre: "No app, abre a página do Duck AI.",
+        };
+        if (MSG[a]) toast(MSG[a]);
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.id === "busca") { state.busca = ""; e.target.value = ""; renderBusca(); } });
+      renderTudo();
+    })();
+  </script>
+</body>
+</html>

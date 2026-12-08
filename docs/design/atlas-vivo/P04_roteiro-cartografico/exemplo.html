@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Sketch conceitual ilustrativo. Não copiar CSS, markup ou JS para produção. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P04 · Roteiro: timeline cartográfica</title><style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--navy:#103269;--gold:#e59a00;--lightgold:#ffd15c;--surface:#f7f5ef;--surface-elevated:#fffdf8;--text-primary:#162032;--text-muted:#52606d;--line:#dcd6c9;--focus:#1b4b99;--success:#246044;--warning:#8c5300;--action:#103269;--action-text:#103269;--paper:var(--surface-elevated);--ink:var(--text-primary);--muted:var(--text-muted)}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,5vw,64px)}
+h2{font-size:clamp(25px,4vw,42px)}
+h3{font-size:23px}
+a{color:var(--action-text)}
+button{font:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;background:var(--surface-elevated);color:var(--text-primary)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--action);color:white;border-color:var(--action);font-weight:650}
+button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.studio{max-width:1100px;margin:auto;padding:28px 24px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+.brand{font-family:Georgia,serif;font-size:23px;color:var(--action-text)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.intro{margin-bottom:22px;max-width:760px}
+.intro h1{margin:8px 0 10px}
+.intro p{color:var(--muted)}
+.canvas{border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 20px 52px #26354812}
+.pad{padding:clamp(18px,4vw,42px)}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.stack{display:grid;gap:14px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper);color:var(--ink)}
+.art{display:block;width:100%;height:auto;border-radius:8px;overflow:hidden}
+.nav{background:#0f1626;color:#e4edfa;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:14px 5px 10px;text-align:center}
+.nav button{color:#c0ccde;background:none;border:0;padding:7px 3px;font-size:12px;min-height:50px}
+.nav button b{display:block;font-size:21px;font-weight:400}
+.nav .guide b{display:grid;place-items:center;width:46px;height:46px;background:#1b4b99;border-radius:14px;color:#ffd15c;margin:-22px auto 3px;border:2px solid #0f1626}
+.nav button[aria-pressed=true]{color:#8bb4ff;outline:0;background:#263d60;border-radius:10px}
+.caption{font-size:12px;color:var(--muted);margin-top:10px}
+.timeline{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid #b7c9c3}
+.timeline li{position:relative;margin:0 0 24px;padding-left:10px}
+.timeline li:before{content:'';position:absolute;width:12px;height:12px;border:3px solid var(--paper);background:var(--navy);border-radius:50%;left:-23px;top:4px}
+.timeline li:first-child:before{background:var(--success)}
+.timeline h3{margin:4px 0}
+.center{text-align:center}
+.reference{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.reference a{display:block;margin:6px 0}
+[hidden]{display:none!important}
+.alt{display:grid;gap:10px;margin-top:20px}
+.alt details{border-top:1px solid var(--line);padding:10px 0}
+.alt summary{cursor:pointer;font-weight:650}
+.pill{font-size:12px;letter-spacing:.06em;padding:4px 8px;background:var(--surface);border:1px solid var(--line);border-radius:5px;color:var(--text-muted)}
+.number{font:600 12px ui-monospace,monospace;letter-spacing:.12em}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.map-wrap{position:relative;overflow:hidden;border-radius:12px}
+.map-wrap .art{border-radius:0}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap}
+.spacer{height:18px}
+@media(max-width:680px){
+.studio{padding:16px 12px 32px}
+.split{grid-template-columns:1fr}
+.pad{padding:20px}
+.nav button{font-size:11px}
+.top{margin-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){
+*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#0e131e;--surface-elevated:#151d2c;--text-primary:#f5f7fb;--text-muted:#aab8ce;--line:#354158;--focus:#8bb4ff;--success:#81d6a4;--warning:#ffd15c;--action:#1b4b99;--action-text:#b7d2ff}}
+body{overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.nav button:focus-visible,.nav button[aria-pressed=true]:focus-visible{outline:3px solid #8bb4ff;outline-offset:2px}
+</style></head><body><main class="studio"><header class="top"><span class="brand">Viajador <span style="color:#e59a00">✦</span></span><span class="eyebrow">Atlas Vivo / P04</span></header><section class="intro"><span class="eyebrow">Sketch independente · Máxima</span><h1>Timeline cartográfica</h1><p>Ajudar o usuário a viver as experiências que escolheu. Este exemplo é conceitual; imagens vetoriais e dados de demonstração não representam a versão final.</p></section><div class="canvas"><div class="pad stack"><span class="eyebrow">Roteiro / exemplo fictício</span><div class="row between"><h2>Um dia em Montevidéu</h2><span class="pill">5 paradas · Demo</span></div><div class="pill-row"><button data-day="1" class="primary" aria-pressed="true">Dia 01</button><button data-day="2" aria-pressed="false">Dia 02</button><button data-day="3" aria-pressed="false">Dia 03</button></div><div class="split"><section><p class="eyebrow" id="day-label">DIA 01 / MANHÃ</p><div class="spacer"></div><ol class="timeline" id="day-timeline"><li><span class="number">09:00 · Visitado</span><h3>Mercado del Puerto</h3><p class="muted">Gastronomia · 1h30</p></li><li><span class="number">11:00 · Próxima parada</span><h3>Plaza Independencia</h3><p class="muted">História · 45 min</p></li><li><span class="number">14:00 · Tarde</span><h3>Rambla de Montevidéu</h3><p class="muted">Paisagem · 1h</p></li></ol></section><section class="stack"><div class="map-wrap"><svg class="art" role="img" aria-label="Ilustração conceitual, não fotografia" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid-1" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H32V32" stroke="#bcb6a7" fill="none" opacity=".25"/></pattern></defs><rect width="640" height="400" fill="#ece4d2"/><path d="M0 0h640v400H0z" fill="url(#grid-1)"/><path d="M0 140Q120 35 255 132T640 80V250Q480 291 365 202T0 220Z" fill="#a6b39a"/><path d="M0 305Q140 200 265 285T640 210" stroke="#75a6be" stroke-width="30" fill="none"/><path d="M95 288L235 146 365 245 520 120" stroke="#103269" stroke-width="4" stroke-dasharray="10 8" fill="none"/><g fill="#e59a00" stroke="#103269" stroke-width="3"><circle cx="95" cy="288" r="12"/><circle cx="235" cy="146" r="12"/><circle cx="365" cy="245" r="12"/><circle cx="520" cy="120" r="12"/></g><path d="M20 30H620V370H20Z" fill="none" stroke="#bfb6a3"/></svg></div><p class="caption">Mapa esquemático; não use para navegar.</p><div class="panel"><span class="eyebrow">Próxima parada</span><h3>Plaza Independencia</h3><p class="muted">Horários e durações ilustrativos.</p></div></section></div></div><nav class="nav" aria-label="Demonstração da navegação inferior"><button class="" aria-pressed="false" data-tab="Explorar"><b aria-hidden="true">◉</b>Explorar</button><button class="" aria-pressed="false" data-tab="Falar"><b aria-hidden="true">◌</b>Falar</button><button class="guide" aria-pressed="false" data-tab="GuIA"><b aria-hidden="true">✦</b>GuIA</button><button class="" aria-pressed="true" data-tab="Roteiro"><b aria-hidden="true">↝</b>Roteiro</button><button class="" aria-pressed="false" data-tab="Álbum"><b aria-hidden="true">▤</b>Álbum</button></nav><p id="nav-status" class="caption center" aria-live="polite">Aba de demonstração: Roteiro</p></div><section class="alt"><span class="eyebrow">Direções alternativas do briefing</span><details><summary>A</summary><p>A — Linha do tempo editorial com foto pequena e hora.</p></details><details><summary>B</summary><p>B — Modo em viagem com próxima parada compacta e etapas concluídas.</p></details><details><summary>C</summary><p>C — Mapa sincronizado com timeline (desktop).</p></details></section><section class="reference"><h3>Documentos de avaliação</h3><a href="BRIEFING.md">Briefing desta proposta</a><a href="../REFERENCIAS.md">Catálogo central (R04, R05, V04, D03, D04, R03)</a><a href="../index.html">Voltar ao índice</a></section><p class="caption">Consulte o <a href="BRIEFING.md">BRIEFING.md</a>, o <a href="../DESIGN.md">DESIGN.md</a> compartilhado e o <a href="../WORKFLOW.md">WORKFLOW.md</a>. Execute inicialmente apenas a auditoria da Fase 1. Prototipe somente após aprovação explícita.</p></main><script>
+const byId = id => document.getElementById(id);
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button))); byId('nav-status').textContent='Aba de demonstração: '+button.dataset.tab;}));
+document.querySelectorAll('[data-day]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-day]').forEach(item=>{item.setAttribute('aria-pressed',String(item===button));item.classList.toggle('primary',item===button)});byId('day-label').textContent='DIA 0'+button.dataset.day+' / EXEMPLO';byId('day-timeline').hidden=button.dataset.day!=='1';}));
+</script></body></html>

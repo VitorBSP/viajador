@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Viajador · Atlas Vivo</title>
+  <!--
+    App do Atlas Vivo (Fase 2): abre no Explorar (P02-A) e a barra inferior troca entre os protótipos aprovados.
+    Explorar P02-A · lista e ficha P05-A · Falar P07-C · GuIA P06-C · Roteiro P04-A · Álbum P03-A (P09-A já dentro do álbum, da ficha e do roteiro).
+    Duas formas, mesmo código: arquivo único com tudo embutido (abre sem servidor) ou app.html no repositório,
+    que carrega cada prototipo.html (rode `python3 -m http.server 5510` na raiz do repo).
+    Nada é gravado: as marcas ficam na memória de cada tela, como nos protótipos.
+  -->
+  <style>
+    :root { --bg: #F8F6F1; --fg: #0C0E13; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0C0E13; --fg: #F8F6F1; } }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+    iframe[hidden] { display: none; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1 class="sr">Viajador, protótipo Atlas Vivo</h1>
+  <iframe id="q-home" title="Explorar" hidden></iframe>
+  <iframe id="q-lugares" title="Lugares com história" hidden></iframe>
+  <iframe id="q-falar" title="Falar" hidden></iframe>
+  <iframe id="q-ia" title="GuIA" hidden></iframe>
+  <iframe id="q-roteiro" title="Roteiro" hidden></iframe>
+  <iframe id="q-album" title="Álbum" hidden></iframe>
+  <div id="aviso" class="sr" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="j-modelos">null</script>
+  <script type="application/json" id="j-dados">null</script>
+  <script type="application/json" id="j-fotos">null</script>
+  <script type="application/json" id="j-extras">null</script>
+  <script>
+  (function () {
+    var ler = function (id) { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; } };
+    var MODELOS = ler("j-modelos"), DADOS = ler("j-dados"), EXTRAS = ler("j-extras");
+    var EMBUTIDO = Boolean(MODELOS);
+    // Tela -> protótipo e opção aprovada
+    var TELAS = {
+      home: { p: "p02", src: "P02_atlas-interativo", opcao: "a", nome: "Explorar", pilar: "explorar" },
+      lugares: { p: "p05", src: "P05_detalhes-editoriais", opcao: "a", nome: "Lugares com história", pilar: "explorar" },
+      falar: { p: "p07", src: "P07_falar-na-rua", opcao: "c", nome: "Falar", pilar: "falar" },
+      ia: { p: "p06", src: "P06_guia-identidade", opcao: "c", nome: "GuIA", pilar: "ia" },
+      roteiro: { p: "p04", src: "P04_roteiro-cartografico", opcao: "a", nome: "Roteiro", pilar: "roteiro" },
+      album: { p: "p03", src: "P03_album-passaporte", opcao: "a", nome: "Álbum", pilar: "album" }
+    };
+    var estado = { tela: null, pais: "uy", lugar: null };
+    var quadros = {}, montadoCom = {};
+    Object.keys(TELAS).forEach(function (t) { quadros[t] = document.getElementById("q-" + t); });
+
+    // Liga um protótipo ao app. W é a janela do quadro; enviar leva os pedidos para a casca.
+    // No arquivo único roda dentro do quadro antes do protótipo (cedo = true); no repositório, logo depois de carregar.
+    function instalar(W, TELA, PILAR, QS, cedo, enviar) {
+      var D = W.document;
+      ["replaceState", "pushState"].forEach(function (m) {
+        var o = W.history[m].bind(W.history);
+        W.history[m] = function (s, t, u) {
+          try { var p = new W.URL(String(u), "http://x/").searchParams.get("pais"); if (p) enviar({ viajadorPais: p }); } catch (e) {}
+          try { return o.apply(null, arguments); } catch (e) {}
+        };
+      });
+      if (cedo) {
+        // Os protótipos leem ?opcao, ?pais e ?lugar de location.search; no quadro embutido, vêm daqui
+        var U = W.URLSearchParams;
+        var Q = function (a) { return new U(a === W.location.search ? QS : a); };
+        Q.prototype = U.prototype; W.URLSearchParams = Q;
+      }
+      var ir = function (alvo, teclado) { enviar({ viajadorIr: alvo, teclado: Boolean(teclado) }); };
+      // Barra inferior e menu do PC trocam de tela
+      D.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-pilar]");
+        if (b) { var p = b.dataset.pilar; if (p !== PILAR || TELA === "lugares") ir(p === "explorar" ? "home" : p, e.detail === 0); return; }
+        var c = e.target.closest && e.target.closest("[data-app-lugar]");
+        if (c) { enviar({ viajadorLugar: c.dataset.appLugar }); return; }
+        if (e.target.closest && e.target.closest("[data-app-lugares]")) ir("lugares", e.detail === 0);
+      }, true);
+      D.addEventListener("keydown", function (e) {
+        var c = e.target.closest && e.target.closest("[data-app-lugar]");
+        if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); c.click(); }
+      });
+      var marcar = function () {
+        // Pilar atual marcado em todos os menus
+        D.querySelectorAll("[data-pilar]").forEach(function (b) {
+          if (b.dataset.pilar === PILAR) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+        });
+        if (TELA !== "home") return;
+        // Explorar: as 3 fotos abrem a ficha do lugar, e um link leva à lista completa
+        var pais = D.documentElement.dataset.pais, P = W.VIAJADOR && W.VIAJADOR.paises[pais];
+        D.querySelectorAll(".trio-card:not([data-app-lugar])").forEach(function (card) {
+          var tit = card.querySelector(".trio-title"); if (!P || !tit) return;
+          var g = P.guia.filter(function (x) { return x.lugar.split(" (")[0] === tit.textContent; })[0]; if (!g) return;
+          card.dataset.appLugar = g.id; card.setAttribute("role", "button"); card.tabIndex = 0;
+          card.setAttribute("aria-label", "Abrir a ficha: " + tit.textContent); card.style.cursor = "pointer";
+        });
+        var trocar = D.querySelector(".concierge-header .trocar-link");
+        if (trocar && !D.querySelector("[data-app-lugares]") && P) {
+          var b = D.createElement("button");
+          b.type = "button"; b.className = "trocar-link"; b.dataset.appLugares = "1";
+          b.textContent = "Ver os " + P.guia.length + " lugares";
+          b.style.marginLeft = "16px";
+          trocar.after(b);
+        }
+      };
+      var agendado = false;
+      var observar = function () { if (agendado) return; agendado = true; W.requestAnimationFrame(function () { agendado = false; marcar(); }); };
+      var iniciar = function () {
+        var st = D.createElement("style");
+        st.textContent = ".studio-bar{display:none!important}";
+        D.head.appendChild(st);
+        marcar();
+        new W.MutationObserver(observar).observe(D.body, { childList: true, subtree: true });
+      };
+      if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+      // Pedidos da casca: abrir outro lugar, fechar a ficha e devolver o foco ao menu
+      W.addEventListener("message", function (e) {
+        if (e.source !== W.parent || !e.data) return;
+        if (e.data.abrirLugar) {
+          var d = D.getElementById("dlg-ficha"); if (d && d.open) d.close();
+          var sel = '[data-abrir="' + W.CSS.escape(e.data.abrirLugar) + '"]';
+          var c = D.querySelector(sel);
+          if (!c) { var todos = D.querySelector('.city-tab[data-cidade=""]'); if (todos) todos.click(); c = D.querySelector(sel); }
+          if (c) c.click();
+        }
+        if (e.data.fecharFicha) { var f = D.getElementById("dlg-ficha"); if (f && f.open) f.close(); }
+        if (e.data.focarPilar) {
+          var alvos = [].slice.call(D.querySelectorAll('[data-pilar="' + e.data.focarPilar + '"]')).filter(function (b) { return b.offsetParent !== null; });
+          // Anel de foco só para quem chegou pelo teclado; no toque o foco vai sem anel
+          if (alvos.length) alvos[alvos.length - 1].focus({ preventScroll: true, focusVisible: Boolean(e.data.teclado) });
+        }
+      });
+    }
+
+    function qsDe(tela) {
+      var T = TELAS[tela], q = "opcao=" + T.opcao + "&pais=" + estado.pais;
+      if (tela === "lugares" && estado.lugar) q += "&lugar=" + encodeURIComponent(estado.lugar);
+      return q;
+    }
+    var fecha = "<" + "/script>";
+    function montar(tela) {
+      var T = TELAS[tela], q = quadros[tela], qs = qsDe(tela);
+      montadoCom[tela] = estado.pais;
+      if (EMBUTIDO) {
+        var pre = "<script>(" + instalar.toString() + ")(window," + JSON.stringify(tela) + "," + JSON.stringify(T.pilar) + "," + JSON.stringify(qs) +
+          ",true,function(m){parent.postMessage(m,'*')});window.FOTOS=" + document.getElementById("j-fotos").textContent + ";window.DUCK=" + JSON.stringify(EXTRAS.duck) + ";" + fecha +
+          "<script>" + DADOS.uy.split("</" + "script").join("<\\/script") + fecha +
+          "<script>" + DADOS.rs.split("</" + "script").join("<\\/script") + fecha;
+        q.srcdoc = MODELOS[T.p].replace("<!--FONTES-->", "<style>" + EXTRAS.fontes + "</style>").replace("<!--DADOS-->", pre);
+      } else {
+        q.onload = function () { try { instalar(q.contentWindow, tela, T.pilar, qs, false, function (m) { tratar(m, tela); }); } catch (e) {} };
+        q.src = T.src + "/prototipo.html?" + qs;
+      }
+    }
+    function mostrar(tela, focar, teclado) {
+      var antes = estado.tela;
+      estado.tela = tela;
+      var novo = montadoCom[tela] !== estado.pais;
+      if (novo) montar(tela);
+      Object.keys(quadros).forEach(function (k) { quadros[k].hidden = k !== tela; });
+      document.title = "Viajador · " + TELAS[tela].nome;
+      if (antes && antes !== tela) document.getElementById("aviso").textContent = TELAS[tela].nome + ".";
+      var q = quadros[tela];
+      var focarMenu = function () { try { q.focus(); q.contentWindow.postMessage({ focarPilar: TELAS[tela].pilar, teclado: Boolean(teclado) }, "*"); } catch (e) {} };
+      if (focar) { if (novo) q.addEventListener("load", function f() { q.removeEventListener("load", f); setTimeout(focarMenu, 60); }); else focarMenu(); }
+    }
+    function abrirLugar(id) {
+      estado.lugar = id;
+      if (montadoCom.lugares === estado.pais) { mostrar("lugares"); quadros.lugares.contentWindow.postMessage({ abrirLugar: id }, "*"); }
+      else { montadoCom.lugares = null; mostrar("lugares"); }
+    }
+    function tratar(d, de) {
+      if (!d || !de) return;
+      if (typeof d.viajadorIr === "string" && TELAS[d.viajadorIr]) {
+        if (d.viajadorIr === "lugares") estado.lugar = null;
+        mostrar(d.viajadorIr, true, d.teclado);
+        if (d.viajadorIr === "lugares") try { quadros.lugares.contentWindow.postMessage({ fecharFicha: true }, "*"); } catch (x) {}
+      }
+      if (typeof d.viajadorLugar === "string") abrirLugar(d.viajadorLugar);
+      if (typeof d.viajadorPais === "string" && /^[a-z]{2}$/.test(d.viajadorPais) && d.viajadorPais !== estado.pais) {
+        // 1 território ativo: a tela que trocou segue viva; as outras remontam no novo destino quando abertas
+        estado.pais = d.viajadorPais; montadoCom[de] = estado.pais;
+      }
+    }
+    window.addEventListener("message", function (e) {
+      var de = Object.keys(quadros).filter(function (k) { return quadros[k].contentWindow === e.source; })[0];
+      tratar(e.data, de);
+    });
+    mostrar("home");
+  })();
+  </script>
+</body>
+</html>
