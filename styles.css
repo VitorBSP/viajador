@@ -462,8 +462,6 @@ a.btn { text-decoration: none; }
 .lugar .frase { box-shadow: none; border: 1px solid var(--linha); }
 
 .vazio { text-align: center; color: var(--suave); padding: 40px 0; }
-.instalar { margin-top: 28px; }
-.instalar p { margin: 0; color: var(--suave); font-size: 14px; }
 
 /* Mostrar em tela cheia */
 .mostrar {
@@ -1550,3 +1548,56 @@ span.btn-redondo { opacity: .35; }
 .carimbo-dica .ico { flex: none; width: 20px; height: 20px; color: var(--territorio); }
 .carimbo-dica strong { color: var(--texto); font-weight: 600; }
 .ficha-pe:has(.btn-carimbo) { justify-content: flex-start; }
+
+/* =========================================================================
+   P11-A · Estados vazios e convite para instalar (A estrada te espera)
+   ========================================================================= */
+.estado-vazio { display: grid; gap: 12px; justify-items: center; text-align: center; margin: 24px 0 8px; padding: 8px 0 24px; }
+.estado-vazio h1, .estado-vazio h2 {
+  margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.01em; text-wrap: balance;
+}
+.estado-vazio p { margin: 0; max-width: 40ch; color: var(--suave); text-wrap: pretty; }
+.estado-vazio.compacto { justify-items: start; text-align: left; margin: 16px 0; padding: 0 0 16px; border-bottom: 1px solid var(--linha); }
+.estado-vazio.compacto .vazio-acoes { justify-content: flex-start; }
+.vazio-arte { width: 100%; max-width: 280px; height: auto; display: block; }
+.vazio-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.arte-traco { fill: none; stroke: var(--territorio); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.arte-traco.fino { stroke-width: 1.25; opacity: .7; }
+.arte-traco.tinta { stroke: var(--texto); }
+.arte-traco.pontos { stroke-dasharray: 2 7; }
+.arte-papel { fill: var(--bg-secondary); }
+.arte-pin { fill: var(--brand-dourado); stroke: var(--brand-passaporte); stroke-width: 2; vector-effect: non-scaling-stroke; }
+@media (prefers-color-scheme: dark) { .arte-pin { stroke: #0C0E13; } .arte-papel { fill: var(--bg-elevated); } }
+
+.btn-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; border: 0; background: var(--brand-passaporte); color: #fff; font: inherit; font-weight: 700;
+  text-decoration: none; cursor: pointer; transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn-cta:hover { background: var(--brand-passaporte-hover); }
+.btn-cta:active { transform: scale(.98); }
+.btn-cta .ico { width: 20px; height: 20px; }
+@media (prefers-color-scheme: dark) { .btn-cta, .btn-cta:hover { background: var(--brand-dourado); color: #101B29; } }
+.btn-link {
+  min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--action-text); font: inherit; font-size: var(--text-sm);
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.sugestoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sugestoes button {
+  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto);
+  font: inherit; font-size: var(--text-sm); cursor: pointer; transition: border-color var(--dur) var(--ease);
+}
+.sugestoes button:hover { border-color: var(--action-text); }
+
+/* Convite para instalar: um cartão calmo no fim da tela, nunca modal, com Agora não. */
+.instalar-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; margin: 28px 0 8px; padding: 16px;
+  border-radius: 18px; background: var(--cartao); border: 1px solid var(--linha); text-align: left;
+}
+.instalar-card .marca-mini { grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--brand-passaporte); display: grid; place-items: center; }
+.instalar-card .marca-mini svg { width: 34px; height: 34px; }
+.instalar-card h2 { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: var(--text-body); line-height: 1.3; }
+.instalar-card p { margin: 0; color: var(--suave); font-size: var(--text-sm); }
+.instalar-card .vazio-acoes { grid-column: 1 / -1; justify-content: flex-start; margin-top: 8px; }
+.instalar-card .passos { grid-column: 1 / -1; margin: 4px 0 0; padding-left: 20px; color: var(--suave); font-size: var(--text-sm); display: grid; gap: 4px; }
+.instalar-card .passos .ico { width: 16px; height: 16px; vertical-align: -3px; }

@@ -371,14 +371,39 @@
     </section>`;
   }
 
-  // Convite para instalar: botão onde o navegador oferece, instrução no iPhone.
+  // Convite para instalar (P11-A): cartão calmo, nunca modal. Botão só onde o navegador oferece de verdade,
+  // os 2 passos do Safari no iPhone e nada nos navegadores que não instalam. "Agora não" fica só na memória.
   let pedidoInstalar = null;
+  let instalarDispensado = false;
   const instalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const MARCA_MINI = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z" fill="#F2C96B"/><g fill="none" stroke="#F2C96B" stroke-width="2.4" stroke-linecap="round"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M5.5 26.5H42.5" stroke-width="2.6"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></svg>';
   function instalar() {
-    if (instalado()) return "";
-    if (pedidoInstalar) return `<div class="instalar"><button class="btn" data-acao="instalar">${ico("instalar")}Instalar o app</button></div>`;
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return `<div class="instalar"><p>Para usar como app: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p></div>`;
-    return "";
+    if (instalado() || instalarDispensado) return "";
+    const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (!pedidoInstalar && !iphone) return "";
+    const cabeca = `<span class="marca-mini">${MARCA_MINI}</span><h2 id="instalar-titulo">Viajador na tela de início</h2>`;
+    if (pedidoInstalar) return `<section class="instalar-card" id="instalar-card" aria-labelledby="instalar-titulo">${cabeca}
+        <p>Abre como app e funciona sem internet depois da primeira visita.</p>
+        <div class="vazio-acoes"><button class="btn-cta" data-acao="instalar">${ico("instalar")}<span>Instalar</span></button><button class="btn-link" data-acao="instalar-depois">Agora não</button></div></section>`;
+    return `<section class="instalar-card" id="instalar-card" aria-labelledby="instalar-titulo">${cabeca}
+        <p>No Safari, em dois toques:</p>
+        <ol class="passos"><li>Toque em Compartilhar ${ico("compartilhar")}</li><li>Escolha Adicionar à Tela de Início ${ico("mais")}</li></ol>
+        <div class="vazio-acoes"><button class="btn btn-sec" data-acao="instalar-depois">Agora não</button></div></section>`;
+  }
+
+  // Estados vazios (P11-A · A estrada te espera): estrada em traço sobre papel, com um detalhe por momento.
+  function arteVazio(tipo) {
+    const h = 70;
+    const extra = {
+      roteiro: `<path class="arte-traco pontos" d="M140 ${h - 8}V30"/><circle class="arte-pin" cx="140" cy="26" r="7"/>`,
+      album: `<rect class="arte-traco tinta" x="176" y="22" width="54" height="40" rx="4" transform="rotate(6 203 42)"/><rect class="arte-traco fino pontos" x="56" y="26" width="46" height="34" rx="4" transform="rotate(-5 79 43)"/>`,
+      busca: `<circle class="arte-traco tinta" cx="196" cy="38" r="13"/><path class="arte-traco tinta" d="m205 47 9 9"/>`,
+    }[tipo] || "";
+    return `<svg class="vazio-arte" viewBox="0 0 280 150" aria-hidden="true" focusable="false">
+        <rect class="arte-papel" x="0" y="0" width="280" height="150" rx="18"/>${extra}
+        <path class="arte-traco tinta" d="M16 ${h}H264"/>
+        <path class="arte-traco" d="M128 ${h}L80 150M152 ${h}L200 150"/><path class="arte-traco fino" d="M140 ${h + 8}v10M140 ${h + 30}v14M140 ${h + 58}v16"/>
+      </svg>`;
   }
 
   // Guia: a posição só é pedida ao tocar no botão, fica na memória e nunca sai do aparelho.
@@ -1150,6 +1175,8 @@
     pronuncia: '<path d="M4 11v2M8 8v8M12 5v14M16 8v8M20 11v2"/>',
     moeda: '<circle cx="9" cy="9" r="5.5"/><path d="M15.2 8.2a5.5 5.5 0 1 1-7 7"/>',
     instalar: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 7.5v6m0 0-2.5-2.5M12 13.5l2.5-2.5M10.5 18h3"/>',
+    compartilhar: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M7.5 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/>',
+    mais: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/>',
   };
   const ico = (nome) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONES[nome]}</svg>`;
   // Situações, conversas e frases rápidas: ícone de traço por id (o emoji do dado só vale para um id novo, sem mapa).
@@ -1339,6 +1366,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>")
       .replace(/^\s*[-*]\s+/gm, "• ");
+  // Pergunta que veio da busca sem resultado: entra no campo do GuIA com o foco, sem enviar sozinha.
+  let perguntaPendente = null;
+  function preencherPergunta() {
+    const campo = perguntaPendente !== null && $("#pergunta-ia");
+    if (!campo) return false;
+    campo.value = perguntaPendente;
+    perguntaPendente = null;
+    campo.focus({ preventScroll: true });
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+    return true;
+  }
   const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
   function ouvirPergunta() {
     const rec = new Reconhecimento();
@@ -2047,6 +2085,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             : !nuncaEntram.length ? `Para ver tudo, são uns ${aviso.dias} dias.`
               : `Com uns ${aviso.dias} dias, ${entramComDias.length === 1 ? "entra" : "entram"} ${nomesDe(entramComDias)}. ${nomesDe(nuncaEntram)}, nem com mais dias${aviso.pelaEstrada ? ": a estrada até lá passaria do limite" : ""}.`;
       const nome = semTraducao ? "regiões" : "cidades";
+      // P11-A: antes da primeira parada, a estrada em traço e um começo pronto com as 2 primeiras cidades.
+      const roteiroVazio = () => {
+        const inicio = pais.cidades.slice(0, 2);
+        const obrig = pais.lugares.filter((c) => inicio.includes(c.cidade)).flatMap((c) => c.itens).filter((l) => l.prioridade === "obrigatorio").length;
+        const lista = inicio.map(esc).join(" e ");
+        return `<div class="estado-vazio" id="roteiro-vazio">${arteVazio("roteiro")}
+            <h2>A estrada te espera</h2>
+            <p>Escolha acima por onde começar ou comece por ${lista}${obrig ? `: ${obrig === 1 ? "1 lugar" : `${obrig} lugares`} que ninguém deveria perder` : ""}.</p>
+            <div class="vazio-acoes"><button class="btn-cta" data-acao="roteiro-comecar" aria-label="Montar meu primeiro roteiro por ${lista}">Montar meu primeiro roteiro</button></div>
+          </div>`;
+      };
       const historia = (l) => pontos().filter((g) => g.lugar === l.nome).map((g) => `<a class="voltar" href="#/guia/${g.id}">Conhecer a história →</a>`).join("");
       // Para o jantar, uma comida da região (ou do país), sem repetir entre as noites.
       const comidas = (cidade) => pais.comidas.filter((c) => !c.regioes || c.regioes.includes(cidade));
@@ -2237,7 +2286,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         ${listaSalvos}
         <div class="filtros roteiro-modos" role="group" aria-label="Como montar o roteiro">${modo("auto", "Montar pra mim")}${modo("meu", `Do meu jeito${meus.size ? ` (${meus.size})` : ""}`)}</div>
         ${meuVazio ? `<p class="frase-dica roteiro-aviso">${ico("dica")}<span>Você ainda não marcou nenhum lugar com Quero ir. Enquanto isso, ${r ? "este é o roteiro do <strong>Montar pra mim</strong>" : `o <strong>Montar pra mim</strong> monta um para você: escolha as ${nome} abaixo`}. Toque num lugar e em Quero ir (aqui, em <a href="#/guia">Perto de você</a> ou em <a href="#/lugares">Lugares</a>) para montar do seu jeito.</span></p>` : ""}
-        ${!r ? `${ajustes}<p class="vazio">Toque em uma ou mais ${nome} para começar.</p>` : `
+        ${!r ? `${ajustes}${meu ? `<p class="vazio">Toque em uma ou mais ${nome} para começar.</p>` : roteiroVazio()}` : `
           <details class="item roteiro-ajustes" data-chave="ajustes" ${aberto("ajustes")}>
             <summary><span class="roteiro-resumo">${esc(resumo)}</span><span class="roteiro-ajustar">Ajustar</span></summary>
             ${ajustes}
@@ -2395,7 +2444,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </div>
           <p class="capa-selo"><strong>${coladas}</strong><small>de ${todos.length}</small></p>
         </section>
-        <p class="lead">Marque com “Já fui” os lugares que você conheceu ${esc(doNome)} e cole as figurinhas. Fica só neste aparelho.</p>
+        ${coladas ? `<p class="lead">Marque com “Já fui” os lugares que você conheceu ${esc(doNome)} e cole as figurinhas. Fica só neste aparelho.</p>` : `
+        <div class="estado-vazio compacto" id="album-vazio">
+          <h2>Seu álbum ainda não tem figurinhas</h2>
+          <p>Quando visitar um lugar, toque em Já fui e ele vira figurinha. São ${plural(todos.length, "lugar", "lugares")} no álbum ${esc(doNome)}. Fica só neste aparelho.</p>
+          <div class="vazio-acoes"><a class="btn-cta" href="#/guia">Ver o que está perto</a></div>
+        </div>`}
         <div class="filtros" role="group" aria-label="Nível do álbum">${NIVEIS_ALBUM.map(([id, rotulo]) => `
           <button class="btn ${id === nivel[0] ? "on" : ""}" data-acao="album-nivel" data-nivel="${id}" aria-pressed="${id === nivel[0]}">${rotulo}</button>`).join("")}
         </div>
@@ -2435,8 +2489,18 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           .filter((x) => normal([x.titulo, x.nome, x.texto].filter(Boolean).join(" ")).includes(t))
           .map((x) => ({ h, x })));
       const lugaresAchados = pontos().filter((g) => normal([g.lugar, g.resumo, ...g.historia].join(" ")).includes(t));
+      // P11-A: sem resultado, o GuIA vem primeiro (já com a palavra buscada) e, sem internet, 3 situações reais.
+      if (!achou.length && !lugaresAchados.length && !naHistoria.length) {
+        const sugestoes = pais.situacoes.slice(0, 3);
+        return `<div class="estado-vazio largo" id="sem-resultado">${arteVazio("busca")}
+            <h1>Nada para “${esc(termo)}”</h1>
+            ${temSecao.ia ? `<div class="vazio-acoes"><button class="btn-cta" data-acao="busca-guia" data-q="${esc(termo)}" aria-label="Perguntar ao GuIA sobre ${esc(termo)}">${ico("guia")}<span>Perguntar ao GuIA</span></button></div>
+            <p>O GuIA responde com internet. Sem internet, comece por uma situação:</p>` : `<p>Tente outra palavra ou comece por uma situação:</p>`}
+            <div class="sugestoes">${sugestoes.map((s) => `<button data-acao="busca-situacao" data-id="${esc(s.id)}">${esc(s.titulo)}</button>`).join("")}</div>
+          </div>`;
+      }
       return `<h1>Resultados para “${esc(termo)}”</h1>
-        <p class="lead">${achou.length} frase(s) · ${lugaresAchados.length} lugar(es) · ${naHistoria.length} na História</p>
+        <p class="lead">${[plural(achou.length, semTraducao ? "expressão" : "frase", semTraducao ? "expressões" : "frases"), plural(lugaresAchados.length, "lugar", "lugares"), `${naHistoria.length} na História`].join(" · ")}</p>
         ${lugaresAchados.length ? `<div class="tabela">${lugaresAchados.map((g) => `
           <a class="item ponto" href="#/guia/${g.id}">
             <span class="emoji" aria-hidden="true">${lugarDo(g).icone}</span>
@@ -2446,8 +2510,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         ${naHistoria.length ? `<h2>Na História</h2><div class="tabela">${naHistoria.map(({ h, x }) => `
           <a class="item ponto" href="#/historia/${h.id}">
             <span class="ponto-texto"><strong>${destacar(x.titulo || x.nome)}</strong><small class="suave">${destacar(x.texto)}</small><small class="ponto-dist">${esc(h.titulo)}</small></span>
-          </a>`).join("")}</div>` : ""}
-        ${achou.length || lugaresAchados.length || naHistoria.length ? "" : `<p class="vazio">Nada encontrado. Tente outra palavra${semTraducao ? "" : ", em português ou espanhol"}.</p>`}`;
+          </a>`).join("")}</div>` : ""}`;
     },
   };
 
@@ -2599,6 +2662,37 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       pedidoInstalar.prompt();
       pedidoInstalar = null;
       render();
+      return;
+    }
+    // "Agora não": some até a próxima abertura do app, sem gravar nada. O foco vai para o título da tela.
+    if (b.dataset.acao === "instalar-depois") {
+      instalarDispensado = true;
+      render();
+      const h = main.querySelector("h1");
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      return avisar("Tudo bem. O convite volta quando você abrir o Viajador de novo.");
+    }
+    // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
+    if (b.dataset.acao === "busca-guia") {
+      const q = b.dataset.q;
+      $("#busca").value = "";
+      perguntaPendente = q;
+      if (location.hash === "#/ia") { render(); preencherPergunta(); } else location.hash = "#/ia";
+      return;
+    }
+    if (b.dataset.acao === "busca-situacao") {
+      $("#busca").value = "";
+      const alvo = `#/s/${b.dataset.id}`;
+      if (location.hash === alvo) { render(); main.focus({ preventScroll: true }); } else location.hash = alvo;
+      return;
+    }
+    // Roteiro vazio (P11-A): começa pelas 2 primeiras cidades, o mesmo que tocar nelas acima.
+    if (b.dataset.acao === "roteiro-comecar") {
+      roteiro.cidades = pais.cidades.slice(0, 2);
+      salvarRoteiro();
+      render();
+      const alvo = main.querySelector(".roteiro-ajustes summary") || main.querySelector("h1");
+      if (alvo) alvo.focus({ preventScroll: true });
       return;
     }
     if (b.dataset.acao === "quiz-responder") {
@@ -3009,7 +3103,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#busca").value = "";
     render();
     window.scrollTo(0, 0);
-    main.focus({ preventScroll: true });
+    if (!preencherPergunta()) main.focus({ preventScroll: true });
   });
   $("#pular").addEventListener("click", (e) => {
     e.preventDefault();
