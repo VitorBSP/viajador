@@ -55,6 +55,9 @@ jobs:
       # tests/ não entra em _site: a etapa abaixo copia só os arquivos publicáveis.
       - name: Logic tests
         run: node --test tests/*.test.mjs
+      # Testes do scripts/sync_acervo.py com fixture falsa (não precisa do repo privado de pacotes).
+      - name: Sync tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Prepare site (only publishable files)
         run: |
           mkdir _site

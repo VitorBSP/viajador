@@ -112,3 +112,15 @@ Ainda só do Uruguai, no backend:
 `historias[].base` é o `id` de outra história. A página mostra primeiro a região e depois, em "Vale para o estado todo", os costumes e as datas da base. No RS, a primeira história é o estado e as 8 regiões apontam para ela.
 
 `regioes` em `girias`, `ditados` e `comidas` deve usar nomes de `cidades`. Em `comidas`, o filtro de cidade da aba Lugares esconde as comidas de outras regiões.
+
+## Países gerados pelo Atlas (`ar`, `sp`)
+
+`data/ar.js` e `data/sp.js` não são editados à mão: vêm dos pacotes de `VitorBSP/duckai-viajador-packs` (repositório privado, só leitura) pelo `scripts/sync_acervo.py`, que confere o `manifest.json`, o tamanho e o SHA-256 de cada pacote e a licença e o prefixo (`ar-*`, `sp-*`) de cada mídia antes de escrever qualquer arquivo. Campos do pacote que este schema não tem (`id`, `topico_id`, `dificuldade` e `fontes` das perguntas, `fontes` do país) ficam de fora e aparecem no relatório do script.
+
+```bash
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs           # só confere
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs --gerar   # escreve data/ e img/arte/
+python3 -m unittest discover -s tests -p 'test_*.py'                     # testes do sync, com pacote falso
+```
+
+Incluir o país em `index.html` e no `sw.js` e subir a versão continua manual. Para corrigir um texto, corrija no acervo do Atlas e rode o sync de novo.
