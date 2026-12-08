@@ -309,6 +309,7 @@
     $("#mostrar-es").textContent = f.es;
     $("#mostrar-pr").textContent = f.pr || "";
     $("#mostrar-pt").textContent = f.pt;
+    $("#mostrar-lenta").setAttribute("aria-pressed", String(vozLenta));
     $("#mostrar").hidden = false;
     aplicarEscala();
     $("#topo").inert = main.inert = $("#pular").inert = true;
@@ -415,11 +416,16 @@
   const extrasFrase = (f) => `${f.dica ? `<p class="fl-dica">${ico("dica")}<span>${destacar(f.dica)}</span></p>` : ""}
       ${f.ex ? `<p class="fl-dica">${ico("balao")}<span>Ex.: <span ${semTraducao ? "" : `lang="${LANG}"`}>${destacar(f.ex)}</span></span></p>` : ""}
       ${f.regioes ? `<p class="fl-regioes">${ico("alfinete")}${f.regioes.map(esc).join(" · ")}</p>` : ""}`;
-  function falarTela(s) {
+  // Também serve a Gírias, Ditados e cada Conversa (P07-C): mesma lista, mesmo painel. `o.temas` troca o índice
+  // (as conversas, na conversa aberta; [] para nenhum), `o.sub` é a linha sob o título e `o.depois` vem após a lista.
+  function falarTela(s, o = {}) {
+    const ehSituacao = o.temas === undefined;
+    const listaTemas = ehSituacao ? pais.situacoes.map((x) => ({ id: x.id, href: `#/s/${x.id}`, titulo: x.titulo, qtd: x.frases.length, icone: x.icone })) : o.temas;
+    const rotTemas = o.rotuloTemas || (semTraducao ? "Temas" : "Situações");
     const { botoes, itens } = porRegiao(s.frases);
     falarSel = Math.min(falarSel, Math.max(0, itens.length - 1));
     const palavra = semTraducao ? plural(itens.length, "palavra", "palavras") : plural(itens.length, "frase", "frases");
-    const linhas = itens.map((f, n) => {
+    const linha = (f, n) => {
       const i = vistas.push(f) - 1;
       const tem = !semTraducao || f.dica || f.ex || f.regioes;
       const aberta = falarAberta === n;
@@ -435,7 +441,14 @@
             ${semTraducao ? "" : `<div class="fl-acoes"><button class="fl-acao primaria" data-acao="mostrar" data-i="${i}">${ico("mostrar")}Mostrar</button>${btnOuvirF(i, f)}${btnSalvarF(i, f)}</div>`}
           </div>` : ""}
         </li>`;
-    }).join("");
+    };
+    // Conversa: as frases em blocos por etapa, cada um com o seu título.
+    let linhas;
+    if (itens.some((f) => f.passo)) {
+      const blocos = [];
+      itens.forEach((f, n) => { const ult = blocos[blocos.length - 1]; if (!ult || ult.passo !== f.passo) blocos.push({ passo: f.passo, html: [] }); blocos[blocos.length - 1].html.push(linha(f, n)); });
+      linhas = blocos.map((b) => `<h2 class="fl-passo">${esc(b.passo)}</h2><ul class="fl-linhas">${b.html.join("")}</ul>`).join("");
+    } else linhas = `<ul class="fl-linhas">${itens.map(linha).join("")}</ul>`;
     const sel = itens[falarSel];
     const iSel = sel ? vistas.push(sel) - 1 : -1;
     const previa = !semTraducao && sel ? `<aside class="fl-previa" aria-label="Alto contraste">
@@ -447,27 +460,30 @@
         <div class="fl-acoes">${btnOuvirF(iSel, sel, false, true)}<button class="fl-acao" data-acao="mostrar" data-i="${iSel}">${ico("mostrar")}Tela cheia</button>${btnSalvarF(iSel, sel)}</div>
       </aside>` : "";
     const conversor = moedaCfg ? `<a class="fl-conversor" href="#/conversor">${ico("moeda")}<span><strong>Conversor ${esc(moedaCfg.codigo)} e R$</strong> · sem internet${moedaCfg.gorjeta ? ` · gorjeta de ${moedaCfg.gorjeta}%` : ""}</span></a>` : "";
-    const temas = pais.situacoes.map((x) => `<a class="fl-tema" href="#/s/${esc(x.id)}" ${x.id === s.id ? 'aria-current="true"' : ""}>${iconeTema(x.id, x.icone, "fl-tema-ico")}<span>${esc(x.titulo)}</span><span class="fl-qtd">${x.frases.length}</span></a>`).join("");
+    const temas = listaTemas.map((x) => `<a class="fl-tema" href="${esc(x.href)}" ${x.id === s.id ? 'aria-current="true"' : ""}>${iconeTema(x.id, x.icone, "fl-tema-ico")}<span>${esc(x.titulo)}</span><span class="fl-qtd">${x.qtd}</span></a>`).join("");
+    const comLado = listaTemas.length > 0;
     return `<div class="falar ${semTraducao ? "sem-trad" : ""}">
-        ${semTraducao ? "" : rapidas()}
-        <div class="fl-grade">
-          <aside class="fl-lado" aria-label="${semTraducao ? "Temas" : "Conversor e situações"}">
-            ${semTraducao ? "" : conversor}
-            <nav class="fl-indice" aria-label="${semTraducao ? "Temas" : "Situações"}">${temas}</nav>
-          </aside>
+        ${semTraducao || !ehSituacao ? "" : rapidas()}
+        ${o.voltar || ""}
+        <div class="fl-grade ${comLado ? "" : "sem-lado"}">
+          ${comLado ? `<aside class="fl-lado" aria-label="${ehSituacao && !semTraducao ? "Conversor e situações" : rotTemas}">
+            ${semTraducao || !ehSituacao ? "" : conversor}
+            <nav class="fl-indice" aria-label="${rotTemas}">${temas}</nav>
+          </aside>` : ""}
           <section class="fl-lista" aria-labelledby="fl-titulo">
-            <div class="fl-temas-cel"><nav class="fl-temas" aria-label="${semTraducao ? "Temas" : "Situações"}">${temas}</nav></div>
+            ${comLado ? `<div class="fl-temas-cel"><nav class="fl-temas" aria-label="${rotTemas}">${temas}</nav></div>` : ""}
             <div class="fl-cab">
               <h1 class="fl-h" id="fl-titulo">${esc(s.titulo)}</h1>
               <div class="fl-cab-dir"><p class="fl-total">${palavra}</p>${semTraducao ? "" : `<button class="fl-acao fl-leve" data-acao="voz-lenta" aria-pressed="${vozLenta}">${ico("relogio")}Voz lenta</button>`}</div>
             </div>
+            ${o.sub ? `<p class="fl-sub">${esc(o.sub)}</p>` : ""}
             ${botoes}
-            <ul class="fl-linhas">${linhas}</ul>
+            ${linhas}
           </section>
           ${previa}
         </div>
-        <p class="fl-intro">${esc(pais.intro)}</p>
-        ${instalar()}
+        ${o.depois || ""}
+        ${ehSituacao ? `<p class="fl-intro">${esc(pais.intro)}</p>${instalar()}` : ""}
       </div>`;
   }
 
@@ -1505,6 +1521,22 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     avisar("Pode falar…");
   }
 
+  // Falsos amigos, no fim de Ditados (o "⚠️" do dado vira o ícone de aviso).
+  function falsosAmigos() {
+    if (!(pais.falsosAmigos || []).length) return "";
+    return `<section class="fl-falsos" aria-labelledby="falsos-h">
+        <h2 class="fl-h fl-falsos-h" id="falsos-h">Cuidado: falsos amigos</h2>
+        <p class="fl-sub">${semTraducao ? "Palavras que existem no resto do Brasil, mas aqui querem dizer outra coisa." : "Palavras parecidas com o português, mas com outro sentido."}</p>
+        <div class="tabela">${pais.falsosAmigos.map((f) => `
+          <div class="item">
+            <h3 lang="${LANG}">${esc(f.es)}</h3>
+            <p class="${f.pt.startsWith("⚠️") ? "alerta" : ""}">= ${f.pt.startsWith("⚠️") ? `<span class="falso-aviso">${ico("aviso")}</span>${esc(f.pt.replace(/^⚠️\s*/u, ""))}` : esc(f.pt)}</p>
+            <p class="suave">Não é: ${esc(f.errado)}</p>
+          </div>`).join("")}
+        </div>
+      </section>`;
+  }
+
   const telas = {
     ia() {
       const sugestoes = pais.sugestoesIA || ["O que tem de interessante perto de mim?", "Como peço a conta?", "Que gírias eu preciso saber?", `Me conta como nasceu ${comArtigo}`];
@@ -2050,22 +2082,24 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     },
     conversas(id) {
       const c = (pais.conversas || []).find((x) => x.id === id);
+      // P07-C: o índice vira cartões com o ícone de traço; a conversa aberta usa a lista do Falar, em blocos por etapa.
       if (!c) {
-        return `<h1>Conversas prontas</h1>
-          <p class="lead">O que dizer e o que vão te responder, na ordem em que acontece.</p>
-          <div class="grade">${(pais.conversas || []).map((x, i) => `
-            <a class="categoria" style="--cor:${corDoIndice(i + 5)}" href="#/conversas/${x.id}">
-              ${iconeTema(x.id, x.icone)}
-              <strong>${esc(x.titulo)}</strong>
-              <small>${x.passos.length} etapas</small>
-            </a>`).join("")}
-          </div>`;
+        return `<div class="falar fl-conversas-tela">
+          <h1 class="fl-h">Conversas prontas</h1>
+          <p class="fl-sub">O que dizer e o que vão te responder, na ordem em que acontece.</p>
+          <div class="fl-conversas">${(pais.conversas || []).map((x) => `
+            <a class="fl-tema fl-conversa" href="#/conversas/${esc(x.id)}">${iconeTema(x.id, x.icone, "fl-tema-ico")}<span>${esc(x.titulo)}</span><span class="fl-qtd">${plural(x.passos.length, "etapa", "etapas")}</span></a>`).join("")}
+          </div>
+        </div>`;
       }
-      return `<a class="voltar" href="#/conversas">← Conversas</a>
-        ${tituloTema(c.id, c.icone, c.titulo)}
-        ${c.passos.map((p) => `
-          <h2>${esc(p.titulo)}</h2>
-          ${lista(p.es.map((es) => todas.find((f) => f.es === es)).filter(Boolean))}`).join("")}`;
+      const frases = [];
+      c.passos.forEach((p) => p.es.forEach((es) => { const f = todas.find((x) => x.es === es); if (f) frases.push({ ...f, passo: p.titulo }); }));
+      return falarTela({ id: c.id, titulo: c.titulo, frases }, {
+        temas: (pais.conversas || []).map((x) => ({ id: x.id, href: `#/conversas/${x.id}`, titulo: x.titulo, qtd: x.passos.length, icone: x.icone })),
+        rotuloTemas: "Conversas",
+        voltar: `<a class="voltar fl-voltar" href="#/conversas">${ico("voltar")}Conversas</a>`,
+        sub: "O que dizer e o que vão te responder, na ordem em que acontece.",
+      });
     },
     preparar() {
       return `<h1>Preparar a viagem</h1>
@@ -2127,28 +2161,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </div>`).join("")}
         </div>`;
     },
+    // P07-C: Gírias e Ditados na mesma lista do Falar (linha que abre, Ouvir ao lado, painel no PC).
     girias() {
-      const { botoes, itens } = porRegiao(pais.girias);
-      return `<h1>Gírias ${esc(doNome)}</h1>
-        <p class="lead">Para entender a conversa (e soltar uma de vez em quando).</p>
-        ${botoes}
-        ${lista(itens.map(giriaFrase))}`;
+      return falarTela({ id: "girias", titulo: `Gírias ${doNome}`, frases: pais.girias.map(giriaFrase) }, { temas: [], sub: "Para entender a conversa (e soltar uma de vez em quando)." });
     },
     ditados() {
-      const { botoes, itens } = porRegiao(pais.ditados);
-      return `<h1>Ditados e expressões</h1>
-        <p class="lead">Frases feitas que você vai ouvir por aí.</p>
-        ${botoes}
-        ${lista(itens.map(ditadoFrase))}
-        <h2>Cuidado: falsos amigos</h2>
-        <p class="lead">${semTraducao ? "Palavras que existem no resto do Brasil, mas aqui querem dizer outra coisa." : "Palavras parecidas com o português, mas com outro sentido."}</p>
-        <div class="tabela">${pais.falsosAmigos.map((f) => `
-          <div class="item">
-            <h3 lang="${LANG}">${esc(f.es)}</h3>
-            <p class="${f.pt.startsWith("⚠️") ? "alerta" : ""}">= ${f.pt.startsWith("⚠️") ? `<span class="falso-aviso">${ico("aviso")}</span>${esc(f.pt.replace(/^⚠️\s*/u, ""))}` : esc(f.pt)}</p>
-            <p class="suave">Não é: ${esc(f.errado)}</p>
-          </div>`).join("")}
-        </div>`;
+      return falarTela({ id: "ditados", titulo: "Ditados e expressões", frases: pais.ditados.map(ditadoFrase) }, { temas: [], sub: "Frases feitas que você vai ouvir por aí.", depois: falsosAmigos() });
     },
     dicas() {
       return `<h1>${semTraducao ? "Jeito de falar" : "Pronúncia sem sufoco"}</h1>
@@ -3218,13 +3236,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
     if (b.dataset.acao === "busca-guia") {
       const q = b.dataset.q;
-      $("#busca").value = "";
+      fecharBusca(false);
       perguntaPendente = q;
       if (location.hash === "#/ia") { render(); preencherPergunta(); } else location.hash = "#/ia";
       return;
     }
     if (b.dataset.acao === "busca-situacao") {
-      $("#busca").value = "";
+      fecharBusca(false);
       const alvo = `#/s/${b.dataset.id}`;
       if (location.hash === alvo) { render(); main.focus({ preventScroll: true }); } else location.hash = alvo;
       return;
@@ -3687,6 +3705,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (b.dataset.acao === "voz-lenta") {
       vozLenta = !vozLenta;
       main.querySelectorAll('[data-acao="voz-lenta"]').forEach((x) => x.setAttribute("aria-pressed", vozLenta));
+      $("#mostrar-lenta").setAttribute("aria-pressed", String(vozLenta));
       return avisar(vozLenta ? "Voz lenta ligada" : "Voz lenta desligada");
     }
     const f = vistas[+b.dataset.i];
@@ -3747,6 +3766,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   $("#mostrar-mais").addEventListener("click", () => mudarEscala(1));
   $("#mostrar-girar").addEventListener("click", () => girar(!$("#mostrar").classList.contains("girada")));
   $("#mostrar-ouvir").addEventListener("click", () => falar(fraseAberta.es));
+  // Voz lenta também na tela cheia (P07-C): o mesmo ajuste da lista, que vale até fechar o app.
+  $("#mostrar-lenta").addEventListener("click", () => {
+    vozLenta = !vozLenta;
+    $("#mostrar-lenta").setAttribute("aria-pressed", String(vozLenta));
+    main.querySelectorAll('[data-acao="voz-lenta"]').forEach((x) => x.setAttribute("aria-pressed", vozLenta));
+  });
   $("#mostrar").addEventListener("click", (e) => { if (e.target.id === "mostrar") fecharMostrar(); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -3805,6 +3830,69 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   });
 
   $("#busca").addEventListener("input", render);
+  // Busca na lupa (Onda 1): a lupa abre a linha do campo logo abaixo do topo; fechar limpa o termo.
+  const btnBusca = $("#btn-busca");
+  const linhaBusca = $("#busca-linha");
+  // Busca por voz (P07-C): só onde há reconhecimento de fala; o que for ouvido entra no campo e busca na hora.
+  const btnVoz = $("#btn-voz");
+  let ouvindoBusca = null;
+  let dicaBusca = "";
+  function marcarOuvindo(on) {
+    btnVoz.setAttribute("aria-pressed", String(on));
+    btnVoz.setAttribute("aria-label", on ? "Parar de ouvir" : "Buscar falando");
+    if (on) { dicaBusca = $("#busca").placeholder; $("#busca").placeholder = "Ouvindo… fale a palavra"; }
+    else if (dicaBusca) $("#busca").placeholder = dicaBusca;
+  }
+  if (btnVoz && Reconhecimento) {
+    btnVoz.hidden = false;
+    btnVoz.addEventListener("click", () => {
+      if (ouvindoBusca) { ouvindoBusca.stop(); return; }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      const r = new Reconhecimento();
+      r.lang = "pt-BR";
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+      ouvindoBusca = r;
+      marcarOuvindo(true);
+      r.onresult = (e) => {
+        const txt = (e.results[0] && e.results[0][0] ? e.results[0][0].transcript : "").trim();
+        if (!txt) return;
+        $("#busca").value = txt;
+        render();
+        $("#busca").focus({ preventScroll: true });
+      };
+      r.onerror = (e) => avisar(e.error === "not-allowed" ? "Sem permissão para o microfone. Digite a busca." : e.error === "network" ? "A busca por voz precisa de internet. Digite a busca." : "Não deu para ouvir. Tente de novo ou digite.");
+      r.onend = () => { ouvindoBusca = null; marcarOuvindo(false); };
+      try { r.start(); } catch (e) { ouvindoBusca = null; marcarOuvindo(false); }
+    });
+  }
+  function fecharBusca(devolverFoco) {
+    if (ouvindoBusca) { try { ouvindoBusca.abort(); } catch (e) {} }
+    const tinha = $("#busca").value;
+    $("#busca").value = "";
+    if (linhaBusca) linhaBusca.hidden = true;
+    if (btnBusca) btnBusca.setAttribute("aria-expanded", "false");
+    if (devolverFoco && btnBusca) btnBusca.focus({ preventScroll: true });
+    return tinha;
+  }
+  if (btnBusca && linhaBusca) {
+    btnBusca.addEventListener("click", () => {
+      if (!linhaBusca.hidden) { if (fecharBusca(true)) render(); return; }
+      linhaBusca.hidden = false;
+      btnBusca.setAttribute("aria-expanded", "true");
+      $("#busca").focus();
+    });
+    $("#busca").addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (fecharBusca(true)) render();
+    });
+  }
+  // Altura real do topo (muda com a linha da busca e com a quebra dos pilares): as colunas fixas e a âncora usam --topo-h.
+  const topo = $("#topo");
+  const medirTopo = () => document.documentElement.style.setProperty("--topo-h", `${Math.round(topo.getBoundingClientRect().height)}px`);
+  if (topo && typeof ResizeObserver === "function") new ResizeObserver(medirTopo).observe(topo);
   window.addEventListener("hashchange", () => {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     pararOnda();
@@ -3818,7 +3906,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     lendoId = null;
     placarOnline = {};
     placarFalhou = {};
-    $("#busca").value = "";
+    fecharBusca(false);
     render();
     window.scrollTo(0, 0);
     if (posAlbum()) return;
@@ -3832,7 +3920,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   $("#topo").addEventListener("click", (e) => {
     const a = e.target.closest("a");
     if (a && $("#busca").value && a.getAttribute("href") === (location.hash || "#/")) {
-      $("#busca").value = "";
+      fecharBusca(false);
       render();
     }
   });
