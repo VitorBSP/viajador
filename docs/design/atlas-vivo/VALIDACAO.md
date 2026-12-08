@@ -299,3 +299,21 @@ Chromium headless + Playwright, HTTP local, sem Service Worker. Script: [`script
   - Depois de tirar um carimbo segurando, a dica some. B e C não mostram a dica.
 - **Arquivo único da Onda 3:** `84/84`.
 - **Limites:** os mesmos de antes. Nenhum arquivo de produção alterado.
+
+## Fase 2 · Integração da P09-A, P11-A no Falar e app da Fase 2 (08/12/2026)
+- **P09-A integrada:** P03-A 138/138 (com P04), P05-A 128/128 (390 e 1440 px, UY/RS, movimento normal e reduzido) e 23/23, P09 556/556.
+  - Segurar 600 ms tira, com vibração (simulada) e `Desfazer`.
+  - Toque curto, Enter ou Espaço oferecem `Tirar do álbum` com o foco no botão; Esc devolve o foco.
+  - A dica some depois do primeiro uso.
+- **P07:** busca sem resultado no padrão P11-A, 78/78 (A/B/C, UY/RS, 390 e 1280 px). Interações P06/P07 60/60.
+- **Aba:** o sublinhado cresce do meio em P05 e P07 (medido: escala menor que 1 logo após o toque e 1 depois).
+- **Matriz visual:** 504/504, em 7 protótipos × 6 larguras (320 a 1440 px) × claro/escuro, sem rolagem lateral, sem texto menor que 13 px acima da dobra, sem `ALL CAPS`, emoji, travessão, fonte mono ou `transition: all`.
+- **Validadores da outra sessão:**
+  - `validar-onda1.mjs`: 144/144, 144/144 (territórios fictícios) e 16/16.
+  - `validar-onda3.mjs`: 144/144, 144/144 e 7/7.
+- **App ([app.html](app.html) e arquivo único):** 62/62 em cada forma, no celular e no PC.
+  - Abre no Explorar, a foto abre a ficha certa e a barra leva às 4 telas com o pilar marcado e o foco no menu.
+  - Trocar para o RS leva Álbum, Falar e ficha junto, sem `Ouvir`/`Mostrar` no RS.
+  - Nada gravado, sem erros de JS.
+- **Não testado:** aparelho real, VoiceOver e TalkBack ligados, vibração real.
+

@@ -355,9 +355,10 @@
     }
     .aba:hover { color: var(--text-primary); }
     .aba[aria-selected="true"] { color: var(--text-primary); font-weight: 700; }
-    /* Troca de aba como na P09-A: o sublinhado acende no lugar (opacidade), sem deslizar */
-    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); opacity: 0; transition: opacity var(--dur) var(--ease); }
-    .aba[aria-selected="true"]::after { opacity: 1; }
+    /* Troca de aba como na P09-A: o sublinhado cresce do meio (só transform) */
+    .aba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transition: transform var(--dur) var(--ease); }
+    .aba[aria-selected="true"]::after { transform: scaleX(1); }
+    @starting-style { .aba[aria-selected="true"]::after { transform: scaleX(0); } }
     .painel { display: grid; gap: 14px; padding-top: 4px; }
     .painel:focus-visible { outline-offset: 6px; border-radius: 4px; }
     .painel p { margin: 0; max-width: 64ch; }

@@ -275,10 +275,10 @@
     }
     .subaba:hover { color: var(--text-primary); }
     .subaba[aria-current="page"] { color: var(--text-primary); font-weight: 700; }
-    /* Troca de aba como na P09-A: o sublinhado acende no lugar (opacidade), sem deslizar */
-    .subaba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); opacity: 0; transition: opacity var(--dur) var(--ease); }
-    .subaba[aria-current="page"]::after { opacity: 1; }
-    @starting-style { .subaba[aria-current="page"]::after { opacity: 0; } }
+    /* Troca de aba como na P09-A: o sublinhado cresce do meio (só transform) */
+    .subaba::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--aba-linha); transform: scaleX(0); transition: transform var(--dur) var(--ease); }
+    .subaba[aria-current="page"]::after { transform: scaleX(1); }
+    @starting-style { .subaba[aria-current="page"]::after { transform: scaleX(0); } }
 
     .busca { position: relative; }
     .busca .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
@@ -370,6 +370,16 @@
     .conversor-link strong { color: var(--action-text); font-weight: 600; }
     .conversor-link .ico { color: var(--territorio); }
     .vazio { display: grid; gap: 10px; justify-items: start; padding: 24px 0; color: var(--text-secondary); }
+    .vazio p { margin: 0; }
+    .vazio-t { color: var(--text-primary); font-family: var(--font-serif); font-size: var(--text-body); font-weight: 700; }
+    .btn-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--brand-passaporte); color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer; transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+    .btn-cta:hover { background: var(--brand-passaporte-hover, #18448C); }
+    .btn-cta:active { transform: scale(.98); }
+    :root[data-tema="escuro"] .btn-cta { background: var(--brand-dourado); color: #101B29; }
+    @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn-cta { background: var(--brand-dourado); color: #101B29; } }
+    .sugestoes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sugestoes button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: var(--text-sm); cursor: pointer; transition: border-color var(--dur) var(--ease); }
+    .sugestoes button:hover { border-color: var(--brand-passaporte); }
     .vazio p { margin: 0; }
     .passo-h { margin: 8px 0 0; font-size: var(--text-body); font-weight: 700; color: var(--text-secondary); }
 
@@ -810,9 +820,13 @@
         const lenta = d.semTrad ? "" : `<button type="button" class="acao acao-leve" data-lenta aria-pressed="${state.lenta}">${ico("lenta")}Voz lenta</button>`;
         return `${voltar}<div class="lista-cab"><h2 class="lista-h" id="lista-h">${titulo}</h2><div class="cab-dir"><p class="lista-qtd num">${L.itens.length} ${d.palavra}</p>${lenta}</div></div>`;
       }
+      // Busca sem resultado (P11-A): Perguntar ao GuIA primeiro; sem internet, 3 situações reais
       function vazioHtml() {
-        return `<div class="vazio"><p>Nada com "${esc(state.busca)}". Tente outra palavra ou pergunte ao GuIA.</p>
-          <button type="button" class="acao" data-pilar="ia">${ico("guia")}Perguntar ao GuIA</button></div>`;
+        const d = dados(), sug = (d.p.situacoes || []).slice(0, 3);
+        return `<div class="vazio vazio-busca" id="sem-resultado"><p class="vazio-t">Nada para "${esc(state.busca)}".</p>
+          <button type="button" class="btn-cta" data-pilar="ia" aria-label="Perguntar ao GuIA sobre ${esc(state.busca)}">${ico("guia")}Perguntar ao GuIA</button>
+          <p>O GuIA responde com internet. Sem internet, comece por uma situação:</p>
+          <div class="sugestoes">${sug.map((x) => `<button type="button" data-sugestao="${esc(x.id)}">${esc(x.titulo)}</button>`).join("")}</div></div>`;
       }
 
       // ---------- A · Cartões ----------
@@ -1115,6 +1129,16 @@
         if (t.closest("[data-ouvir-mostrar]")) { if (fraseMostrar) ouvir(fraseMostrar); return; }
         const aba = t.closest("[data-aba]");
         if (aba) { pararVoz(); state.aba = aba.dataset.aba; state.busca = ""; state.conversa = null; state.idx = 0; state.sel = 0; state.aberto = -1; renderTudo(); focarDepois(`[data-aba="${aba.dataset.aba}"]`); return; }
+        const sug = t.closest("[data-sugestao]");
+        if (sug) {
+          // Sem internet: sai da busca e abre a situação sugerida
+          pararVoz(); state.busca = ""; state.aba = "situacoes"; state.conversa = null; state.tema_id = sug.dataset.sugestao; state.idx = 0; state.sel = 0; state.aberto = -1;
+          renderTudo();
+          const vis = [...document.querySelectorAll(`[data-tema="${CSS.escape(state.tema_id)}"]`)].find((b) => b.offsetParent);
+          if (vis) { vis.focus(); vis.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+          avisar(`${sug.textContent}.`);
+          return;
+        }
         const tema = t.closest("[data-tema]");
         if (tema) {
           pararVoz(); state.tema_id = tema.dataset.tema; state.idx = 0; state.sel = 0; state.aberto = -1; renderArea();
