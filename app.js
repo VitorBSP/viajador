@@ -483,7 +483,7 @@
           ${previa}
         </div>
         ${o.depois || ""}
-        ${ehSituacao ? `<p class="fl-intro">${esc(pais.intro)}</p>${instalar()}` : ""}
+        ${ehSituacao ? `${temSecao.dicas !== false && (pais.pronuncia || []).length ? `<p class="fl-mais"><a href="#/dicas">${semTraducao ? "Jeito de falar daqui" : "Pronúncia sem sufoco"}</a></p>` : ""}${instalar()}` : ""}
       </div>`;
   }
 
@@ -1348,11 +1348,17 @@
     const abas = (PILARES[pilar] || []).filter(([r]) => r === "" || temSecao[r] !== false);
     if (abas.length < 2) return "";
     const atual = rota === "s" ? "" : rota;
+    // Falar (P07-C): abas de texto sublinhado, só as 4 do protótipo. Pronúncia e Conversor ficam em links dentro da tela.
+    if (pilar === "falar") {
+      const fl = abas.filter(([r]) => r !== "dicas" && r !== "conversor");
+      return `<nav class="fl-abas" aria-label="Seções ${semTraducao ? "do Vocabulário" : "do Falar"}">${fl.map(([r, nome]) => `
+      <a href="#/${r}"${r === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
+    }
     return `<nav class="subabas" aria-label="Seções de ${pilar === "falar" ? (semTraducao ? "Vocabulário" : "Falar") : pilar === "explorar" ? "Explorar" : "Álbum"}">${abas.map(([r, nome]) => `
       <a class="subaba ${r === atual ? "ativa" : ""}" href="#/${r}"${r === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
   }
   // Perto de você abre com a foto do destaque e o GuIA com o próprio cabeçalho: nenhum dos dois leva ilustração de capa.
-  const CAPAS = { historia: "historia", futebol: "futebol", quiz: "quiz", conversas: "conversas", lugares: "lugares", girias: "girias", ditados: "ditados", dicas: "dicas", preparar: "preparar", favoritos: "favoritos" };
+  const CAPAS = { historia: "historia", futebol: "futebol", quiz: "quiz", lugares: "lugares", preparar: "preparar", favoritos: "favoritos" };
   const capa = (nome) => `<img class="capa" src="img/arte/${nome}.svg" alt="" aria-hidden="true">`;
   const momentos = (itens) => `<ol class="linha-tempo">${itens.map((m) => `
     <li><span class="linha-data">${esc(m.data)}</span><strong>${esc(m.titulo)}</strong><p class="suave">${esc(m.texto)}</p></li>`).join("")}</ol>`;
@@ -2098,7 +2104,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         temas: (pais.conversas || []).map((x) => ({ id: x.id, href: `#/conversas/${x.id}`, titulo: x.titulo, qtd: x.passos.length, icone: x.icone })),
         rotuloTemas: "Conversas",
         voltar: `<a class="voltar fl-voltar" href="#/conversas">${ico("voltar")}Conversas</a>`,
-        sub: "O que dizer e o que vão te responder, na ordem em que acontece.",
       });
     },
     preparar() {
@@ -2163,14 +2168,15 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     },
     // P07-C: Gírias e Ditados na mesma lista do Falar (linha que abre, Ouvir ao lado, painel no PC).
     girias() {
-      return falarTela({ id: "girias", titulo: `Gírias ${doNome}`, frases: pais.girias.map(giriaFrase) }, { temas: [], sub: "Para entender a conversa (e soltar uma de vez em quando)." });
+      return falarTela({ id: "girias", titulo: `Gírias ${doNome}`, frases: pais.girias.map(giriaFrase) }, { temas: [] });
     },
     ditados() {
-      return falarTela({ id: "ditados", titulo: "Ditados e expressões", frases: pais.ditados.map(ditadoFrase) }, { temas: [], sub: "Frases feitas que você vai ouvir por aí.", depois: falsosAmigos() });
+      return falarTela({ id: "ditados", titulo: "Ditados e expressões", frases: pais.ditados.map(ditadoFrase) }, { temas: [], depois: falsosAmigos() });
     },
     dicas() {
       return `<h1>${semTraducao ? "Jeito de falar" : "Pronúncia sem sufoco"}</h1>
         <p class="lead">${semTraducao ? "Curiosidades do sotaque e do jeito de falar daqui." : "As regras que mais fazem diferença para quem fala português. A sílaba em MAIÚSCULA é a forte."}</p>
+        ${pais.intro ? `<p class="lead">${esc(pais.intro)}</p>` : ""}
         <div class="tabela">${pais.pronuncia.map((p) => `
           <div class="item">
             <h3>${esc(p.regra)}</h3>
