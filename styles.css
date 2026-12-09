@@ -123,8 +123,8 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* Topo claro do Concierge (Onda 1): uma linha só com a marca, os pilares e as ações (lupa e território).
-   A busca abre numa linha logo abaixo. --topo-h é medido em app.js (ResizeObserver); os valores daqui são o ponto de partida. */
+/* Topo claro do Concierge (Onda 1, opção T3): uma linha só com a marca, os pilares e o território, sem busca.
+   A busca fica dentro do Falar (.falar-cabeca). --topo-h é medido em app.js (ResizeObserver); os valores daqui são o ponto de partida. */
 :root { --topo-h: 67px; }
 @media (min-width: 700px) { :root { --topo-h: 109px; } }
 @media (min-width: 960px) { :root { --topo-h: 69px; } }
@@ -139,19 +139,24 @@ button { font: inherit; color: inherit; }
 }
 .topo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; max-width: 760px; margin: 0 auto; }
 .topo-acoes { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.btn-lupa {
-  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 999px;
-  border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+/* Cabeça do Falar fora do <main>: mesma largura e respiro do conteúdo; o <main> logo abaixo começa mais perto. */
+.falar-cabeca { max-width: 760px; margin: 0 auto; padding: 20px 16px 0; }
+.falar-cabeca[hidden] { display: none; }
+.falar-cabeca:not([hidden]) + .conteudo { padding-top: 16px; }
+/* Busca em pílula com o microfone dentro do campo, à direita (protótipo P07-C). */
+.busca-linha { position: relative; }
+.busca-linha:has(.btn-voz:not([hidden])) .busca input { padding-right: 56px; }
+.btn-voz {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--suave); cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.btn-lupa .ico { width: 20px; height: 20px; }
-.btn-lupa:hover { border-color: var(--borda-btn); }
-.btn-lupa[aria-expanded="true"] { background: var(--celeste-claro); border-color: var(--celeste); color: var(--celeste); }
-.btn-lupa[hidden] { display: none; }
-.btn-voz[aria-pressed="true"] { background: var(--brand-passaporte); border-color: var(--brand-passaporte); color: var(--brand-dourado); }
-.busca-linha { display: flex; align-items: center; gap: 8px; max-width: 760px; margin: 10px auto 0; }
-.busca-linha .busca { flex: 1; min-width: 0; }
-.busca-linha[hidden] { display: none; }
+.btn-voz .ico { width: 20px; height: 20px; }
+.btn-voz:hover { background: var(--bg-secondary); color: var(--texto); }
+.btn-voz[hidden] { display: none; }
+.btn-voz[aria-pressed="true"] { background: var(--brand-passaporte); color: #FFFFFF; animation: ouvindo 1.2s var(--ease) infinite alternate; }
+@keyframes ouvindo { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-passaporte) 35%, transparent); } to { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-passaporte) 0%, transparent); } }
 .marca { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--texto); }
 .marca-simbolo { flex: none; width: 32px; height: 32px; fill: none; stroke-linecap: round; }
 .marca-sol { fill: var(--brand-dourado); }
@@ -361,7 +366,7 @@ mark { background: #ffe08a; color: #1b2433; border-radius: 3px; padding: 0 1px; 
 .heroi { margin: 0 0 14px; }
 .heroi img { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: var(--raio); background: var(--linha); }
 .credito { margin: 6px 0 0; font-size: 12px; color: var(--suave); }
-.credito a, .versao a { color: inherit; }
+.credito a { color: inherit; }
 .mini { flex: none; width: 76px; height: 76px; object-fit: cover; border-radius: 12px; background: var(--linha); }
 .lugar-foto { display: block; width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; background: var(--linha); }
 .pessoa { display: flex; gap: 12px; align-items: flex-start; }
@@ -435,7 +440,24 @@ mark { background: #ffe08a; color: #1b2433; border-radius: 3px; padding: 0 1px; 
 @keyframes certo { 50% { transform: scale(1.03); } }
 @keyframes errado { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .quiz-revela, .quiz-opcao.certa, .quiz-opcao.errada, .medalha { animation: none; } }
-.versao { margin-top: 28px; text-align: center; font-size: 13px; color: var(--suave); }
+/* Rodapé F2 + F3: carimbo de passaporte e três colunas, separado do conteúdo por uma linha picotada. */
+.rodape { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px 18px; align-items: start; margin-top: 48px; padding-top: 24px; border-top: 1.5px dashed var(--linha); font-size: 13px; line-height: 1.5; color: var(--suave); }
+.rodape p, .rodape ul { margin: 0; }
+.rodape ul { list-style: none; padding: 0; display: grid; gap: 4px; }
+.rodape a { color: var(--celeste); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rodape a:hover { color: var(--texto); }
+.rodape-carimbo { width: 76px; height: 76px; color: var(--celeste); transform: rotate(-8deg); fill: none; stroke-linecap: round; }
+.rodape-aro { stroke: currentColor; stroke-width: 2.5; }
+.rodape-aro.fino { stroke-width: 1.2; stroke-dasharray: 2 3; }
+.rodape-carimbo text { fill: currentColor; stroke: none; font: 700 10.5px/1 var(--font-sans); letter-spacing: 1.2px; }
+.rodape-carimbo .marca-raios { stroke-width: 2.2; }
+.rodape-estrada { stroke: currentColor; stroke-width: 2.4; }
+.rodape-marca { display: grid; gap: 4px; align-self: center; }
+.rodape-nome { font: 600 1.25rem/1.1 var(--font-serif); letter-spacing: -.02em; color: var(--texto); }
+.rodape-nome span { font: 500 13px/1 var(--font-sans); letter-spacing: 0; color: var(--suave); }
+.rodape-tit { font-weight: 700; color: var(--texto); margin-bottom: 4px !important; }
+@media (max-width: 699px) { .rodape { grid-template-columns: 76px minmax(0, 1fr) minmax(0, .8fr); } .rodape-marca { grid-column: 2 / -1; } .rodape-col { grid-column: 1 / 3; } .rodape-col + .rodape-col { grid-column: 3; } }
+@media (min-width: 700px) { .rodape { grid-template-columns: 96px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; } .rodape-carimbo { width: 96px; height: 96px; } .rodape-col { align-self: start; padding-top: 6px; } }
 .ranking { margin: 8px 0 16px; padding-left: 22px; }
 .ranking li { margin-bottom: 6px; }
 .ranking-nivel { margin-top: 14px; font-size: 16px; }
@@ -1012,7 +1034,7 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 /* PC: topo, abas e conteúdo com a mesma largura, para tudo ficar alinhado. */
 @media (min-width: 1024px) {
   .topo-linha, .conteudo { max-width: 960px; }
-  .busca-linha { max-width: 640px; }
+  .falar-cabeca { max-width: 960px; }
 }
 /* Celular: o seletor de país cabe na mesma linha da marca. */
 @media (max-width: 699px) {
@@ -2059,8 +2081,35 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 .rt-quando { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text-secondary); }
 .rt-quando .ico { width: 16px; height: 16px; color: var(--territorio); }
 .rt-destaque-corpo h3 { margin: 0; font-weight: 400; font-size: var(--text-heading); line-height: 1.12; letter-spacing: -.02em; }
+/* Opção B "Em viagem": barra de progresso do dia, a estrada antes e o botão Cheguei. */
+.rt-segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.rt-segmentos i { height: 6px; border-radius: 999px; background: var(--border-sutil); transition: background-color var(--dur) var(--ease); }
+.rt-segmentos i.feito { background: var(--success); }
+.rt-segmentos i.agora { background: var(--brand-dourado); }
+.rt-meta-dest { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--text-secondary); }
+.rt-meta-dest .rt-estrela { display: inline-flex; align-items: center; gap: 4px; }
+.rt-meta-dest .ico { width: 14px; height: 14px; }
+.rt-antes { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--bg-secondary); font-size: var(--text-sm); }
+.rt-antes .ico { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--territorio); }
+.rt-cheguei {
+  justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 4px; padding: 0 20px;
+  border: 0; border-radius: 999px; background: var(--brand-passaporte); color: #FFFFFF; font-size: var(--text-body); font-weight: 700; cursor: pointer;
+  transition: background-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.rt-cheguei .ico { width: 18px; height: 18px; }
+.rt-cheguei:hover { background: var(--brand-passaporte-hover); }
+.rt-cheguei:active { transform: scale(.98); }
+@media (prefers-color-scheme: dark) { .rt-cheguei { background: var(--brand-dourado); color: #101B29; } .rt-cheguei:hover { background: #F6D88E; } }
+.rt-dia-feito { display: grid; gap: 10px; justify-items: start; padding: 18px; border-radius: 18px; background: var(--success-bg); }
+.rt-dia-feito .rt-segmentos { justify-self: stretch; }
+.rt-dia-feito h3 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: var(--text-heading); color: var(--success); }
+.rt-dia-feito p { margin: 0; }
+.rt-parada.feita .rt-num { background: var(--success); border-color: var(--success); color: var(--bg-elevated); }
+.rt-parada.feita .rt-num .ico { width: 16px; height: 16px; stroke-width: 2.6; }
+.rt-parada.feita .rt-nome { color: var(--text-secondary); }
 @media (min-width: 720px) {
   .rt-destaque { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .rt-cheguei { justify-self: stretch; padding: 0 14px; white-space: nowrap; }
   .rt-destaque-foto { aspect-ratio: auto; height: 100%; min-height: 220px; }
 }
 /* Recolhidos: caminho do dia, sobras, não couberam e Meus roteiros */

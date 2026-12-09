@@ -2190,7 +2190,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       // e "Do meu jeito" (só os lugares marcados com Quero ir, em qualquer cidade).
       const meu = modoMeu();
       const meuVazio = roteiro.modo === "meu" && !meu;
-      const fui = new Set(Object.keys(jaFui));
+      // Lugar marcado com "Cheguei" neste roteiro continua nele, como feito; os outros onde já foi ficam de fora.
+      const chegou = new Set(roteiro.feitos || []);
+      const fui = new Set(Object.keys(jaFui).filter((n) => !chegou.has(n)));
       const meus = new Set(queroIr.filter((n) => lugarPorNome(n)));
       const cidades = pais.cidades.filter((c) => roteiro.cidades.includes(c));
       const daqui = (n) => { const x = lugarPorNome(n); return x && cidades.includes(x.cidade); };
@@ -2361,12 +2363,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const g = fichaDe(l);
         const obrig = l.prioridade === "obrigatorio";
         const certo = diaCerto(l.dica);
-        return `<li class="rt-parada ${obrig ? "obrig" : ""}">
-            <span class="rt-num" aria-hidden="true">${x.n}</span>
+        const feita = Boolean(jaFui[l.nome]);
+        return `<li class="rt-parada ${obrig ? "obrig" : ""} ${feita ? "feita" : ""}">
+            <span class="rt-num" aria-hidden="true">${feita ? ico("check") : x.n}</span>
             <button type="button" class="rt-abre" id="${id}" data-acao="rt-parada" data-lugar="${esc(l.nome)}" aria-expanded="${open}" aria-controls="${id}-mais">
               <span class="rt-foto">${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ico("alfinete")}</span>
               <span class="rt-texto">
-                <span class="rt-nome"><span class="sr">Parada ${x.n}: </span><span lang="${LANG}">${esc(l.nome)}</span>${trocados.has(l.nome) ? `<span class="rt-troca">, sua troca</span>` : ""}</span>
+                <span class="rt-nome"><span class="sr">Parada ${x.n}${feita ? ", já fui" : ""}: </span><span lang="${LANG}">${esc(l.nome)}</span>${trocados.has(l.nome) ? `<span class="rt-troca">, sua troca</span>` : ""}</span>
                 <span class="rt-meta"><span>${tempoDe(x.y.min)}</span>${x.km !== undefined ? `<span>${x.km < 0.05 ? "ao lado da anterior" : `${formatarDist(x.km)} da anterior`}</span>` : ""}${obrig ? `<span class="rt-estrela">${ico("estrela")}Obrigatório</span>` : ""}</span>
                 ${certo ? `<span class="rt-dia-certo">${ico("calendario")}${certo}</span>` : ""}
               </span>
@@ -2391,21 +2394,38 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const extra = (ex) => (!ex ? "" : ex.tipo === "jantar"
         ? `<li class="rt-trecho">${ico("talheres")}<span><strong>Jantar${ex.comida ? `: <span lang="${LANG}">${esc(ex.comida.nome)}</span>` : ""}</strong></span></li>`
         : `<li class="rt-trecho">${ico("relogio")}<span><strong>Tempo livre</strong></span></li>`);
-      // Destaque de cada dia: a obrigatória com foto, senão a primeira com foto.
+      // Destaque de cada dia (P04, opção B "Em viagem"): a próxima parada que falta, com "Cheguei" para marcar Já fui.
+      // Com o dia todo feito, o cartão vira "Dia completo" e leva ao dia seguinte.
+      const estradaAntes = (dia, x) => {
+        for (const tu of dia.turnos) for (const it of tu.itens) if (it.tipo === "estrada" && it.y.ate && it.y.ate.l.nome === x.y.l.nome) return it.y.estrada;
+        return null;
+      };
       const destaque = (dia) => {
-        if (!dia.paradas.length) return "";
-        const x = dia.paradas.find((q) => q.y.l.prioridade === "obrigatorio" && fotoDoLugar(q.y.l)) || dia.paradas.find((q) => fotoDoLugar(q.y.l)) || dia.paradas[0];
-        const l = x.y.l;
+        const ps = dia.paradas;
+        if (!ps.length) return "";
+        const prox = ps.find((q) => !jaFui[q.y.l.nome]);
+        const feitas = ps.filter((q) => jaFui[q.y.l.nome]).length;
+        const barra = `<div class="rt-segmentos" aria-hidden="true">${ps.map((q) => `<i class="${jaFui[q.y.l.nome] ? "feito" : q === prox ? "agora" : ""}"></i>`).join("")}</div>`;
+        if (!prox) {
+          const seguinte = diasR.find((d) => d.i === dia.i + 1);
+          return `<div class="rt-dia-feito">${barra}<h3>Dia ${dia.i + 1} completo</h3><p>${feitas === 1 ? "1 lugar foi" : `${feitas} lugares foram`} para ${NOME_ALBUM}.</p>${seguinte ? `<button type="button" class="btn-sec" data-acao="rt-ir-dia" data-dia="${seguinte.i}">Ir para o Dia ${seguinte.i + 1}${ico("seta")}</button>` : ""}</div>`;
+        }
+        const l = prox.y.l;
         const f = fotoDoLugar(l);
         const certo = diaCerto(l.dica);
-        const rot = TURNOS.find((t) => t[0] === x.turno);
+        const rot = TURNOS.find((t) => t[0] === prox.turno);
+        const antes = estradaAntes(dia, prox);
         return `<article class="rt-destaque" aria-labelledby="rt-dest-${dia.i}">
             <div class="rt-destaque-foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ico("alfinete")}</div>
             <div class="rt-destaque-corpo">
-              <p class="rt-quando">${ico(x.turno)}${rot ? rot[1] : ""} · ${tempoDe(x.y.min)}</p>
+              ${barra}
+              <p class="rt-quando">${ico(prox.turno)}Próxima parada · ${rot ? rot[1] : ""} · ${prox.n} de ${ps.length}</p>
               <h3 id="rt-dest-${dia.i}" lang="${LANG}">${esc(l.nome)}</h3>
+              <p class="rt-meta-dest">${tempoDe(prox.y.min)}${l.prioridade === "obrigatorio" ? ` · <span class="rt-estrela">${ico("estrela")}Obrigatório</span>` : ""}</p>
+              ${antes ? `<p class="rt-antes">${ico("carro")}<span>Antes: ${formatarTempo(antes.min)} de estrada, cerca de ${antes.km} km.</span></p>` : ""}
               <p class="rt-dica">${esc(l.dica)}</p>
               ${certo ? `<p class="rt-dia-certo">${ico("calendario")}${certo}</p>` : ""}
+              <button type="button" class="btn-capa rt-cheguei" data-acao="rt-cheguei" data-lugar="${esc(l.nome)}" data-dia="${dia.i}">${ico("check")}Cheguei: marcar Já fui</button>
             </div>
           </article>`;
       };
@@ -2690,6 +2710,19 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     },
   };
 
+  // Rodapé (F2 com as colunas do F3): o carimbo de passaporte da marca e o que vale saber sobre o app.
+  const rodape = () => `<footer class="rodape" aria-label="Sobre o Viajador">
+      <svg class="rodape-carimbo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <defs><path id="rodape-arco" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/></defs>
+        <circle cx="60" cy="60" r="56" class="rodape-aro"/><circle cx="60" cy="60" r="33" class="rodape-aro fino"/>
+        <text><textPath href="#rodape-arco">Viajador · funciona sem internet · ${VERSAO_APP} ·</textPath></text>
+        <g transform="translate(38 36) scale(.9167)"><path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/><g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g class="rodape-estrada"><path d="M5.5 26.5H42.5"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></g>
+      </svg>
+      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul. O que você marca fica neste aparelho.</p></div>
+      <div class="rodape-col"><p class="rodape-tit">Neste aparelho</p><ul><li>Frases e áudio sem internet</li><li>Voz do próprio aparelho</li><li>Sem rastreadores</li></ul></div>
+      <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
+    </footer>`;
+
   function render() {
     vistas = [];
     const termo = $("#busca").value.trim();
@@ -2707,7 +2740,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Sub-abas só nas telas principais; nas de detalhe (lugar, capítulo, situação…) a barra já marca o pilar e há o "voltar".
     // Explorar (P01) tem o próprio cabeçalho e o Caderno com as outras seções: sem fileira de sub-abas.
     main.dataset.tela = rota === "guia" && param ? "ficha" : termo ? "busca" : rota || "inicio";
-    main.innerHTML = `${(param === undefined || rota === "s" || (rota === "album" && MQ_PAINEL.matches)) && pilar && rota !== "guia" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}<p class="versao">Viajador por Duck AI · versão ${VERSAO_APP} · <a href="#/creditos">Créditos das imagens</a></p>`;
+    const comSubabas = (param === undefined || rota === "s" || (rota === "album" && MQ_PAINEL.matches)) && pilar && rota !== "guia";
+    // Falar (topo T3): as abas e a busca com microfone ficam em #falar-cabeca, fora do <main>; buscando, nenhuma aba fica marcada.
+    const cabecaFalar = termo || (comSubabas && pilar === "falar");
+    $("#falar-cabeca").hidden = !cabecaFalar;
+    $("#fl-abas-slot").innerHTML = cabecaFalar ? subabas("falar", termo ? "-" : rota) : "";
+    main.innerHTML = `${comSubabas && pilar !== "falar" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}${rodape()}`;
     if (comemorar && rota === "album") confete();
     recemColado = null;
     comemorar = null;
@@ -3242,13 +3280,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
     if (b.dataset.acao === "busca-guia") {
       const q = b.dataset.q;
-      fecharBusca(false);
+      fecharBusca();
       perguntaPendente = q;
       if (location.hash === "#/ia") { render(); preencherPergunta(); } else location.hash = "#/ia";
       return;
     }
     if (b.dataset.acao === "busca-situacao") {
-      fecharBusca(false);
+      fecharBusca();
       const alvo = `#/s/${b.dataset.id}`;
       if (location.hash === alvo) { render(); main.focus({ preventScroll: true }); } else location.hash = alvo;
       return;
@@ -3410,6 +3448,40 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (mais) mais.hidden = !abrir;
       if (abrir) abertos.add(`l:${b.dataset.lugar}`);
       else abertos.delete(`l:${b.dataset.lugar}`);
+      return;
+    }
+    if (b.dataset.acao === "rt-cheguei") {
+      // Cheguei: cola a figurinha (Já fui) e o foco vai para o próximo "Cheguei" do mesmo dia, ou para o fim do dia.
+      const nome = b.dataset.lugar;
+      const dia = b.dataset.dia;
+      if (jaFui[nome]) return;
+      const quero0 = queroIr;
+      const antes = paginasCompletas();
+      jaFui[nome] = new Date().toISOString().slice(0, 10);
+      queroIr = queroIr.filter((x) => x !== nome);
+      marcadoEm = Date.now();
+      salvarMarcas();
+      const feitos0 = roteiro.feitos;
+      roteiro.feitos = [...new Set([...(roteiro.feitos || []), nome])];
+      salvarRoteiro();
+      recemColado = nome;
+      const completou = [...paginasCompletas()].find((x) => !antes.has(x));
+      render();
+      const alvoDia = () => main.querySelector(`#rt-dia-${dia} .rt-cheguei`) || main.querySelector(`#rt-dia-${dia} .rt-dia-feito .btn-sec`) || main.querySelector(`#rt-dia-${dia}-t`);
+      const el = alvoDia();
+      if (el) el.focus({ preventScroll: true });
+      const desfazer = () => {
+        delete jaFui[nome];
+        queroIr = quero0;
+        salvarMarcas();
+        roteiro.feitos = feitos0;
+        salvarRoteiro();
+        render();
+        const v = main.querySelector(`.rt-cheguei[data-lugar="${CSS.escape(nome)}"]`) || alvoDia();
+        if (v) v.focus({ preventScroll: true });
+        avisar("Desfeito.");
+      };
+      avisar(completou ? `${nome}: Já fui. Uma página do álbum ficou completa.` : `${nome}: Já fui, foi para ${NOME_ALBUM}.`, { acao: desfazer, volta: el });
       return;
     }
     if (b.dataset.acao === "rt-ir-dia") {
@@ -3836,9 +3908,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   });
 
   $("#busca").addEventListener("input", render);
-  // Busca na lupa (Onda 1): a lupa abre a linha do campo logo abaixo do topo; fechar limpa o termo.
-  const btnBusca = $("#btn-busca");
-  const linhaBusca = $("#busca-linha");
   // Busca por voz (P07-C): só onde há reconhecimento de fala; o que for ouvido entra no campo e busca na hora.
   const btnVoz = $("#btn-voz");
   let ouvindoBusca = null;
@@ -3872,30 +3941,21 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       try { r.start(); } catch (e) { ouvindoBusca = null; marcarOuvindo(false); }
     });
   }
-  function fecharBusca(devolverFoco) {
+  // Sair da busca: para de ouvir e limpa o termo. Devolve o termo que havia, para saber se precisa redesenhar.
+  function fecharBusca() {
     if (ouvindoBusca) { try { ouvindoBusca.abort(); } catch (e) {} }
     const tinha = $("#busca").value;
     $("#busca").value = "";
-    if (linhaBusca) linhaBusca.hidden = true;
-    if (btnBusca) btnBusca.setAttribute("aria-expanded", "false");
-    if (devolverFoco && btnBusca) btnBusca.focus({ preventScroll: true });
     return tinha;
   }
-  if (btnBusca && linhaBusca) {
-    btnBusca.addEventListener("click", () => {
-      if (!linhaBusca.hidden) { if (fecharBusca(true)) render(); return; }
-      linhaBusca.hidden = false;
-      btnBusca.setAttribute("aria-expanded", "true");
-      $("#busca").focus();
-    });
-    $("#busca").addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (fecharBusca(true)) render();
-    });
-  }
-  // Altura real do topo (muda com a linha da busca e com a quebra dos pilares): as colunas fixas e a âncora usam --topo-h.
+  // Esc no campo limpa a busca e o foco continua nele.
+  $("#busca").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !$("#busca").value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (fecharBusca()) render();
+  });
+  // Altura real do topo (muda com a quebra dos pilares): as colunas fixas e a âncora usam --topo-h.
   const topo = $("#topo");
   const medirTopo = () => document.documentElement.style.setProperty("--topo-h", `${Math.round(topo.getBoundingClientRect().height)}px`);
   if (topo && typeof ResizeObserver === "function") new ResizeObserver(medirTopo).observe(topo);
@@ -3912,7 +3972,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     lendoId = null;
     placarOnline = {};
     placarFalhou = {};
-    fecharBusca(false);
+    fecharBusca();
     render();
     window.scrollTo(0, 0);
     if (posAlbum()) return;
@@ -3922,14 +3982,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     e.preventDefault();
     main.focus();
   });
-  // Tocar na aba da rota atual não muda o hash, mas deve sair da busca.
-  $("#topo").addEventListener("click", (e) => {
+  // Tocar na aba da rota atual (no topo ou nas abas do Falar) não muda o hash, mas deve sair da busca.
+  const sairDaBuscaNaAba = (e) => {
     const a = e.target.closest("a");
     if (a && $("#busca").value && a.getAttribute("href") === (location.hash || "#/")) {
-      fecharBusca(false);
+      fecharBusca();
       render();
     }
-  });
+  };
+  $("#topo").addEventListener("click", sairDaBuscaNaAba);
+  $("#falar-cabeca").addEventListener("click", sairDaBuscaNaAba);
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
