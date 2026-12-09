@@ -1383,6 +1383,8 @@
   const CHAVE_IA_HOJE = "viajador:ia-hoje";
   const LIMITE_IA = 30;
   const hojeUTC = () => new Date().toISOString().slice(0, 10);
+  // Data do dia no fuso do aparelho (o "Já fui" de uma noite no Brasil não pode cair no dia seguinte, como no UTC).
+  const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const perguntasHoje = () => {
     try { const x = JSON.parse(localStorage.getItem(CHAVE_IA_HOJE)); return x && x.dia === hojeUTC() ? Math.min(LIMITE_IA, x.n) : 0; } catch (e) { return 0; }
   };
@@ -3457,7 +3459,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (jaFui[nome]) return;
       const quero0 = queroIr;
       const antes = paginasCompletas();
-      jaFui[nome] = new Date().toISOString().slice(0, 10);
+      jaFui[nome] = hojeLocal();
       queroIr = queroIr.filter((x) => x !== nome);
       marcadoEm = Date.now();
       salvarMarcas();
@@ -3549,7 +3551,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const antes = paginasCompletas();
       const quero0 = queroIr;
       const data0 = jaFui[nome];
-      if (on) { jaFui[nome] = new Date().toISOString().slice(0, 10); queroIr = queroIr.filter((x) => x !== nome); marcadoEm = Date.now(); }
+      if (on) { jaFui[nome] = hojeLocal(); queroIr = queroIr.filter((x) => x !== nome); marcadoEm = Date.now(); }
       else delete jaFui[nome];
       salvarMarcas();
       if (on) {
@@ -3703,7 +3705,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       } else {
         const dias = `${atual.dias} ${atual.dias === 1 ? "dia" : "dias"}`;
         const nome = atual.modo === "meu" ? `Do meu jeito: ${atual.lugares.length} lugares, ${dias}` : `${atual.cidades.join(", ")}: ${dias}`;
-        roteiro.salvos.unshift({ ...atual, nome, em: new Date().toISOString().slice(0, 10) });
+        roteiro.salvos.unshift({ ...atual, nome, em: hojeLocal() });
         rtRecemSalvo = true;
         avisar("Roteiro salvo neste aparelho");
       }
@@ -3955,10 +3957,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     e.stopPropagation();
     if (fecharBusca()) render();
   });
-  // Altura real do topo (muda com a quebra dos pilares): as colunas fixas e a âncora usam --topo-h.
-  const topo = $("#topo");
-  const medirTopo = () => document.documentElement.style.setProperty("--topo-h", `${Math.round(topo.getBoundingClientRect().height)}px`);
-  if (topo && typeof ResizeObserver === "function") new ResizeObserver(medirTopo).observe(topo);
+  // O topo (T3) rola com a página: as colunas fixas usam --topo-h = 0, definido no CSS.
   window.addEventListener("hashchange", () => {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     pararOnda();
@@ -4204,7 +4203,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   $(".marca").setAttribute("href", rotaAbertura);
   $(".marca").setAttribute("aria-label", "Viajador, Explorar");
   if (semTraducao) {
-    $("#busca").placeholder = `Buscar: ${pais.girias.slice(0, 3).map((g) => g.es.toLowerCase()).join(", ")}…`;
+    $("#busca").placeholder = "Buscar palavra ou expressão";
   }
   // Diálogo do GPS (index.html): Ativar pede a localização; ao fechar, o foco volta para a pílula.
   const dialogoGps = $("#dialogo-gps");

@@ -123,22 +123,17 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* Topo claro do Concierge (Onda 1, opção T3): uma linha só com a marca, os pilares e o território, sem busca.
-   A busca fica dentro do Falar (.falar-cabeca). --topo-h é medido em app.js (ResizeObserver); os valores daqui são o ponto de partida. */
-:root { --topo-h: 67px; }
-@media (min-width: 700px) { :root { --topo-h: 109px; } }
-@media (min-width: 960px) { :root { --topo-h: 69px; } }
+/* Topo do protótipo aprovado (T3): marca, pilares no meio e o território, sem busca, sem linha e sem ficar preso no alto.
+   A busca fica dentro do Falar (.falar-cabeca). Como o topo rola com a página, as colunas fixas usam --topo-h = 0. */
+:root { --topo-h: 0px; }
 .topo {
-  position: sticky; top: 0; z-index: 10;
-  /* Fundo sólido: backdrop-filter aqui prenderia a barra fixa dos pilares (filha do topo) dentro dele. */
-  background: var(--fundo);
+  position: relative; z-index: 10;
   color: var(--texto);
-  border-bottom: 1px solid var(--linha);
-  padding: 10px 16px 12px;
-  padding-top: max(10px, env(safe-area-inset-top));
+  padding: max(14px, env(safe-area-inset-top)) 16px 14px;
 }
-.topo-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; max-width: 760px; margin: 0 auto; }
-.topo-acoes { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+@media (min-width: 768px) { .topo { padding: 20px 28px 16px; } }
+.topo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1160px; margin: 0 auto; }
+.topo-acoes { display: flex; align-items: center; gap: 8px; }
 /* Cabeça do Falar fora do <main>: mesma largura e respiro do conteúdo; o <main> logo abaixo começa mais perto. */
 .falar-cabeca { max-width: 760px; margin: 0 auto; padding: 20px 16px 0; }
 .falar-cabeca[hidden] { display: none; }
@@ -165,7 +160,7 @@ button { font: inherit; color: inherit; }
 .marca-texto { font: 700 1.375rem/1 var(--font-serif); letter-spacing: -.02em; }
 /* Território: pílula com a bandeira desenhada e o nome. O seletor fica por cima, invisível, para abrir a lista nativa. */
 .pais {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
+  position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px;
   border: 1px solid var(--linha); border-radius: 999px; background: var(--cartao); color: var(--texto);
   font-size: var(--text-sm); font-weight: 600; cursor: pointer;
   transition: border-color var(--dur) var(--ease);
@@ -176,10 +171,9 @@ button { font: inherit; color: inherit; }
 .pais-bandeira { display: flex; }
 .pais-nome { white-space: nowrap; }
 .pais-sigla { display: none; font-variant-numeric: tabular-nums; }
-@media (max-width: 399px) { .pais-nome { display: none; } .pais-sigla { display: inline; } }
-/* 320 px: marca, lupa e território ainda cabem numa linha; a seta sai e o vão encolhe. */
-@media (max-width: 359px) { .topo-linha { column-gap: 10px; } .pais { padding: 0 10px; } .pais-seta { display: none; } }
-.pais-seta { width: 16px; height: 16px; color: var(--suave); }
+@media (max-width: 359px) { .pais-nome { display: none; } .pais-sigla { display: inline; } }
+/* Como no protótipo, a pílula do território não leva seta. */
+.pais-seta { display: none; }
 .bandeira { width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(22, 32, 50, .14); vertical-align: middle; flex: none; }
 h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2px; }
 /* Busca em pílula com lupa à esquerda. */
@@ -194,19 +188,20 @@ h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2p
 .busca input:hover { border-color: var(--borda-btn); }
 .busca input:focus-visible { outline-offset: 1px; }
 .busca input::placeholder { color: var(--suave); opacity: 1; }
-/* Cinco pilares. No PC, abas com sublinhado no meio do topo; entre 700 e 959 px numa 2ª linha; no celular, barra clara embaixo com o GuIA elevado. */
-.abas { position: relative; display: flex; gap: 6px; order: 3; flex: 1 0 100%; margin: 8px 0 -12px; }
+/* Cinco pilares. No PC (≥960), no meio do topo como no protótipo: texto a 76%, ativo em negrito com traço curto embaixo.
+   Abaixo de 960, barra clara embaixo com o GuIA elevado. */
+.abas { position: relative; display: flex; align-items: center; gap: 4px; }
 .abas > a {
-  position: relative; flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; text-decoration: none;
-  font-size: var(--text-body); font-weight: 500; color: var(--suave);
-  transition: color var(--dur) var(--ease);
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px; text-decoration: none;
+  font-size: var(--text-body); font-weight: 500; color: var(--texto); opacity: .76;
+  transition: opacity var(--dur) var(--ease), background-color var(--dur) var(--ease);
 }
 .abas > a::after {
-  content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px;
-  background: var(--aba-linha); transform: scaleX(0); transition: transform var(--dur) var(--ease);
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 2px;
+  background: currentColor; transform: scaleX(0); transition: transform var(--dur) var(--ease);
 }
-.abas > a:hover { color: var(--texto); }
-.abas > a.ativa { color: var(--texto); font-weight: 700; }
+.abas > a:hover { opacity: 1; background: rgba(128, 128, 128, .12); }
+.abas > a.ativa { opacity: 1; font-weight: 700; }
 .abas > a.ativa::after { transform: scaleX(1); }
 .abas .ico { width: 18px; height: 18px; }
 .aba-icone { display: inline-grid; place-items: center; }
@@ -214,17 +209,11 @@ h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2p
 .abas .ia { color: var(--sol-texto); font-weight: 700; }
 .abas :focus-visible { outline-offset: -3px; }
 .abas [hidden] { display: none; }
-@media (min-width: 700px) {
-  .abas > a:not(.aba-ia) .aba-icone { display: none; }
-  .abas > a.aba-ia { font-weight: 700; color: var(--texto); }
-  .abas > a.aba-ia .aba-icone { color: var(--sol-texto); }
-  .abas > a.aba-ia .ico { width: 16px; height: 16px; }
-}
-/* PC: os pilares sobem para a linha da marca; o sublinhado do ativo encosta na borda do topo. */
 @media (min-width: 960px) {
-  .abas { order: 0; flex: 0 1 auto; align-self: stretch; margin: -12px 0 -13px; gap: 2px; }
-  .abas > a { min-height: 0; }
-  .abas > a::after { bottom: 0; }
+  .abas > a:not(.aba-ia) .aba-icone { display: none; }
+  .abas > a.aba-ia { opacity: 1; font-weight: 700; }
+  .abas > a.aba-ia .ia { color: inherit; }
+  .abas > a.aba-ia .ico { width: 15px; height: 15px; }
 }
 
 /* Sub-abas de cada pilar (Explorar, Falar, Álbum): chips logo abaixo do topo. O ativo usa o acento do território. */
@@ -246,14 +235,10 @@ h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2p
   background: var(--acento); border-color: var(--acento); color: var(--acento-txt);
 }
 
-/* PC e notebook: busca na mesma linha da marca, para o topo ocupar menos altura. */
-@media (min-width: 700px) {
-  .topo { padding: 12px 28px 12px; }
-  .busca input { min-height: 44px; font-size: 15px; }
-}
+@media (min-width: 700px) { .busca input { min-height: 44px; font-size: 15px; } }
 
-/* Celular: as abas viram uma barra fixa embaixo, ao alcance do polegar. */
-@media (max-width: 699px) {
+/* Celular e tablet (até 959 px, como no protótipo): as abas viram uma barra fixa embaixo, ao alcance do polegar. */
+@media (max-width: 959px) {
   .abas {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
     max-width: none; margin: 0; gap: 0; align-items: flex-end;
@@ -262,9 +247,10 @@ h1 .bandeira { width: 36px; height: 24px; margin-right: 4px; vertical-align: -2p
   }
   .abas > a {
     flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px;
-    min-height: 56px; padding: 4px 2px; margin: 0;
+    min-height: 56px; padding: 4px 2px; margin: 0; border-radius: 0; opacity: 1;
     font-size: 11.5px; line-height: 1.2; text-align: center; color: var(--suave);
   }
+  .abas > a:hover { background: none; }
   .abas > a::after { display: none; }
   .abas > a.ativa { color: var(--celeste); font-weight: 700; }
   .abas > a .aba-icone { width: 48px; height: 30px; border-radius: 999px; transition: background-color var(--dur) var(--ease); }
@@ -554,10 +540,10 @@ a.btn { text-decoration: none; }
 .aviso { z-index: 30; width: max-content; --aviso-acao: var(--brand-dourado); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); max-width: calc(100vw - 32px); }
 @media (prefers-color-scheme: dark) { .aviso { --aviso-acao: var(--brand-passaporte); } }
 /* No celular, acima da barra dos pilares (e do GuIA elevado). Fica depois da regra base para valer. */
-@media (max-width: 699px) { .aviso { bottom: calc(96px + env(safe-area-inset-bottom)); } }
+@media (max-width: 959px) { .aviso { bottom: calc(96px + env(safe-area-inset-bottom)); } }
 /* Na ficha, o aviso sobe acima do pé fixo (Quero ir / Já fui) para não cobrir o carimbo. */
 body:has(.ficha-pe) .aviso { bottom: 96px; }
-@media (max-width: 699px) { body:has(.ficha-pe) .aviso { bottom: calc(160px + env(safe-area-inset-bottom)); } }
+@media (max-width: 959px) { body:has(.ficha-pe) .aviso { bottom: calc(160px + env(safe-area-inset-bottom)); } }
 .aviso.com-acao { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 18px; pointer-events: auto; }
 .aviso.com-acao:not(.visivel) { pointer-events: none; }
 .aviso-acao {
@@ -1033,7 +1019,7 @@ button.chamada-guia { width: 100%; border: 0; text-align: left; font: inherit; c
 
 /* PC: topo, abas e conteúdo com a mesma largura, para tudo ficar alinhado. */
 @media (min-width: 1024px) {
-  .topo-linha, .conteudo { max-width: 960px; }
+  .conteudo { max-width: 960px; }
   .falar-cabeca { max-width: 960px; }
 }
 /* Celular: o seletor de país cabe na mesma linha da marca. */
@@ -1471,7 +1457,8 @@ span.btn-redondo { opacity: .35; }
   position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
   margin: 24px -16px 0; padding: 12px 16px; background: var(--fundo); border-top: 1px solid var(--linha);
 }
-@media (max-width: 699px) { .ficha-pe { bottom: calc(67px + env(safe-area-inset-bottom)); } .ficha-pe .btn-sec { flex: 1; min-height: 48px; justify-content: center; } }
+@media (max-width: 959px) { .ficha-pe { bottom: calc(67px + env(safe-area-inset-bottom)); } }
+@media (max-width: 699px) { .ficha-pe .btn-sec { flex: 1; min-height: 48px; justify-content: center; } }
 .btn-sec { border-color: var(--linha); background: var(--cartao); font-size: var(--text-sm); font-weight: 600; padding: 0 16px; }
 .btn-sec:hover { border-color: var(--celeste); background: var(--cartao); }
 .btn-sec:active { transform: scale(.97); }
@@ -1851,7 +1838,7 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 /* Bandeira do destino no canto do ícone de Explorar (barra do celular). */
 .aba-icone { position: relative; }
 .aba-bandeira { display: none; }
-@media (max-width: 699px) {
+@media (max-width: 959px) {
   .aba-bandeira { display: block; position: absolute; top: -3px; right: 4px; line-height: 0; }
   .aba-bandeira .bandeira { width: 16px; height: 11px; border-radius: 2px; box-shadow: 0 0 0 2px var(--cartao); }
 }
@@ -2017,7 +2004,6 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 .rt-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Régua de dias: chips fixos sob o topo no celular */
 .rt-dias-nav { position: sticky; top: var(--topo-h); z-index: 5; margin: 0 -16px; padding: 8px 16px; background: var(--bg-primary); border-bottom: 1px solid var(--border-sutil); }
-@media (min-width: 700px) { .rt-dias-nav { top: 109px; } }
 .rt-dias-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
 .rt-dias-nav ul::-webkit-scrollbar { display: none; }
 .rt-dia-chip { display: grid; justify-items: start; min-height: 44px; padding: 5px 14px; border-radius: 14px; border: 1px solid var(--border-sutil); background: var(--bg-elevated); color: var(--text-primary); cursor: pointer; text-align: left; white-space: nowrap; font: inherit; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
