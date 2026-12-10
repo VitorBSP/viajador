@@ -1568,6 +1568,15 @@ span.btn-redondo { opacity: .35; }
 .dialogo-gps p { margin: 0 0 18px; color: var(--suave); }
 .dialogo-gps-botoes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .dialogo-gps-botoes .btn { flex: 1 1 140px; justify-content: center; }
+/* Trocar a data do Já fui */
+.dialogo-data p#dlg-data-lugar { margin: 0 0 16px; font-weight: 600; color: var(--texto); }
+.data-campo { display: grid; gap: 6px; margin: 0 0 16px; text-align: left; font-size: var(--text-sm); font-weight: 600; color: var(--suave); }
+.data-campo input { min-height: 48px; padding: 0 14px; border: 1px solid var(--borda-btn); border-radius: 12px; background: var(--cartao); color: var(--texto); font: 500 16px/1 var(--font-sans); color-scheme: light dark; }
+.data-erro { margin: -8px 0 14px !important; color: var(--alerta, #B3261E) !important; font-size: var(--text-sm); font-weight: 600; }
+.al button.carimbo { font: inherit; background: none; cursor: pointer; min-height: 44px; transition: transform var(--dur) var(--ease); }
+.al button.carimbo:hover { transform: rotate(-4deg) scale(1.04); }
+.al .carimbo span .ico { width: 13px; height: 13px; margin-left: 4px; vertical-align: -1px; }
+.btn-data .ico { width: 16px; height: 16px; }
 
 /* Falar sem emoji: ícone de traço dentro do círculo suave dos cards, das frases rápidas e dos títulos. */
 .categoria .cat-icone, .rapida .cat-icone, .titulo-icone {

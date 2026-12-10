@@ -1268,6 +1268,7 @@
     aviso: '<path d="M12 4.2 21 19.5H3z"/><path d="M12 10v4.2M12 17.2v.1"/>',
     dica: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.4 10.9c.5.4.9 1 .9 1.7v.4h5v-.4c0-.7.4-1.3.9-1.7A6 6 0 0 0 12 3z"/>',
     calendario: '<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    lapis: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/><path d="m12.5 7.5 4 4"/>',
     segurar: '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4.6 16a1.6 1.6 0 0 1 2.3-2.2L9 15.5"/>',
     alfinete: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     guia: '<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
@@ -1385,6 +1386,52 @@
   const hojeUTC = () => new Date().toISOString().slice(0, 10);
   // Data do dia no fuso do aparelho (o "Já fui" de uma noite no Brasil não pode cair no dia seguinte, como no UTC).
   const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  // Data de uma visita: AAAA-MM-DD real, de 2000 até hoje (nada no futuro).
+  const dataDeVisita = (iso, hoje = hojeLocal()) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
+    const [a, m, d] = iso.split("-").map(Number);
+    const dt = new Date(Date.UTC(a, m - 1, d));
+    if (dt.getUTCFullYear() !== a || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return "";
+    return iso >= "2000-01-01" && iso <= hoje ? iso : "";
+  };
+  // Data em que a foto foi tirada, lida do EXIF de um JPEG (DateTimeOriginal; senão a data da imagem), sem internet.
+  // Recebe os bytes do arquivo original; devolve "AAAA-MM-DD" ou "" (sem EXIF, HEIC, PNG, print, foto do WhatsApp…).
+  function dataDaFoto(bytes) {
+    try {
+      const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      if (b[0] !== 0xff || b[1] !== 0xd8) return "";
+      let p = 2;
+      while (p + 4 < b.length && b[p] === 0xff) {
+        const marca = b[p + 1];
+        const tam = (b[p + 2] << 8) | b[p + 3];
+        if (marca === 0xda || marca === 0xd9) break;
+        if (marca === 0xe1 && String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]) === "Exif") {
+          const t = p + 10;
+          const le = b[t] === 0x49;
+          const u16 = (o) => (le ? b[t + o] | (b[t + o + 1] << 8) : (b[t + o] << 8) | b[t + o + 1]);
+          const u32 = (o) => (le ? (b[t + o] | (b[t + o + 1] << 8) | (b[t + o + 2] << 16)) + b[t + o + 3] * 2 ** 24 : b[t + o] * 2 ** 24 + ((b[t + o + 1] << 16) | (b[t + o + 2] << 8) | b[t + o + 3]));
+          const ler = (ifd) => {
+            const out = {};
+            const n = u16(ifd);
+            for (let i = 0; i < n; i++) {
+              const e = ifd + 2 + i * 12;
+              if (t + e + 12 > b.length) break;
+              out[u16(e)] = { tipo: u16(e + 2), n: u32(e + 4), v: u32(e + 8) };
+            }
+            return out;
+          };
+          const texto = (x) => (x && x.tipo === 2 && x.n >= 19 && t + x.v + 19 <= b.length ? String.fromCharCode(...b.subarray(t + x.v, t + x.v + 19)) : "");
+          const ifd0 = ler(u32(4));
+          const exif = ifd0[0x8769] ? ler(ifd0[0x8769].v) : {};
+          const s = texto(exif[0x9003]) || texto(exif[0x9004]) || texto(ifd0[0x0132]);
+          const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(s);
+          return m ? dataDeVisita(`${m[1]}-${m[2]}-${m[3]}`) : "";
+        }
+        p += 2 + tam;
+      }
+    } catch (e) {}
+    return "";
+  }
   const perguntasHoje = () => {
     try { const x = JSON.parse(localStorage.getItem(CHAVE_IA_HOJE)); return x && x.dia === hojeUTC() ? Math.min(LIMITE_IA, x.n) : 0; } catch (e) { return 0; }
   };
@@ -1915,6 +1962,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             <div class="ficha-pe">
               ${fui ? "" : `<button class="btn btn-sec ${quero ? "on" : ""}" data-acao="quero" data-lugar="${esc(g.lugar)}" aria-pressed="${quero}">${ico(quero ? "marcado" : "quero")}${quero ? "Na lista Quero ir" : "Quero ir"}</button>`}
               ${fui ? `<button type="button" class="btn-carimbo ${recemColado === g.lugar ? "batendo" : ""}" data-segurar data-lugar="${esc(g.lugar)}" aria-pressed="true" aria-label="Já fui em ${esc(fui.split("-").reverse().join("/"))}: ${esc(g.lugar)}. Segure o carimbo para tirar do álbum" title="Segure para tirar do álbum"><strong>Já fui</strong><span class="num">${esc(fui.split("-").reverse().join("/"))}</span><span class="segurar-fundo" aria-hidden="true"></span></button>
+                <button type="button" class="btn btn-sec btn-data" data-acao="album-data" data-lugar="${esc(g.lugar)}" aria-label="Trocar a data de Já fui: ${esc(g.lugar)}">${ico("calendario")}Trocar data</button>
                 ${aprendeuTirar ? "" : `<p class="carimbo-dica">${ico("segurar")}<span>Para tirar do álbum, <strong>segure o carimbo</strong>.</span></p>`}`
               : `<button class="btn btn-sec" data-acao="fui" data-lugar="${esc(g.lugar)}" aria-pressed="false">${ico("check")}Já fui</button>`}
             </div>
@@ -2582,7 +2630,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
               <span class="fig-faixa"><strong lang="${LANG}">${esc(l.nome)}</strong><small>${cod}${esp ? " · Especial" : ""}</small></span>
               <span class="fig-brilho" aria-hidden="true"></span></div>`
           : `<div class="fig-cartao"><span class="fig-cod">${cod}</span><span class="fig-silhueta" aria-hidden="true">${contornoMini(coordsDoAlbum(l))}</span><strong lang="${LANG}">${esc(l.nome)}</strong></div>`;
-        const pe = fui ? `<p class="carimbo ${l.nome === recemColado ? "batendo" : ""}"><strong>Já fui</strong><span>${dataBrAlbum(fui)}</span></p>`
+        const pe = fui ? `<button type="button" class="carimbo ${l.nome === recemColado ? "batendo" : ""}" data-acao="album-data" data-lugar="${esc(l.nome)}" aria-label="Já fui em ${dataBrAlbum(fui)}. Trocar a data: ${esc(l.nome)}" title="Trocar a data"><strong>Já fui</strong><span>${dataBrAlbum(fui)}${ico("lapis")}</span></button>`
           : aqui ? `<p class="perto-fig">${ico("alfinete")}Perto de você · ${perto.m} m</p>`
           : `<span class="fig-tipo">${esp ? `${ico("estrela")}Obrigatório` : "Recomendado"}</span>`;
         const foto = fui && temFotosProprias ? (fotosProprias.has(l.nome)
@@ -3134,6 +3182,58 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       if (b) b.focus();
     });
   }
+  // Data do Já fui: hoje, automático; a pessoa troca pelo carimbo (álbum) ou por "Trocar data" (ficha). Sempre com Desfazer.
+  let dataOrigem = null;
+  function focarData(nome) {
+    const sel = `[data-acao="album-data"][data-lugar="${CSS.escape(nome)}"]`;
+    const el = main.querySelector(sel) || (dataOrigem && document.contains(dataOrigem) ? dataOrigem : null);
+    if (el) el.focus({ preventScroll: true });
+    return el;
+  }
+  function trocarDataFui(nome, nova) {
+    const antes = jaFui[nome];
+    if (!antes || !dataDeVisita(nova) || nova === antes) return;
+    jaFui[nome] = nova;
+    salvarMarcas();
+    render();
+    const el = focarData(nome);
+    avisar(`${nome}: Já fui em ${dataBrAlbum(nova)}.`, {
+      acao: () => { jaFui[nome] = antes; salvarMarcas(); render(); focarData(nome); avisar("Desfeito."); },
+      volta: el,
+    });
+  }
+  function abrirDataFui(nome, origem) {
+    const dlg = $("#dlg-data");
+    if (!dlg || !jaFui[nome] || typeof dlg.showModal !== "function") return;
+    dataOrigem = origem;
+    dlg.dataset.lugar = nome;
+    $("#dlg-data-lugar").textContent = nome;
+    $("#dlg-data-lugar").lang = LANG;
+    const campo = $("#data-fui");
+    campo.max = hojeLocal();
+    campo.min = "2000-01-01";
+    campo.value = jaFui[nome];
+    $("#dlg-data-erro").hidden = true;
+    dlg.showModal();
+    campo.focus();
+  }
+  const dlgData = $("#dlg-data");
+  if (dlgData) {
+    $("#dlg-data-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = dlgData.dataset.lugar;
+      const nova = dataDeVisita($("#data-fui").value);
+      if (!nova) { $("#dlg-data-erro").hidden = false; $("#data-fui").focus(); return; }
+      dlgData.dataset.salvou = "1";
+      dlgData.close();
+      trocarDataFui(nome, nova);
+    });
+    $("#dlg-data-cancelar").addEventListener("click", () => dlgData.close());
+    dlgData.addEventListener("close", () => {
+      if (dlgData.dataset.salvou) { delete dlgData.dataset.salvou; return; }
+      focarData(dlgData.dataset.lugar);
+    });
+  }
   const arquivoFoto = $("#arquivo-foto");
   if (arquivoFoto) arquivoFoto.addEventListener("change", async (e) => {
     const arq = e.target.files && e.target.files[0];
@@ -3141,11 +3241,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     fotoAlvo = null;
     if (!arq || !nome) return;
     if (!/^image\//.test(arq.type)) { avisar("Escolha uma imagem."); return; }
+    // A data sai do arquivo original, antes de virar JPEG limpo (prepararFoto apaga os dados gravados na foto).
+    let daFoto = "";
+    try { daFoto = dataDaFoto(new Uint8Array(await arq.slice(0, 256 * 1024).arrayBuffer())); } catch (err) {}
     if (!(await porFoto(nome, await prepararFoto(arq)))) return;
     render();
     const b = main.querySelector(`[data-acao="album-foto-tirar"][data-lugar="${CSS.escape(nome)}"]`);
     if (b) b.focus({ preventScroll: true });
-    avisar("Sua foto entrou no álbum. Fica só neste aparelho.");
+    // A foto sugere a data, nunca troca sozinha.
+    if (daFoto && jaFui[nome] && daFoto !== jaFui[nome]) {
+      avisar(`Sua foto entrou no álbum. Ela é de ${dataBrAlbum(daFoto)}: usar essa data?`, { acao: () => trocarDataFui(nome, daFoto), rotulo: `Usar ${dataBrAlbum(daFoto).slice(0, 5)}`, volta: b });
+    } else avisar("Sua foto entrou no álbum. Fica só neste aparelho.");
   });
 
   // Confete de página completa, nas cores do território.
@@ -3584,6 +3690,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       return;
     }
     if (b.dataset.acao === "album-compartilhar") { abrirCompartilhar(b); return; }
+    if (b.dataset.acao === "album-data") { abrirDataFui(b.dataset.lugar, b); return; }
     if (b.dataset.acao === "album-dispensar") {
       dispensadosAlbum.add(b.dataset.lugar);
       render();
@@ -4314,7 +4421,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

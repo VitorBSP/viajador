@@ -265,3 +265,43 @@ describe("contexto do GuIA", () => {
     assert.match(c, /\(DOS en-TRA-das/);
   });
 });
+
+// JPEG mínimo com EXIF: IFD0 aponta para o IFD Exif, que tem DateTimeOriginal (0x9003).
+function jpegComData(data, { bigEndian = false, tag = 0x9003 } = {}) {
+  const tiff = [];
+  const u16 = (v) => (bigEndian ? [v >> 8, v & 255] : [v & 255, v >> 8]);
+  const u32 = (v) => (bigEndian ? [v >>> 24, (v >> 16) & 255, (v >> 8) & 255, v & 255] : [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24]);
+  const texto = [...data].map((c) => c.charCodeAt(0)).concat(0); // 20 bytes
+  tiff.push(...(bigEndian ? [0x4d, 0x4d] : [0x49, 0x49]), ...u16(42), ...u32(8));
+  // IFD0 em 8: 1 entrada (ExifIFD → 26)
+  tiff.push(...u16(1), ...u16(0x8769), ...u16(4), ...u32(1), ...u32(26), ...u32(0));
+  // IFD Exif em 26: 1 entrada (tag de data, ASCII, 20 bytes em 44)
+  tiff.push(...u16(1), ...u16(tag), ...u16(2), ...u32(texto.length), ...u32(44), ...u32(0));
+  tiff.push(...texto);
+  const app1 = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
+  const tam = app1.length + 2;
+  return new Uint8Array([0xff, 0xd8, 0xff, 0xe1, tam >> 8, tam & 255, ...app1, 0xff, 0xd9]);
+}
+
+describe("data do Já fui (foto e data informada)", () => {
+  const { dataDaFoto, dataDeVisita } = uy;
+  test("lê a data da câmera de um JPEG com EXIF, nos dois sentidos de bytes", () => {
+    assert.equal(dataDaFoto(jpegComData("2024:01:13 18:42:07")), "2024-01-13");
+    assert.equal(dataDaFoto(jpegComData("2024:01:13 18:42:07", { bigEndian: true })), "2024-01-13");
+    assert.equal(dataDaFoto(jpegComData("2023:12:31 23:59:59", { tag: 0x9004 })), "2023-12-31");
+  });
+  test("sem EXIF, PNG, data inválida ou no futuro: não sugere nada", () => {
+    assert.equal(dataDaFoto(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), "");
+    assert.equal(dataDaFoto(new Uint8Array([0xff, 0xd8, 0xff, 0xd9])), "");
+    assert.equal(dataDaFoto(jpegComData("0000:00:00 00:00:00")), "");
+    assert.equal(dataDaFoto(jpegComData("2999:01:01 10:00:00")), "");
+    assert.equal(dataDaFoto(new Uint8Array(0)), "");
+  });
+  test("data de visita: só datas reais, de 2000 até hoje", () => {
+    assert.equal(dataDeVisita("2024-02-29", "2026-12-10"), "2024-02-29");
+    assert.equal(dataDeVisita("2023-02-29", "2026-12-10"), "");
+    assert.equal(dataDeVisita("2026-12-11", "2026-12-10"), "");
+    assert.equal(dataDeVisita("1999-12-31", "2026-12-10"), "");
+    assert.equal(dataDeVisita("15/01/2024", "2026-12-10"), "");
+  });
+});

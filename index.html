@@ -118,6 +118,21 @@
     </div>
   </dialog>
 
+  <!-- Data do Já fui: o app grava o dia de hoje; aqui a pessoa troca, com o calendário do aparelho. -->
+  <dialog class="dialogo-gps dialogo-data" id="dlg-data" aria-labelledby="dlg-data-t">
+    <form id="dlg-data-form">
+      <svg class="ico dialogo-gps-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
+      <h2 id="dlg-data-t">Quando você foi?</h2>
+      <p id="dlg-data-lugar"></p>
+      <label class="data-campo"><span>Data da visita</span><input type="date" id="data-fui" required></label>
+      <p class="data-erro" id="dlg-data-erro" role="alert" hidden>Escolha uma data até hoje.</p>
+      <div class="dialogo-gps-botoes">
+        <button type="button" class="btn" id="dlg-data-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-ficha">Salvar data</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Atlas (P02-A): um destino por vez. Mapa e lista são montados pelo app.js a partir dos dados carregados. -->
   <dialog class="atlas" id="atlas" aria-labelledby="atlas-titulo" aria-describedby="atlas-desc">
     <div class="atlas-cabeca">
