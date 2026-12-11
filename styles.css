@@ -970,6 +970,21 @@ dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 .comp-destino-txt { display: grid; font-size: var(--text-sm); font-weight: 600; line-height: 1.25; }
 .comp-destino-txt small { font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .comp-nota { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.comp-escolha label[hidden] { display: none; }
+.comp-escolha:has(label[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.comp-modelos legend, .comp-destinos legend { padding: 0; margin-bottom: 6px; font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); }
+.comp-modelos { margin: 0; padding: 0; border: 0; min-width: 0; }
+#comp-modelos { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: thin; }
+.comp-modelo { position: relative; flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-sutil); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.comp-modelo input { position: absolute; opacity: 0; pointer-events: none; }
+.comp-modelo:hover { border-color: var(--brand-passaporte); }
+.comp-modelo:has(input:checked) { border-color: var(--brand-passaporte); background: var(--chip-active-bg); }
+.comp-modelo:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.comp-previa.varias { display: flex; justify-content: flex-start; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; place-items: center start; }
+.comp-previa.varias canvas { flex: none; scroll-snap-align: center; max-width: 78%; }
+.comp-previa.transparente canvas { box-shadow: none; background: repeating-conic-gradient(var(--border-sutil) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+.comp-vazio { margin: 0; max-width: 28ch; text-align: center; font-size: var(--text-sm); color: var(--text-secondary); }
+.acoes-linha button:disabled { opacity: .5; cursor: not-allowed; }
 @media (min-width: 760px) {
   .comp-in { padding: 24px; }
   .comp-grade { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; }

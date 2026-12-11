@@ -3006,16 +3006,22 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     return velha.blob;
   }
 
-  // ---------- Compartilhar o álbum: um formato por destino, imagem feita aqui mesmo ----------
+  // ---------- Compartilhar o álbum: modelo + destino, imagem feita aqui mesmo ----------
   // A web não posta direto em nenhum app: abre o compartilhar do aparelho com a imagem pronta, ou baixa a imagem.
-  const FORMATOS_ALBUM = {
+  // Onde vai postar: o tamanho certo de cada rede. Um mesmo modelo serve em vários destinos.
+  const DESTINOS_ALBUM = {
     stories: { rot: "Stories do Instagram", W: 1080, H: 1920, prop: "9:16" },
-    insta: { rot: "Post do Instagram", W: 1080, H: 1350, prop: "4:5" },
+    feed: { rot: "Feed do Instagram", W: 1080, H: 1350, prop: "4:5" },
+    quadrado: { rot: "Post quadrado", W: 1080, H: 1080, prop: "1:1", sub: "Instagram ou Facebook" },
+    carrossel: { rot: "Carrossel do Instagram", W: 1080, H: 1350, prop: "4:5", sub: "várias imagens", varias: true },
+    status: { rot: "Status do WhatsApp", W: 1080, H: 1920, prop: "9:16" },
+    figurinhas: { rot: "Figurinhas do WhatsApp", W: 512, H: 512, prop: "1:1", sub: "512 px, fundo transparente", varias: true },
     facebook: { rot: "Post do Facebook", W: 1080, H: 1350, prop: "4:5" },
+    "facebook-largo": { rot: "Facebook deitado", W: 1200, H: 630, prop: "1,91:1" },
     x: { rot: "Post no X", W: 1600, H: 900, prop: "16:9" },
-    whatsapp: { rot: "Status do WhatsApp", W: 1080, H: 1920, prop: "9:16" },
+    pinterest: { rot: "Pin do Pinterest", W: 1000, H: 1500, prop: "2:3" },
   };
-  const comp = { recorte: -1, nivel: null, formato: "stories", previa: null, pedido: 0, origem: null };
+  const comp = { recorte: -1, nivel: null, formato: "stories", modelo: "passaporte", previa: null, pedido: 0, origem: null };
   const carregarImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   const bandeiraImg = () => carregarImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 18" width="540" height="360">${(BANDEIRAS[pais.codigo] || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`));
   async function desenharMapaAlbum(g, box, pct) {
@@ -3075,9 +3081,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     g.strokeStyle = "#103269"; g.lineWidth = 8; g.beginPath(); g.arc(px, py, 26, 0, Math.PI * 2); g.stroke();
     g.restore();
   }
-  async function cartaoAlbum(fmt) {
-    const F = FORMATOS_ALBUM[fmt] || FORMATOS_ALBUM.stories;
-    const W = F.W, H = F.H;
+  // Modelo "Nível do álbum": o mapa enchendo e a porcentagem do nível.
+  async function cartaoAlbum(W, H) {
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     try { await document.fonts.ready; } catch (e) { /* segue com a fonte do sistema */ }
@@ -3115,19 +3120,678 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     g.fillStyle = "#DCE5F4"; g.font = "italic 400 34px Fraunces, Georgia, serif"; g.textAlign = "right"; g.fillText(R.x ? `${NOME_ALBUM} · ${pais.nome}` : NOME_ALBUM, W - 92, L.rod);
     return cv;
   }
+  // ---------- Modelos de post (C1 a C16): canvas puro, sem rede, com as fotos e datas do álbum ----------
+  const PC = { azul: "#103269", azul2: "#1B4B99", noite: "#0C1F45", ouro: "#F2C96B", papel: "#FFFDF8", creme: "#F4EFE4", mural: "#EFE9DD", fundo: "#F8F6F1", tinta: "#162032", suave: "#4B5968", verm: "#B3261E", nevoa: "#C9D6EE", linha: "#E3DDD1", traco: "#C9C2B4" };
+  const SERIF_C = "Fraunces, Georgia, serif", SANS_C = "Inter, system-ui, sans-serif";
+  const MESES_C = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const EXTENSO_C = ["", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
+  const GRUPO_C = { rs: ["região", "regiões"] };
+  const formaC = (W, H) => { const r = H / W; return r > 1.4 ? "alto" : r > 1.1 ? "retrato" : r > 0.9 ? "quadrado" : "deitado"; };
+  const listaC = (a) => (a.length < 2 ? a[0] || "" : `${a.slice(0, -1).join(", ")} e ${a[a.length - 1]}`);
+  const espalharC = (a, n) => (a.length <= n ? a.slice() : Array.from({ length: n }, (_, i) => a[Math.round((i * (a.length - 1)) / (n - 1 || 1))]));
+  function fonteC(g, px, o = {}) { g.font = `${o.it ? "italic " : ""}${o.p || (o.serif ? 400 : 500)} ${Math.max(1, Math.round(px))}px ${o.serif ? SERIF_C : SANS_C}`; }
+  function cortarC(g, t, w) { t = String(t); if (!w || g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(`${t}…`).width > w) t = t.slice(0, -1); return `${t.trim()}…`; }
+  function linhasC(g, t, w, max = 99) {
+    const pal = String(t).split(/\s+/).filter(Boolean), out = [];
+    let cur = "";
+    pal.forEach((p) => { const tent = cur ? `${cur} ${p}` : p; if (cur && g.measureText(tent).width > w) { out.push(cur); cur = p; } else cur = tent; });
+    if (cur) out.push(cur);
+    if (out.length > max) { out.length = max; out[max - 1] = cortarC(g, `${out[max - 1]}…`, w).replace(/……$/, "…"); }
+    return out.map((l) => cortarC(g, l, w));
+  }
+  // Texto de uma linha, pelo topo. Devolve a largura desenhada.
+  function txtC(g, t, x, y, px, o = {}) {
+    fonteC(g, px, o);
+    if (o.encolhe && o.w) { const min = px * (o.encolhe === true ? 0.7 : o.encolhe); while (g.measureText(String(t)).width > o.w && px > min) { px -= Math.max(0.5, px * 0.03); fonteC(g, px, o); } } g.fillStyle = o.cor || PC.tinta; g.textAlign = o.al || "left"; g.textBaseline = "top";
+    const s = cortarC(g, t, o.w); g.fillText(s, x, y);
+    const w = g.measureText(s).width; g.textAlign = "left"; g.textBaseline = "alphabetic"; return w;
+  }
+  // Parágrafo pelo topo; devolve a altura usada.
+  function parC(g, t, x, y, px, w, o = {}) {
+    fonteC(g, px, o); g.fillStyle = o.cor || PC.tinta; g.textAlign = o.al || "left"; g.textBaseline = "top";
+    const lh = px * (o.lh || 1.3), ls = linhasC(g, t, w, o.max || 99);
+    ls.forEach((l, i) => g.fillText(l, x, y + i * lh));
+    g.textAlign = "left"; g.textBaseline = "alphabetic"; return ls.length * lh;
+  }
+  // Título que encolhe até caber em `max` linhas.
+  function titC(g, t, x, y, px, w, o = {}) {
+    if (o.umaLinha) { let q = px; fonteC(g, q, { serif: 1, ...o }); while (g.measureText(t).width > w && q > px * 0.72) { q -= px * 0.03; fonteC(g, q, { serif: 1, ...o }); } if (g.measureText(t).width <= w) return { h: parC(g, t, x, y, q, w, { serif: 1, lh: o.lh || 1.04, ...o }), px: q }; }
+    let p = px; const min = o.min || px * 0.55;
+    fonteC(g, p, { serif: 1, ...o });
+    while (linhasC(g, t, w).length > (o.max || 2) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
+    return { h: parC(g, t, x, y, p, w, { serif: 1, lh: o.lh || 1.04, ...o }), px: p };
+  }
+  // Mede o título como titC, sem desenhar.
+  function medirTitC(g, t, px, w, o = {}) {
+    if (o.umaLinha) { let q = px; fonteC(g, q, { serif: 1, ...o }); while (g.measureText(t).width > w && q > px * 0.72) { q -= px * 0.03; fonteC(g, q, { serif: 1, ...o }); } if (g.measureText(t).width <= w) return q * (o.lh || 1.04); }
+    let p = px; const min = o.min || px * 0.55;
+    fonteC(g, p, { serif: 1, ...o });
+    while (linhasC(g, t, w).length > (o.max || 2) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
+    return Math.min(o.max || 2, linhasC(g, t, w).length) * p * (o.lh || 1.04);
+  }
+  function rrC(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+  function gradC(g, W, H, a, b) { const f = g.createLinearGradient(0, 0, W * 0.5, H); f.addColorStop(0, a); f.addColorStop(0.6, b); f.addColorStop(1, b); g.fillStyle = f; g.fillRect(0, 0, W, H); }
+  function sombraC(g, blur, dy, a = 0.25) { g.shadowColor = `rgba(16,32,50,${a})`; g.shadowBlur = blur; g.shadowOffsetY = dy; }
+  const semSombraC = (g) => { g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetY = 0; };
+  // Foto em "cover"; sem foto, o contorno do território com o ponto do lugar.
+  function cobrirC(g, im, x, y, w, h, r = 0, l = null) {
+    g.save(); rrC(g, x, y, w, h, r); g.clip();
+    if (im) { const k = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / k, sh = h / k; g.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, w, h); }
+    else { gradC(g, w, h, PC.azul2, PC.azul); g.fillStyle = PC.azul; g.fillRect(x, y, w, h); mapaC(g, { x: x + w * 0.18, y: y + h * 0.18, w: w * 0.64, h: h * 0.64 }, l ? [l] : [], { fundo: "rgba(255,255,255,.12)", borda: "rgba(255,255,255,.55)", contorno: PC.azul }); }
+    g.restore();
+  }
+  // Mapa do território com pinos nos lugares; `numeros` numera na ordem dada, `rota` liga os pontos.
+  function mapaC(g, box, lugares, o = {}) {
+    const c = CONTORNOS[pais.codigo];
+    if (!c || box.w <= 0 || box.h <= 0) return [];
+    const e = Math.min(box.w / c.w, box.h / c.h), ox = box.x + (box.w - c.w * e) / 2, oy = box.y + (box.h - c.h * e) / 2;
+    const p = new Path2D(c.d);
+    g.save(); g.translate(ox, oy); g.scale(e, e); g.fillStyle = o.fundo || PC.linha; g.fill(p);
+    g.strokeStyle = o.borda || PC.tinta; g.lineWidth = (o.traco || Math.max(3, box.w * 0.008)) / e; g.lineJoin = "round"; g.stroke(p); g.restore();
+    const [kk, x0, y0, e0] = c.proj;
+    const pts = lugares.map((l) => coordsDoAlbum(l)).filter(Array.isArray).map(([lat, lon]) => [ox + (lon * kk - x0) * e0 * e, oy + (-lat - y0) * e0 * e]);
+    const r = o.r || Math.max(7, box.w * 0.022);
+    if (o.rota && pts.length > 1) {
+      g.save(); g.strokeStyle = o.borda || PC.tinta; g.lineWidth = r * 0.35; g.setLineDash([r * 0.7, r * 0.6]); g.lineCap = "round";
+      g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.restore();
+    }
+    pts.forEach(([x, y], i) => {
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = o.pino || PC.ouro; g.fill();
+      g.lineWidth = r * 0.34; g.strokeStyle = o.contorno || o.borda || PC.tinta; g.stroke();
+      if (o.numeros) { fonteC(g, r * 1.05, { p: 700 }); g.fillStyle = o.contorno || PC.tinta; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x, y + r * 0.05); g.textAlign = "left"; g.textBaseline = "alphabetic"; }
+    });
+    return pts;
+  }
+  function carimboC(g, cx, cy, r, cima, baixo, giro, cor) {
+    g.save(); g.translate(cx, cy); g.rotate((giro * Math.PI) / 180); g.globalAlpha = 0.9; g.strokeStyle = cor; g.fillStyle = cor;
+    g.lineWidth = r * 0.07; g.beginPath(); g.arc(0, 0, r * 0.95, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = r * 0.025; g.setLineDash([r * 0.05, r * 0.07]); g.beginPath(); g.arc(0, 0, r * 0.78, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    let q = r * 0.24; fonteC(g, q, { p: 700 }); while (g.measureText(cima).width > r * 1.36 && q > r * 0.15) { q -= r * 0.01; fonteC(g, q, { p: 700 }); }
+    g.fillText(cortarC(g, cima, r * 1.36), 0, -r * 0.2);
+    fonteC(g, r * 0.4, { serif: 1, it: 1, p: 600 }); g.fillText(cortarC(g, baixo, r * 1.4), 0, r * 0.2);
+    g.restore();
+  }
+  // O sol e a estrada do símbolo do Viajador.
+  function solC(g, x, y, s, cor) {
+    g.save(); g.translate(x, y); g.scale(s / 48, s / 48); g.lineCap = "round";
+    g.fillStyle = PC.ouro; g.fill(new Path2D("M15.5 25A8.5 8.5 0 0 1 32.5 25Z"));
+    g.strokeStyle = PC.ouro; g.lineWidth = 2.2; g.stroke(new Path2D("M24 10.5v3M13.2 14.4l2.1 2.1M34.8 14.4l-2.1 2.1"));
+    g.strokeStyle = cor; g.lineWidth = 2.4; g.stroke(new Path2D("M5.5 26.5H42.5M20.8 26.5 12.5 42M27.2 26.5 35.5 42M24 30.5v2.6M24 36.2v4"));
+    g.restore();
+  }
+  function marcaC(g, x, y, px, cor, al = "left") {
+    fonteC(g, px, { p: 600 }); const tw = g.measureText("Viajador").width, s = px * 1.5, gap = px * 0.35;
+    const x0 = al === "right" ? x - tw - s - gap : al === "center" ? x - (tw + s + gap) / 2 : x;
+    solC(g, x0, y - px * 0.3, s, cor); txtC(g, "Viajador", x0 + s + gap, y, px, { p: 600, cor });
+  }
+  // Grade que cabe na área: devolve a largura do item e a posição de cada um, centralizado.
+  function encaixarC(area, n, cols, asp, extra = 0, gap = 0, topo = false) {
+    cols = Math.max(1, Math.min(cols, n)); const rows = Math.ceil(n / cols);
+    const w = Math.max(10, Math.min((area.w - gap * (cols - 1)) / cols, ((area.h - gap * (rows - 1)) / rows - extra) / asp));
+    const h = w * asp + extra, gw = cols * w + (cols - 1) * gap, gh = rows * h + (rows - 1) * gap;
+    const x0 = area.x + (area.w - gw) / 2, y0 = topo ? area.y : area.y + (area.h - gh) / 2;
+    return { w, h, pos: (i) => { const r = Math.floor(i / cols), noRow = Math.min(cols, n - r * cols), xr = area.x + (area.w - (noRow * w + (noRow - 1) * gap)) / 2; return { x: xr + (i % cols) * (w + gap), y: y0 + r * (h + gap) }; }, x0 };
+  }
+  // Figurinha de papel: foto, nome, número e data. `inclina` gira no centro.
+  function cromoC(g, v, x, y, w, inclina = 0) {
+    const pad = w * 0.06, fw = w - pad * 2, fh = fw * 1.25, h = pad + fh + w * 0.24;
+    g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((inclina * Math.PI) / 180); g.translate(-w / 2, -h / 2);
+    sombraC(g, w * 0.08, w * 0.03, 0.2); g.fillStyle = "#FFFFFF"; rrC(g, 0, 0, w, h, w * 0.05); g.fill(); semSombraC(g);
+    cobrirC(g, v.im, pad, pad, fw, fh, w * 0.03, v.l);
+    txtC(g, v.curto, pad, pad + fh + w * 0.04, w * 0.085, { p: 600, w: fw, encolhe: 0.8 });
+    txtC(g, `${v.cod} · ${v.br}`, pad, pad + fh + w * 0.14, w * 0.068, { cor: PC.suave, w: fw });
+    g.restore(); return h;
+  }
+  const alturaCromoC = (w) => w * 0.06 + (w * 0.88) * 1.25 + w * 0.24;
+  // Selo picotado, desenhado à parte para recortar o picote.
+  function seloC(v, w) {
+    const pad = w * 0.09, fw = w - pad * 2, fh = fw * 1.25, h = Math.round(pad + fh + w * 0.2 + pad * 0.6);
+    const cv = document.createElement("canvas"); cv.width = Math.round(w); cv.height = h;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "destination-out";
+    const d = w / Math.max(6, Math.round(w / (w * 0.085))), rr = d * 0.3;
+    for (let x = d / 2; x < w; x += d) [0, h].forEach((y) => { g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); });
+    for (let y = d / 2; y < h; y += d) [0, w].forEach((x) => { g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); });
+    g.globalCompositeOperation = "source-over";
+    cobrirC(g, v.im, pad, pad, fw, fh, 0, v.l);
+    const ty = pad + fh + w * 0.05;
+    fonteC(g, w * 0.07, { p: 700 }); const cw = g.measureText(v.cod).width;
+    txtC(g, v.cod, w - pad, ty, w * 0.07, { p: 700, cor: PC.verm, al: "right" });
+    txtC(g, v.curto, pad, ty, w * 0.075, { p: 600, cor: PC.azul, w: fw - cw - w * 0.04, encolhe: 0.72 });
+    return cv;
+  }
+  function desenharSeloC(g, v, x, y, w, giro) {
+    const s = seloC(v, w);
+    g.save(); g.translate(x + w / 2, y + s.height / 2); g.rotate((giro * Math.PI) / 180);
+    sombraC(g, w * 0.06, w * 0.025, 0.2); g.drawImage(s, -w / 2, -s.height / 2); g.restore();
+    return s.height;
+  }
+  const alturaSeloC = (w) => Math.round(w * 0.09 + (w * 0.82) * 1.25 + w * 0.2 + w * 0.054);
+
+  // O que a viagem tem para contar: lugares colados em ordem de data, dias, cidades.
+  const fotosC = new Map();
+  const curtoC = (nome) => nome.split(" & ")[0].split(" — ")[0].trim();
+  // Com foto primeiro (as próprias antes), sem perder a ordem da viagem.
+  const comFotoC = (vis, n) => { const a = vis.filter((v) => v.im), b = vis.filter((v) => !v.im); return a.length >= n ? espalharC(a, n) : [...a, ...b.slice(0, n - a.length)].sort((x, y) => vis.indexOf(x) - vis.indexOf(y)); };
+  async function viagemAlbum() {
+    const todos = todosDoAlbum();
+    const R = recorteAlbum();
+    const cidadeDe = (l) => (pais.lugares.find((x) => x.itens.includes(l)) || {}).cidade || "";
+    const vis = R.itens.filter((l) => jaFui[l.nome])
+      .sort((a, b) => jaFui[a.nome].localeCompare(jaFui[b.nome]) || todos.indexOf(a) - todos.indexOf(b))
+      .map((l) => {
+        const gd = guiaDoLugarAlbum(l);
+        return { l, nome: l.nome, curto: curtoC(l.nome), cidade: cidadeDe(l), data: jaFui[l.nome], br: dataBrAlbum(jaFui[l.nome]).slice(0, 5),
+          cod: codigoFig(l, todos), foto: fotoDoAlbum(l), propria: fotosProprias.has(l.nome), resumo: (gd && gd.resumo) || String(l.dica || "").split(/(?<=\.)\s/)[0] };
+      });
+    await Promise.all(vis.map(async (v) => {
+      if (!v.foto) { v.im = null; return; }
+      if (!fotosC.has(v.foto)) fotosC.set(v.foto, await carregarImg(v.foto));
+      v.im = fotosC.get(v.foto);
+    }));
+    const datas = [...new Set(vis.map((v) => v.data))];
+    const ms = (d) => Date.parse(`${d}T12:00:00Z`);
+    const numerar = datas.length > 0 && (ms(datas[datas.length - 1]) - ms(datas[0])) / 864e5 <= 30;
+    const dias = datas.map((d) => {
+      const it = vis.filter((v) => v.data === d), n = Math.round((ms(d) - ms(datas[0])) / 864e5) + 1;
+      const conta = {}; it.forEach((v) => { conta[v.cidade] = (conta[v.cidade] || 0) + 1; });
+      return { data: d, br: dataBrAlbum(d).slice(0, 5), n, curto: numerar ? `Dia ${n}` : dataBrAlbum(d), rot: numerar ? `Dia ${n} · ${dataBrAlbum(d).slice(0, 5)}` : dataBrAlbum(d), itens: it, cidade: Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0] };
+    });
+    const cidades = []; vis.forEach((v) => { if (!cidades.includes(v.cidade)) cidades.push(v.cidade); });
+    const d0 = datas[0] || "", d1 = datas[datas.length - 1] || "";
+    const periodo = !d0 ? "" : d0 === d1 ? dataBrAlbum(d0).slice(0, 5) : d0.slice(0, 7) === d1.slice(0, 7) ? `${d0.slice(8)} a ${dataBrAlbum(d1).slice(0, 5)}` : d0.slice(0, 4) === d1.slice(0, 4) ? `${dataBrAlbum(d0).slice(0, 5)} a ${dataBrAlbum(d1).slice(0, 5)}` : `${dataBrAlbum(d0)} a ${dataBrAlbum(d1)}`;
+    const m0 = d0 ? MESES_C[Number(d0.slice(5, 7)) - 1] : "", m1 = d1 ? MESES_C[Number(d1.slice(5, 7)) - 1] : "";
+    const mes = m0 === m1 ? m0 : `${m0} a ${m1}`;
+    const em = R.x ? "em" : pais.artigo === "a" ? "na" : pais.artigo === "o" ? "no" : "em";
+    const rotulo = R.x ? R.x.cidade : pais.nome;
+    const destaque = [...vis].reverse().find((v) => v.propria && v.im) || [...vis].reverse().find((v) => v.im) || vis[vis.length - 1];
+    const grupo = GRUPO_C[pais.codigo] || ["cidade", "cidades"];
+    return { R, x: R.x, vis, dias, numerar, cidades, periodo, mes, rotulo, emRotulo: `${em} ${rotulo}`, destaque, total: R.itens.length, todos, grupo };
+  }
+  // Dia do lugar no texto curto ("Dia 2" ou a data).
+  const diaDeC = (V, v) => { const d = V.dias.find((x) => x.data === v.data); return d ? d.curto : v.br; };
+  const contagemC = (V) => `${plural(V.vis.length, "lugar", "lugares")} de ${V.total}`;
+
+  // C1 · Passaporte carimbado
+  function postPassaporte(g, W, H, V) {
+    const u = W / 100, p = 8 * u, alto = formaC(W, H) === "alto";
+    gradC(g, W, H, PC.azul2, PC.azul);
+    txtC(g, `Viajador · ${V.rotulo}`, p, 8 * u, 4.4 * u, { p: 600, cor: PC.ouro, w: W - 2 * p });
+    const yC = H - 8 * u - 4.6 * u;
+    txtC(g, `${contagemC(V)}${V.periodo ? ` · ${V.periodo}` : ""}`, p, yC, 4.6 * u, { cor: "#FFFFFF", w: W - 2 * p });
+    const tPx = 12 * u, yT = yC - 2.6 * u - tPx;
+    txtC(g, NOME_ALBUM, p, yT, tPx, { serif: 1, it: 1, cor: "#FFFFFF", w: W - 2 * p });
+    const st = (V.cidades.length > 1
+      ? V.cidades.slice(-3).map((c) => ({ cima: c, baixo: V.vis.find((v) => v.cidade === c).br }))
+      : V.vis.slice(-3).map((v) => ({ cima: v.curto, baixo: v.br })));
+    const r = (alto ? 13 : 10.5) * u, yS = yT - 5 * u - r, tot = st.length * 2 * r + (st.length - 1) * 3 * u;
+    st.forEach((s, i) => carimboC(g, (W - tot) / 2 + r + i * (2 * r + 3 * u), yS + [0, -1.5, 1][i] * u, r, s.cima, s.baixo, [-8, 6, -3][i], PC.ouro));
+    const top = 8 * u + 4.4 * u + 5 * u;
+    mapaC(g, { x: p, y: top, w: W - 2 * p, h: yS - r - 5 * u - top }, V.vis.map((v) => v.l), { fundo: "#2A4C86", borda: PC.ouro, contorno: PC.azul, r: 2.2 * u });
+  }
+  // C2 · Página do álbum
+  function postPagina(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H);
+    g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+    const pag = V.x || [...pais.lugares].sort((a, b) => b.itens.filter((l) => jaFui[l.nome]).length - a.itens.filter((l) => jaFui[l.nome]).length)[0];
+    const itens = pag.itens, k = itens.filter((l) => jaFui[l.nome]).length;
+    const kTxt = `${k} de ${itens.length}`;
+    fonteC(g, 3.8 * u, { p: 600 }); const kw = g.measureText(kTxt).width;
+    txtC(g, pag.cidade, 6 * u, 7 * u, 9 * u, { serif: 1, w: W - 12 * u - kw - 4 * u });
+    txtC(g, kTxt, W - 6 * u, 10 * u, 3.8 * u, { p: 600, cor: PC.suave, al: "right" });
+    const cols = f === "alto" ? 3 : 4, slots = cols * (f === "alto" ? 4 : f === "retrato" ? 3 : 2);
+    const coladas = itens.filter((l) => jaFui[l.nome]), vagas = itens.filter((l) => !jaFui[l.nome]);
+    const mostra = [...coladas, ...vagas].slice(0, slots);
+    const area = { x: 6 * u, y: 7 * u + 9 * u * 1.25 + 4 * u, w: W - 12 * u, h: 0 };
+    area.h = H - 7 * u - 3.4 * u - 4 * u - area.y;
+    const G = encaixarC(area, mostra.length, cols, alturaCromoC(1), 0, 2.4 * u, true);
+    mostra.forEach((l, i) => {
+      const { x, y } = G.pos(i);
+      const v = V.vis.find((q) => q.l === l) || (jaFui[l.nome] ? { l, curto: curtoC(l.nome), cod: codigoFig(l, V.todos), br: dataBrAlbum(jaFui[l.nome]).slice(0, 5), im: null } : null);
+      if (v) { cromoC(g, v, x, y, G.w); return; }
+      g.save(); g.strokeStyle = PC.traco; g.lineWidth = 0.5 * u; g.setLineDash([1.6 * u, 1.1 * u]); rrC(g, x, y, G.w, G.h, G.w * 0.05); g.stroke(); g.restore();
+      txtC(g, codigoFig(l, V.todos), x + G.w / 2, y + G.h / 2 - G.w * 0.06, G.w * 0.11, { p: 600, cor: "#9AA3AF", al: "center" });
+    });
+    txtC(g, `Viajador · álbum d${pais.artigo || "o"} ${pais.nome}`, 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, w: W * 0.6 });
+    txtC(g, k === itens.length ? "Página completa" : `Faltam ${itens.length - k}`, W - 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, al: "right" });
+  }
+  // C3 · Carrossel da viagem: capa, uma lâmina por cidade (ou por lugar) e a lista.
+  function postCarrossel(W, H, V) {
+    const u = W / 100, novo = () => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; return cv; };
+    const out = [];
+    const grupos = V.cidades.length > 1
+      ? V.cidades.map((c) => { const it = V.vis.filter((v) => v.cidade === c); return { tit: c, it, sub: listaC(it.map((v) => v.curto)) }; })
+      : V.vis.map((v) => ({ tit: v.curto, it: [v], sub: v.cidade }));
+    const laminas = grupos.slice(0, 6);
+    let cv = novo(), g = cv.getContext("2d");
+    gradC(g, W, H, PC.azul2, PC.azul);
+    txtC(g, `Arraste · ${V.cidades.length > 1 ? plural(V.cidades.length, V.grupo[0], V.grupo[1]) : plural(V.vis.length, "lugar", "lugares")}`, 8 * u, H - 8 * u - 4.4 * u, 4.4 * u, { p: 600, cor: PC.ouro });
+    const t = { h: medirTitC(g, V.rotulo, 11 * u, W - 16 * u, { it: 1, max: 2 }) };
+    const yT = H - 8 * u - 4.4 * u - 2.4 * u - t.h;
+    titC(g, V.rotulo, 8 * u, yT, 11 * u, W - 16 * u, { it: 1, cor: "#FFFFFF", max: 2 });
+    marcaC(g, 8 * u, 8 * u, 3.6 * u, "#FFFFFF");
+    mapaC(g, { x: 8 * u, y: 18 * u, w: W - 16 * u, h: yT - 24 * u }, V.vis.map((v) => v.l), { fundo: "#2A4C86", borda: PC.ouro, contorno: PC.azul, r: 2 * u, rota: true });
+    out.push(cv);
+    laminas.forEach((gr) => {
+      cv = novo(); g = cv.getContext("2d");
+      const v = gr.it.find((q) => q.propria && q.im) || gr.it.find((q) => q.im) || gr.it[0];
+      cobrirC(g, v.im, 0, 0, W, H, 0, v.l);
+      const f = g.createLinearGradient(0, H * 0.42, 0, H); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "rgba(0,0,0,.78)"); g.fillStyle = f; g.fillRect(0, 0, W, H);
+      fonteC(g, 3.8 * u); const nSub = Math.min(2, linhasC(g, gr.sub, W - 16 * u).length), hSub = nSub * 3.8 * u * 1.35;
+      parC(g, gr.sub, 8 * u, H - 8 * u - hSub, 3.8 * u, W - 16 * u, { cor: "#E8EEF8", max: 2, lh: 1.35 });
+      const yTit = H - 8 * u - hSub - 2 * u - medirTitC(g, gr.tit, 10 * u, W - 16 * u, { max: 2 });
+      titC(g, gr.tit, 8 * u, yTit, 10 * u, W - 16 * u, { cor: "#FFFFFF", max: 2 });
+      txtC(g, diaDeC(V, gr.it[0]) === gr.it[0].br ? gr.it[0].br : `${diaDeC(V, gr.it[0])} · ${gr.it[0].br}`, 8 * u, yTit - 6 * u, 4 * u, { p: 600, cor: PC.ouro });
+      out.push(cv);
+    });
+    cv = novo(); g = cv.getContext("2d");
+    g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+    txtC(g, plural(V.vis.length, "lugar", "lugares"), 8 * u, 8 * u, 9 * u, { serif: 1 });
+    const lh = 4.2 * u * 2, y0 = 8 * u + 9 * u * 1.3 + 4 * u, cabe = Math.floor((H - 12 * u - y0) / lh);
+    const lista = V.vis.length > cabe ? V.vis.slice(0, cabe - 1) : V.vis;
+    lista.forEach((v, i) => {
+      const y = y0 + i * lh;
+      fonteC(g, 4.2 * u); const dw = g.measureText(v.br).width;
+      txtC(g, v.curto, 8 * u, y, 4.2 * u, { w: W - 16 * u - dw - 4 * u });
+      txtC(g, v.br, W - 8 * u, y, 4.2 * u, { cor: PC.suave, al: "right" });
+      g.fillStyle = PC.linha; g.fillRect(8 * u, y + 4.2 * u * 1.55, W - 16 * u, 2);
+    });
+    if (lista.length < V.vis.length) txtC(g, `e mais ${plural(V.vis.length - lista.length, "lugar", "lugares")}`, 8 * u, y0 + lista.length * lh, 4.2 * u, { cor: PC.suave });
+    marcaC(g, 8 * u, H - 8 * u - 3.4 * u, 3.4 * u, PC.tinta);
+    out.push(cv);
+    return out;
+  }
+  // C4 · Figurinhas: uma imagem 512×512 por lugar, fundo transparente.
+  function postFigurinhas(W, H, V) {
+    return [...V.vis].reverse().slice(0, 12).map((v) => {
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const g = cv.getContext("2d"), m = W * 0.06, w = W - 2 * m, pad = w * 0.06, nomePx = w * 0.085;
+      fonteC(g, nomePx, { p: 700 }); const ls = linhasC(g, v.curto, w - 2 * pad, 2), nh = ls.length * nomePx * 1.15;
+      sombraC(g, W * 0.04, W * 0.016, 0.28); g.fillStyle = "#FFFFFF"; rrC(g, m, m, w, w, w * 0.1); g.fill(); semSombraC(g);
+      const fh = w - pad * 2 - nh - pad * 0.6;
+      cobrirC(g, v.im, m + pad, m + pad, w - 2 * pad, fh, w * 0.06, v.l);
+      parC(g, v.curto, W / 2, m + pad + fh + pad * 0.5, nomePx, w - 2 * pad, { p: 700, cor: PC.azul, al: "center", max: 2, lh: 1.15 });
+      return cv;
+    });
+  }
+  // C5 · Cheguei
+  function postCheguei(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), v = [...V.vis].reverse().find((q) => q.im) || V.vis[V.vis.length - 1], deitado = f === "deitado", s = deitado ? 0.5 : f === "quadrado" ? 0.8 : 1;
+    g.fillStyle = PC.fundo; g.fillRect(0, 0, W, H);
+    const kick = `Cheguei · ${v.br}`, linha = `Figurinha ${v.cod} colada no álbum. ${V.vis.length} de ${V.total}.`;
+    if (deitado) {
+      const fw = W * 0.55; cobrirC(g, v.im, 0, 0, fw, H, 0, v.l);
+      const x = fw + 5 * u * s * 1.4, w = W - x - 5 * u;
+      const mc = v.im ? 13 * u * s * 1.4 : 0;
+      if (mc) { g.save(); sombraC(g, 2 * u, u * 0.6, 0.2); g.fillStyle = "#FFFFFF"; rrC(g, x, H * 0.12, mc, mc, mc * 0.1); g.fill(); g.restore(); mapaC(g, { x: x + mc * 0.1, y: H * 0.12 + mc * 0.1, w: mc * 0.8, h: mc * 0.8 }, [v.l], { r: mc * 0.07 }); }
+      let y = H * 0.12 + mc + 4 * u * s;
+      txtC(g, kick, x, y, 4.6 * u * s, { p: 600, cor: PC.azul2 }); y += 4.6 * u * s * 1.6;
+      y += titC(g, v.curto, x, y, 11 * u * s, w, { max: 3 }).h + 2 * u * s;
+      parC(g, linha, x, y, 4.2 * u * s, w, { cor: PC.suave, max: 2 });
+      return;
+    }
+    const ph = H * (f === "alto" ? 0.58 : f === "retrato" ? 0.54 : 0.5);
+    cobrirC(g, v.im, 0, 0, W, ph, 0, v.l);
+    const mc = 26 * u * s, my = ph + 9 * u * s - mc;
+    if (v.im) { g.save(); sombraC(g, 5 * u, 2 * u, 0.2); g.fillStyle = "#FFFFFF"; rrC(g, 7 * u, my, mc, mc, 3 * u); g.fill(); g.restore(); mapaC(g, { x: 7 * u + 2 * u, y: my + 2 * u, w: mc - 4 * u, h: mc - 4 * u }, [v.l], { r: 1.8 * u * s }); }
+    let y = v.im ? ph + 9 * u * s + 5 * u * s : ph + 7 * u * s;
+    txtC(g, kick, 8 * u, y, 4.6 * u * s, { p: 600, cor: PC.azul2 });
+    marcaC(g, W - 8 * u, y + 0.6 * u * s, 3.4 * u * s, PC.tinta, "right"); y += 4.6 * u * s * 1.55;
+    y += titC(g, v.curto, 8 * u, y, 11 * u * s, W - 16 * u, { max: f === "alto" ? 3 : 2 }).h + 2 * u * s;
+    parC(g, linha, 8 * u, y, 4.2 * u * s, W - 16 * u, { cor: PC.suave, max: 2 });
+  }
+  // C6 · Placar da viagem (sem porcentagem: lugares, cidades e dias)
+  function postPlacar(g, W, H, V) {
+    const f = formaC(W, H), deitado = f === "deitado" || f === "quadrado", u = (W / 100) * (f === "quadrado" ? 1.45 : 1);
+    g.fillStyle = PC.noite; g.fillRect(0, 0, W, H);
+    const nums = V.x
+      ? [[V.vis.length, V.vis.length === 1 ? "lugar" : "lugares"], [V.dias.length, V.dias.length === 1 ? "dia" : "dias"], [V.total - V.vis.length, "faltam"]]
+      : [[V.vis.length, V.vis.length === 1 ? "lugar" : "lugares"], [V.cidades.length, V.cidades.length === 1 ? V.grupo[0] : V.grupo[1]], [V.dias.length, V.dias.length === 1 ? "dia" : "dias"]];
+    const frase = `${listaC(V.vis.slice(-3).map((v) => v.curto))} já no álbum.`;
+    const mapa = (box) => mapaC(g, box, V.vis.map((v) => v.l), { fundo: "#22386A", borda: PC.ouro, contorno: PC.noite, r: Math.max(8, box.w * 0.03) });
+    const placar = (x, y, w, np, lp) => {
+      const cw = w / 3;
+      nums.forEach(([n, r], i) => { txtC(g, String(n), x + i * cw, y, np, { serif: 1, cor: "#FFFFFF", w: cw - u }); txtC(g, r, x + i * cw, y + np * 1.08, lp, { cor: PC.nevoa, w: cw - u }); });
+      return np * 1.08 + lp * 1.4;
+    };
+    if (deitado) {
+      const x = 6 * u, w = W * 0.52;
+      let y = H * 0.16;
+      txtC(g, `Viajador · ${V.rotulo}`, x, y, 2.2 * u, { p: 600, cor: PC.ouro, w }); y += 2.2 * u * 2.2;
+      y += placar(x, y, w, 8.5 * u, 1.9 * u) + 3 * u;
+      parC(g, frase, x, y, 2.2 * u, w, { cor: PC.nevoa, max: 3, lh: 1.4 });
+      mapa({ x: W * 0.62, y: H * 0.08, w: W * 0.33, h: H * 0.84 });
+      return;
+    }
+    const p = 8 * u;
+    txtC(g, `Viajador · ${V.rotulo}`, p, p, 4.2 * u, { p: 600, cor: PC.ouro, w: W - 2 * p });
+    fonteC(g, 4.2 * u); const nf = Math.min(3, linhasC(g, frase, W - 2 * p).length);
+    const hFr = nf * 4.2 * u * 1.4, hPl = 17 * u * 1.08 + 3.8 * u * 1.4;
+    const yF = H - p - hFr, yP = yF - 4 * u - hPl;
+    placar(p, yP, W - 2 * p, 17 * u, 3.8 * u);
+    parC(g, frase, p, yF, 4.2 * u, W - 2 * p, { cor: PC.nevoa, max: 3, lh: 1.4 });
+    mapa({ x: p, y: p + 4.2 * u + 6 * u, w: W - 2 * p, h: yP - 6 * u - (p + 10.2 * u) });
+  }
+  // C7 · Diário de bordo: um dia, uma foto.
+  function postDiario(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), deitado = f === "deitado", s = deitado ? 0.45 : 1;
+    g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+    const p = (deitado ? 4.5 : 7) * u;
+    fonteC(g, 3.6 * u * s, { p: 500 });
+    const mw = 3.6 * u * s * 6;
+    titC(g, `Diário de bordo · ${V.rotulo}`, p, p, (deitado ? 4.6 : 8) * u, W - 2 * p - mw - 2 * u, { max: 1 });
+    marcaC(g, W - p, p + u * s, 3.6 * u * s * (deitado ? 1.6 : 1), PC.tinta, "right");
+    const n = 4, cols = deitado ? 4 : 2;
+    const dias = espalharC(V.dias, n);
+    const pill = (deitado ? 1.7 : 3.4) * u, pillH = pill * 2;
+    const top = p + (deitado ? 4.6 : 8) * u * 1.3 + 3 * u * s * 2;
+    const G = encaixarC({ x: p, y: top, w: W - 2 * p, h: H - p - top }, dias.length, cols, alturaCromoC(1), pillH + 1.4 * u, (deitado ? 2.4 : 4) * u);
+    if (deitado && dias.length > 1) { g.save(); g.strokeStyle = PC.traco; g.lineWidth = 0.3 * u; g.setLineDash([u, 0.8 * u]); const y = G.pos(0).y + pillH / 2; g.beginPath(); g.moveTo(p, y); g.lineTo(W - p, y); g.stroke(); g.restore(); }
+    dias.forEach((d, i) => {
+      const { x, y } = G.pos(i);
+      let pp = pill; fonteC(g, pp, { p: 600 }); while (g.measureText(d.rot).width + pp * 1.6 > G.w && pp > pill * 0.6) { pp -= pill * 0.04; fonteC(g, pp, { p: 600 }); }
+      const tw = Math.min(g.measureText(d.rot).width + pp * 1.6, G.w);
+      g.fillStyle = PC.azul; rrC(g, x, y, tw, pillH, pillH / 2); g.fill();
+      txtC(g, d.rot, x + pp * 0.8, y + (pillH - pp) / 2, pp, { p: 600, cor: "#FFFFFF", w: tw - pp * 1.6 + 2 });
+      const v = d.itens.find((q) => q.propria && q.im) || d.itens.find((q) => q.im) || d.itens[0];
+      cromoC(g, v, x, y + pillH + 1.4 * u, G.w, [-2, 1.5, -1, 2, -1.5, 1][i]);
+    });
+  }
+  // C8 · Mapa-pôster
+  function postPoster(g, W, H, V) {
+    const u = W / 100, p = 7 * u;
+    g.fillStyle = PC.creme; g.fillRect(0, 0, W, H);
+    txtC(g, `${V.rotulo}${V.mes ? ` · ${V.mes}` : ""}`, p, 8 * u, 3.6 * u, { p: 600, cor: PC.verm, w: W - 2 * p });
+    txtC(g, NOME_ALBUM, p, 8 * u + 3.6 * u * 1.5, 10 * u, { serif: 1, it: 1, w: W - 2 * p });
+    const lh = 3.1 * u * 1.7, maxN = Math.max(2, Math.floor((H * 0.3) / lh) * 2);
+    const lista = V.vis.length > maxN ? V.vis.slice(0, maxN - 1) : V.vis, resto = V.vis.length - lista.length;
+    const linhas = Math.ceil((lista.length + (resto ? 1 : 0)) / 2), yL = H - 8 * u - linhas * lh;
+    const cw = (W - 2 * p - 4 * u) / 2;
+    lista.forEach((v, i) => {
+      const x = p + (i >= linhas ? cw + 4 * u : 0), y = yL + (i % linhas) * lh;
+      const nw = txtC(g, String(i + 1), x, y, 3.1 * u, { p: 700, cor: PC.verm });
+      txtC(g, v.curto, x + Math.max(nw, 3.6 * u) + 1.4 * u, y, 3.1 * u, { w: cw - 6 * u });
+    });
+    if (resto) { const i = lista.length; txtC(g, `e mais ${resto}`, p + (i >= linhas ? cw + 4 * u : 0), yL + (i % linhas) * lh, 3.1 * u, { cor: PC.suave }); }
+    const top = 8 * u + 3.6 * u * 1.5 + 10 * u * 1.3 + 3 * u;
+    mapaC(g, { x: p, y: top, w: W - 2 * p, h: yL - 4 * u - top }, V.vis.map((v) => v.l), { fundo: PC.linha, r: 2.3 * u, numeros: true, rota: false });
+  }
+  // C9 · Cartão-postal
+  function postPostal(g, W, H, V) {
+    const u = W / 100, v = V.destaque, deitado = formaC(W, H) === "deitado";
+    g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+    const selo = (x, y, w) => {
+      g.save(); g.translate(x + w / 2, y + w * 0.625); g.rotate((4 * Math.PI) / 180);
+      sombraC(g, w * 0.12, w * 0.06, 0.25); g.fillStyle = "#FFFFFF"; g.fillRect(-w / 2, -w * 0.625, w, w * 1.25); semSombraC(g);
+      g.fillStyle = PC.azul; g.fillRect(-w / 2 + w * 0.08, -w * 0.625 + w * 0.08, w * 0.84, w * 1.09);
+      solC(g, -w * 0.4, -w * 0.4, w * 0.8, "#FFFFFF"); g.restore();
+    };
+    if (deitado) {
+      const p = 3 * u, fw = W * 0.6;
+      cobrirC(g, v.im, p, p, fw, H - 2 * p, u * 0.6, v.l); selo(p + fw - 11 * u, p + 2 * u, 9 * u);
+      const x = p + fw + 4 * u, w = W - x - p;
+      let y = H * 0.2;
+      txtC(g, v.cidade, x, y, 2 * u, { p: 600, cor: PC.suave, w }); y += 2 * u * 1.6;
+      titC(g, v.curto, x, y, 5.4 * u, w, { it: 1, max: 3 });
+      carimboC(g, W - p - 9 * u, H - p - 10 * u, 8.5 * u, v.cidade.split(" ")[0], v.br, -12, PC.azul2);
+      return;
+    }
+    const p = 5 * u, base = 30 * u, ph = H - 2 * p - 4 * u - base;
+    cobrirC(g, v.im, p, p, W - 2 * p, ph, u, v.l); selo(W - p - 20 * u, p + 3 * u, 17 * u);
+    const r = 14 * u, w = W - 2 * p - 2 * r - 3 * u;
+    carimboC(g, W - p - r, H - p - r - u, r, v.cidade.split(" ")[0], v.br, -12, PC.azul2);
+    const yT = H - p - u - medirTitC(g, v.curto, 10.5 * u, w, { it: 1, max: 2 });
+    titC(g, v.curto, p, yT, 10.5 * u, w, { it: 1, max: 2 });
+    txtC(g, v.cidade, p, yT - 3.6 * u * 1.6, 3.6 * u, { p: 600, cor: PC.suave, w });
+  }
+  // C10 · Bilhete de viagem
+  function postBilhete(g, W, H, V) {
+    const f = formaC(W, H), deitado = f === "deitado", u = (W / 100) * (deitado ? 0.55 : 1), p = 5 * u;
+    g.fillStyle = PC.ouro; g.fillRect(0, 0, W, H);
+    txtC(g, "Bilhete de viagem", p, 6 * u, 9 * u, { serif: 1, cor: PC.azul, w: W - 2 * p });
+    let ty = 6 * u + 9 * u * 1.15 + 4 * u, th = H - ty - 6 * u;
+    if (f === "alto") { th = Math.min(th - 8 * u, (W - 2 * p) * 1.2); ty += (H - ty - 8 * u - th) / 2; marcaC(g, W / 2, H - 6 * u - 3.4 * u, 3.4 * u, PC.azul, "center"); }
+    const tw = W - 2 * p, k = Math.min(tw, th * 1.2), stub = tw * 0.34;
+    g.save(); sombraC(g, 4 * u, 2 * u, 0.3); g.fillStyle = PC.azul; rrC(g, p, ty, tw, th, k * 0.033); g.fill(); g.restore();
+    const v = V.destaque;
+    g.save(); rrC(g, p, ty, tw, th, k * 0.033); g.clip(); cobrirC(g, v.im, p + tw - stub, ty, stub, th, 0, v.l); g.restore();
+    const xd = p + tw - stub;
+    g.save(); g.strokeStyle = PC.ouro; g.lineWidth = k * 0.006; g.setLineDash([k * 0.016, k * 0.012]); g.beginPath(); g.moveTo(xd, ty + k * 0.03); g.lineTo(xd, ty + th - k * 0.03); g.stroke(); g.restore();
+    g.fillStyle = PC.ouro; [ty, ty + th].forEach((y) => { g.beginPath(); g.arc(xd, y, k * 0.025, 0, Math.PI * 2); g.fill(); });
+    const rota = (V.cidades.length > 1 ? V.cidades : V.vis.map((v2) => v2.curto));
+    const paradas = rota.length > 4 ? [...rota.slice(0, 3), `e mais ${rota.length - 3}`] : rota;
+    const x = p + k * 0.055, w = tw - stub - k * 0.11;
+    const cp = k * 0.072, kh = k * 0.038, sp = k * 0.056, rowH = cp * 1.2;
+    const bloco = kh * 1.2 + k * 0.04 + paradas.length * rowH + k * 0.045 + sp * 1.1 + kh * 1.3;
+    let y = ty + (th - bloco) / 2;
+    txtC(g, `Viajador · ${pais.nome}`, x, y, kh, { p: 600, cor: PC.ouro, w }); y += kh * 1.2 + k * 0.04;
+    paradas.forEach((c, i) => {
+      const rr = k * 0.014, cx = x + rr + k * 0.004, cy = y + rowH * 0.5;
+      g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.lineWidth = k * 0.006; g.strokeStyle = PC.ouro; g.stroke();
+      if (i === paradas.length - 1) { g.fillStyle = PC.ouro; g.fill(); }
+      txtC(g, c, x + rr * 2 + k * 0.022, y + rowH * 0.08, cp, { serif: 1, cor: "#FFFFFF", w: w - rr * 2 - k * 0.022, encolhe: 0.68 });
+      y += rowH;
+    });
+    y += k * 0.045;
+    const stats = [[V.periodo, "datas"], [String(V.vis.length), V.vis.length === 1 ? "lugar" : "lugares"]];
+    let sx = x;
+    stats.forEach(([a, b]) => {
+      const aw = txtC(g, a, sx, y, sp, { p: 600, cor: "#FFFFFF", w: w * 0.62 });
+      txtC(g, b, sx, y + sp * 1.1, kh, { cor: PC.nevoa });
+      sx += Math.max(aw, k * 0.12) + k * 0.06;
+    });
+  }
+  // C11 · Polaroides
+  function postPolaroides(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), p = 6 * u;
+    g.fillStyle = PC.mural; g.fillRect(0, 0, W, H);
+    const SL = {
+      retrato: { w: 42 * u, s: [[0, 0, -7], [1, 0.15, 5], [0.42, 1, -3]] },
+      quadrado: { w: 37 * u, s: [[0, 0, -6], [1, 0.1, 5], [0.45, 1, -3]] },
+      alto: { w: 44 * u, s: [[0, 0, -6], [1, 0.33, 5], [0.02, 0.67, 4], [0.98, 1, -4]] },
+      deitado: { w: Math.min(W * 0.27, (H - 2 * p) / 1.3), s: [[0, 0.15, -5], [0.5, 0.85, 4], [1, 0.25, -2]] },
+    }[f];
+    const fotos = comFotoC(V.vis, SL.s.length);
+    const w = SL.w, h = w * 0.062 + w * 0.876 + w * 0.2;
+    const rodape = f === "alto" ? 12 * u : 0;
+    fotos.forEach((v, i) => {
+      const [fx, fy, giro] = SL.s[i];
+      const x = p + fx * (W - 2 * p - w), y = p + fy * (H - 2 * p - h - rodape);
+      g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((giro * Math.PI) / 180); g.translate(-w / 2, -h / 2);
+      sombraC(g, w * 0.07, w * 0.03, 0.22); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, w, h); semSombraC(g);
+      cobrirC(g, v.im, w * 0.062, w * 0.062, w * 0.876, w * 0.876, 0, v.l);
+      txtC(g, `${v.curto}, ${v.br}`, w * 0.062, w * 0.062 + w * 0.876 + w * 0.05, w * 0.105, { serif: 1, it: 1, w: w * 0.876, encolhe: 0.62 });
+      g.save(); g.translate(w / 2, 0); g.rotate((-giro * 1.4 * Math.PI) / 180); g.fillStyle = "rgba(242,201,107,.78)"; g.fillRect(-w * 0.19, -w * 0.05, w * 0.38, w * 0.11); g.restore();
+      g.restore();
+    });
+    if (f === "alto") txtC(g, `${V.rotulo}${V.mes ? ` · ${V.mes}` : ""}`, W / 2, H - p - 6 * u, 6 * u, { serif: 1, it: 1, al: "center", w: W - 2 * p });
+    marcaC(g, W - p * (f === "deitado" ? 0.5 : 1), H - p * (f === "deitado" ? 0.5 : 0.6) - 2.6 * u * (f === "deitado" ? 0.6 : 1), 2.6 * u * (f === "deitado" ? 0.6 : 1), PC.suave, "right");
+  }
+  // C12 · Grade da viagem: o nome no meio (no quadrado) ou numa faixa embaixo (no retrato).
+  function postGrade(g, W, H, V) {
+    const u = W / 100, faixa = formaC(W, H) !== "quadrado", gap = u, pad = u;
+    g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+    const t = (W - 2 * pad - 2 * gap) / 3, meio = faixa ? -1 : 4;
+    const fotos = comFotoC(V.vis, faixa ? 9 : 8);
+    let k = 0;
+    for (let i = 0; i < 9; i++) {
+      const x = pad + (i % 3) * (t + gap), y = pad + Math.floor(i / 3) * (t + gap);
+      if (i === meio) {
+        g.fillStyle = PC.azul; g.fillRect(x, y, t, t);
+        const hTot = 7 * u + 3 * u * 1.6;
+        txtC(g, V.rotulo, x + t / 2, y + (t - hTot) / 2, 7 * u, { serif: 1, it: 1, cor: "#FFFFFF", al: "center", w: t * 0.86, encolhe: 0.6 });
+        txtC(g, V.mes || "Viajador", x + t / 2, y + (t - hTot) / 2 + 7 * u * 1.2, 3 * u, { p: 600, cor: PC.ouro, al: "center", w: t * 0.86 });
+        continue;
+      }
+      const v = fotos[k++];
+      if (v) cobrirC(g, v.im, x, y, t, t, 0, v.l);
+      else { g.fillStyle = PC.creme; g.fillRect(x, y, t, t); solC(g, x + t * 0.3, y + t / 2 - t * 0.24, t * 0.4, PC.traco); }
+    }
+    if (faixa) {
+      const y = W - pad + gap, h = H - y - pad;
+      g.fillStyle = PC.azul; g.fillRect(pad, y, W - 2 * pad, h);
+      const tp = Math.min(9 * u, h * 0.42);
+      txtC(g, V.rotulo, 6 * u, y + (h - tp * 1.1 - 3.4 * u * 1.5) / 2, tp, { serif: 1, it: 1, cor: "#FFFFFF", w: W * 0.6, encolhe: 0.6 });
+      txtC(g, [V.mes, V.periodo].filter(Boolean).join(" · "), 6 * u, y + (h - tp * 1.1 - 3.4 * u * 1.5) / 2 + tp * 1.15, 3.4 * u, { p: 600, cor: PC.ouro, w: W * 0.6 });
+      marcaC(g, W - 6 * u, y + h / 2 - 1.8 * u, 3.6 * u, "#FFFFFF", "right");
+    }
+  }
+  // C13 · Rota da viagem
+  function postRota(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), deitado = f === "deitado", s = deitado ? 0.5 : 1, p = 7 * u * (deitado ? 0.6 : 1);
+    g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+    const tit = V.x ? `${V.rotulo}, dia a dia` : V.cidades.length > 2 ? `${V.rotulo}, de ponta a ponta` : `${V.rotulo}, dia a dia`;
+    const t = titC(g, tit, p, p, 9 * u * s * (deitado ? 1.1 : 1), W - 2 * p, { max: 2, umaLinha: true });
+    const top = p + t.h + 5 * u * s, mw = deitado ? W * 0.32 : 30 * u;
+    const mapX = deitado ? p : W - p - mw, lx = deitado ? p + mw + 5 * u * s + 5 * u * s : p + 5 * u, lw = (deitado ? W - p - lx : W - p - mw - 4 * u - lx);
+    mapaC(g, { x: mapX, y: top, w: mw, h: deitado ? H - p - top : Math.min(mw * 1.2, H - p - top) }, V.vis.map((v) => v.l), { fundo: PC.linha, r: (deitado ? 1.1 : 2) * u, rota: true });
+    const kp = 3 * u * s, cp = 5.6 * u * s, sp = 3.2 * u * s, gap = 4.4 * u * s;
+    const altura = (d) => { fonteC(g, sp); return kp * 1.35 + cp * 1.15 + Math.min(2, linhasC(g, listaC(d.itens.map((v) => v.curto)), lw).length) * sp * 1.35; };
+    const disp = H - p - top - 6 * u * s, mostra = [];
+    let tot = 0;
+    for (const d of V.dias) { const a = altura(d) + gap; if (tot + a > disp && mostra.length) break; mostra.push(d); tot += a; }
+    const resto = V.dias.length - mostra.length;
+    if (resto && mostra.length > 1 && tot + 4 * u * s > disp) mostra.pop();
+    let y = top;
+    const ys = [];
+    mostra.forEach((d) => {
+      ys.push(y + kp * 0.6);
+      txtC(g, d.rot, lx, y, kp, { p: 600, cor: PC.azul2, w: lw }); let yy = y + kp * 1.35;
+      txtC(g, d.cidade, lx, yy, cp, { serif: 1, w: lw }); yy += cp * 1.15;
+      yy += parC(g, listaC(d.itens.map((v) => v.curto)), lx, yy, sp, lw, { cor: PC.suave, max: 2, lh: 1.35 });
+      y = yy + gap;
+    });
+    const sobra = V.dias.length - mostra.length;
+    if (sobra) { ys.push(y + kp * 0.6); txtC(g, `e mais ${plural(sobra, "dia", "dias")}`, lx, y, sp, { cor: PC.suave }); }
+    const lxl = lx - 3 * u * s;
+    if (ys.length) { g.fillStyle = PC.azul; g.fillRect(lxl - 0.3 * u * s, ys[0], 0.6 * u * s, ys[ys.length - 1] - ys[0]); }
+    ys.forEach((yy) => { g.beginPath(); g.arc(lxl, yy, 1.8 * u * s, 0, Math.PI * 2); g.fillStyle = PC.ouro; g.fill(); g.lineWidth = 0.6 * u * s; g.strokeStyle = PC.azul; g.stroke(); });
+    marcaC(g, W - p, H - p * 0.8 - 3 * u * s, 3 * u * s, PC.suave, "right");
+  }
+  // C14 · Lugar do dia
+  function postLugar(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), v = V.destaque, deitado = f === "deitado", s = deitado ? 0.5 : f === "quadrado" ? 0.85 : 1;
+    g.fillStyle = PC.azul; g.fillRect(0, 0, W, H);
+    const kick = `${diaDeC(V, v)} · ${v.cidade}`;
+    let x, y, w, fim;
+    if (deitado) { const fw = W * 0.55; cobrirC(g, v.im, 0, 0, fw, H, 0, v.l); x = fw + 4 * u; w = W - x - 4 * u; y = H * 0.14; fim = H - 4 * u - 2.6 * u; }
+    else { const ph = H * (f === "alto" ? 0.6 : f === "retrato" ? 0.62 : 0.52); cobrirC(g, v.im, 0, 0, W, ph, 0, v.l); x = 7 * u; w = W - 14 * u; y = ph + 6 * u * s; fim = H - 6 * u - 3.2 * u; }
+    txtC(g, kick, x, y, 3.4 * u * s, { p: 600, cor: PC.ouro, w }); y += 3.4 * u * s * 1.7;
+    y += titC(g, v.curto, x, y, 11 * u * s, w, { cor: "#FFFFFF", max: 2 }).h + 2.4 * u * s;
+    const lp = 3.8 * u * s, lh = lp * 1.4, max = Math.max(1, Math.floor((fim - y - 2 * u) / lh));
+    parC(g, v.resumo, x, y, lp, w, { cor: "#DDE6F5", max, lh: 1.4 });
+    marcaC(g, deitado ? x : 7 * u, deitado ? H - 4 * u - 2.6 * u * s : H - 6 * u - 3.2 * u * s, (deitado ? 2.6 : 3.2) * u * s, "#FFFFFF");
+  }
+  // C15 · Capa de revista
+  function postCapa(g, W, H, V) {
+    const u = W / 100, v = V.destaque, p = 6 * u;
+    cobrirC(g, v.im, 0, 0, W, H, 0, v.l);
+    let f = g.createLinearGradient(0, 0, 0, H * 0.32); f.addColorStop(0, "rgba(0,0,0,.42)"); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.fillRect(0, 0, W, H * 0.32);
+    f = g.createLinearGradient(0, H * 0.5, 0, H); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "rgba(0,0,0,.75)"); g.fillStyle = f; g.fillRect(0, H * 0.5, W, H * 0.5);
+    const mesCap = V.mes ? V.mes[0].toUpperCase() + V.mes.slice(1) : "";
+    fonteC(g, 2.8 * u, { p: 600 }); const rw = Math.max(g.measureText(mesCap).width, g.measureText(V.rotulo).width);
+    const rcol = Math.min(rw, W * 0.24);
+    txtC(g, "Viajador", p, 5 * u, 16 * u, { serif: 1, p: 600, cor: "#FFFFFF", w: W - 2 * p - rcol - 3 * u, encolhe: 0.55 });
+    txtC(g, mesCap, W - p, 7 * u, 2.8 * u, { p: 600, cor: "#FFFFFF", al: "right", w: rcol, encolhe: 0.75 });
+    txtC(g, V.rotulo, W - p, 7 * u + 2.8 * u * 1.3, 2.8 * u, { p: 600, cor: "#FFFFFF", al: "right", w: rcol, encolhe: 0.75 });
+    const nd = V.dias.length;
+    const manchete = V.numerar && nd ? `${EXTENSO_C[nd] || nd} ${nd === 1 ? "dia" : "dias"} ${V.emRotulo}` : `${plural(V.vis.length, "lugar", "lugares")} ${V.emRotulo}`;
+    const linha = (V.cidades.length > 1 ? V.cidades : V.vis.slice(-3).map((q) => q.curto)).join(" · ");
+    const yL = H - p - 3.6 * u;
+    txtC(g, linha, p, yL, 3.6 * u, { cor: PC.ouro, w: W - 2 * p });
+    titC(g, manchete, p, yL - 2.4 * u - medirTitC(g, manchete, 9 * u, W - 2 * p, { it: 1, max: 2 }), 9 * u, W - 2 * p, { it: 1, cor: "#FFFFFF", max: 2 });
+  }
+  // C16 · Selos da coleção
+  function postSelos(g, W, H, V) {
+    const u = W / 100, f = formaC(W, H), p = 6 * u;
+    g.fillStyle = PC.creme; g.fillRect(0, 0, W, H);
+    fonteC(g, 3 * u, { p: 600 }); const mw = g.measureText("Viajador").width + 6 * u;
+    txtC(g, `Coleção ${V.rotulo}`, p, p, 7.6 * u, { serif: 1, w: W - 2 * p - mw });
+    marcaC(g, W - p, p + 2.6 * u, 3 * u, PC.suave, "right");
+    const slots = f === "alto" ? 12 : f === "retrato" ? 9 : 6;
+    const n = V.vis.length > 3 ? Math.min(slots, V.vis.length - (V.vis.length % 3)) : V.vis.length;
+    const sel = comFotoC(V.vis, n), top = p + 7.6 * u * 1.3 + 4 * u;
+    const G = encaixarC({ x: p, y: top, w: W - 2 * p, h: H - p - top }, sel.length, 3, alturaSeloC(100) / 100, 0, 3.4 * u);
+    sel.forEach((v, i) => { const { x, y } = G.pos(i); desenharSeloC(g, v, x, y, G.w, [-3, 2, -1, 3, -2, 1][i % 6]); });
+  }
+  function postSelosFigurinha(W, H, V) {
+    return [...V.vis].reverse().slice(0, 12).map((v) => {
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const g = cv.getContext("2d"), h0 = alturaSeloC(100) / 100, w = Math.min(W * 0.86, (H * 0.9) / h0);
+      desenharSeloC(g, v, (W - w) / 2, (H - w * h0) / 2, w, 0);
+      return cv;
+    });
+  }
+  // Catálogo: cada modelo diz em que destinos cabe. `varios` devolve várias imagens.
+  const MODELOS_POST = [
+    { id: "passaporte", rot: "Passaporte carimbado", dest: ["stories", "status", "pinterest", "feed", "facebook"], fazer: postPassaporte },
+    { id: "pagina", rot: "Página do álbum", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest"], fazer: postPagina },
+    { id: "carrossel", rot: "Carrossel da viagem", dest: ["carrossel"], varios: postCarrossel },
+    { id: "figurinhas", rot: "Figurinhas", dest: ["figurinhas"], varios: postFigurinhas },
+    { id: "cheguei", rot: "Cheguei", dest: ["status", "stories", "feed", "facebook", "quadrado", "pinterest", "x", "facebook-largo"], fazer: postCheguei },
+    { id: "placar", rot: "Placar da viagem", dest: ["x", "facebook-largo", "quadrado", "feed", "facebook", "stories", "status"], fazer: postPlacar },
+    { id: "diario", rot: "Diário de bordo", dest: ["facebook-largo", "x", "feed", "facebook", "quadrado", "stories", "status", "pinterest"], fazer: postDiario },
+    { id: "poster", rot: "Mapa-pôster", dest: ["pinterest", "stories", "status", "feed", "facebook"], fazer: postPoster },
+    { id: "postal", rot: "Cartão-postal", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest", "x", "facebook-largo"], fazer: postPostal },
+    { id: "bilhete", rot: "Bilhete de viagem", dest: ["quadrado", "feed", "facebook", "x", "facebook-largo", "stories", "status", "pinterest"], fazer: postBilhete },
+    { id: "polaroides", rot: "Polaroides", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest", "x", "facebook-largo"], fazer: postPolaroides },
+    { id: "grade", rot: "Grade da viagem", dest: ["quadrado", "feed", "facebook"], fazer: postGrade },
+    { id: "rota", rot: "Rota da viagem", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest", "x", "facebook-largo"], fazer: postRota },
+    { id: "lugar", rot: "Lugar do dia", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest", "x", "facebook-largo"], fazer: postLugar },
+    { id: "capa", rot: "Capa de revista", dest: ["feed", "facebook", "stories", "status", "pinterest"], fazer: postCapa },
+    { id: "selos", rot: "Selos da coleção", dest: ["quadrado", "feed", "facebook", "stories", "status", "pinterest", "figurinhas"], fazer: postSelos, varios: (W, H, V, d) => (d.varias ? postSelosFigurinha(W, H, V) : null) },
+    { id: "nivel", rot: "Nível do álbum", dest: ["stories", "status", "feed", "facebook", "x"], nivel: true },
+  ];
+  const modelosDoDestino = (k) => MODELOS_POST.filter((m) => m.dest.includes(k));
+  // Desenha o modelo no destino; devolve sempre uma lista de canvas (1 ou várias imagens).
+  async function fazerPost(idModelo, k) {
+    const D = DESTINOS_ALBUM[k] || DESTINOS_ALBUM.stories;
+    const M = MODELOS_POST.find((m) => m.id === idModelo) || MODELOS_POST[0];
+    if (M.nivel) return [await cartaoAlbum(D.W, D.H)];
+    const V = await viagemAlbum();
+    if (!V.vis.length) return [];
+    try { await document.fonts.ready; } catch (e) { /* segue com a fonte do sistema */ }
+    if (M.varios) { const lista = M.varios(D.W, D.H, V, D); if (lista) return lista; }
+    const cv = document.createElement("canvas"); cv.width = D.W; cv.height = D.H;
+    M.fazer(cv.getContext("2d"), D.W, D.H, V);
+    return [cv];
+  }
+  const modeloAtual = () => MODELOS_POST.find((m) => m.id === comp.modelo) || MODELOS_POST[0];
+  function desenharModelos() {
+    const lista = modelosDoDestino(comp.formato);
+    if (!lista.some((m) => m.id === comp.modelo)) comp.modelo = lista[0].id;
+    const D = DESTINOS_ALBUM[comp.formato];
+    $("#comp-modelos-t").textContent = `Modelo · ${plural(lista.length, "opção", "opções")} para ${D.rot}`;
+    $("#comp-modelos").innerHTML = lista.map((m) => `<label class="comp-modelo"><input type="radio" name="modelo" value="${m.id}" ${m.id === comp.modelo ? "checked" : ""}><span>${esc(m.rot)}</span></label>`).join("");
+    $("#comp-nivel-campo").hidden = !modeloAtual().nivel;
+    $("#comp-nota").textContent = comp.formato === "figurinhas"
+      ? "Uma imagem por lugar, com fundo transparente. No WhatsApp elas chegam como foto; para virar figurinha, salve num app de figurinhas."
+      : D.varias ? "Várias imagens de uma vez, na ordem certa. Nada sai daqui sem você mandar." : "Abre o compartilhar do aparelho com a imagem no tamanho certo. Nada sai daqui sem você mandar.";
+    const sel = $("#comp-modelos input:checked");
+    if (sel) sel.closest(".comp-modelo").scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   async function atualizarPrevia() {
     const caixa = $("#comp-previa");
     const pedido = ++comp.pedido;
     comp.previa = null;
     caixa.setAttribute("aria-busy", "true");
-    const cv = await cartaoAlbum(comp.formato);
+    const lista = await fazerPost(comp.modelo, comp.formato);
     if (pedido !== comp.pedido) return;
-    comp.previa = cv;
-    const R = recorteAlbum();
-    const F = FORMATOS_ALBUM[comp.formato];
-    cv.setAttribute("role", "img");
-    cv.setAttribute("aria-label", `Prévia: ${R.nome}, ${R.niv[1]}, ${R.k.pct}%. ${F.rot}, ${cv.width} por ${cv.height}`);
-    caixa.replaceChildren(cv);
+    const M = modeloAtual(), D = DESTINOS_ALBUM[comp.formato];
+    ["btn-comp-enviar", "btn-comp-baixar"].forEach((id) => { $(`#${id}`).disabled = !lista.length; });
+    caixa.classList.toggle("varias", lista.length > 1);
+    caixa.classList.toggle("transparente", comp.formato === "figurinhas");
+    if (!lista.length) {
+      const p = document.createElement("p"); p.className = "comp-vazio";
+      p.textContent = `Cole um lugar ${comp.recorte >= 0 ? "desta página" : "no álbum"} para montar o post.`;
+      caixa.replaceChildren(p); caixa.removeAttribute("aria-busy"); return;
+    }
+    comp.previa = lista;
+    lista.forEach((cv, i) => { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Prévia: ${M.rot}, ${D.rot}, ${cv.width} por ${cv.height}${lista.length > 1 ? `. Imagem ${i + 1} de ${lista.length}` : ""}`); });
+    caixa.replaceChildren(...lista);
+    caixa.scrollLeft = 0;
     caixa.removeAttribute("aria-busy");
   }
   function abrirCompartilhar(btn) {
@@ -3139,38 +3803,46 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#comp-recorte").value = String(comp.recorte);
     $("#comp-nivel").innerHTML = NIVEIS_ALBUM.map((n) => `<option value="${n[0]}">${n[1]}</option>`).join("");
     $("#comp-nivel").value = comp.nivel;
-    $("#comp-destinos").innerHTML = Object.entries(FORMATOS_ALBUM).map(([k, f]) => `<label class="comp-destino"><input type="radio" name="formato" value="${k}" ${k === comp.formato ? "checked" : ""}><span class="comp-forma" style="aspect-ratio:${f.prop.replace(":", "/")}" aria-hidden="true"></span><span class="comp-destino-txt">${f.rot}<small>${f.prop}</small></span></label>`).join("");
+    $("#comp-destinos").innerHTML = Object.entries(DESTINOS_ALBUM).map(([k, f]) => `<label class="comp-destino"><input type="radio" name="formato" value="${k}" ${k === comp.formato ? "checked" : ""}><span class="comp-forma" style="aspect-ratio:${f.W}/${f.H}" aria-hidden="true"></span><span class="comp-destino-txt">${f.rot}<small>${f.sub ? `${f.sub} · ` : `${f.prop} · `}${plural(modelosDoDestino(k).length, "modelo", "modelos")}</small></span></label>`).join("");
+    desenharModelos();
     dlg.showModal();
-    const marcado = dlg.querySelector("input[name=formato]:checked");
+    const marcado = dlg.querySelector("input[name=modelo]:checked");
     if (marcado) marcado.focus();
     atualizarPrevia();
   }
   async function enviarAlbum(soBaixar) {
-    const cv = comp.previa || (await cartaoAlbum(comp.formato));
-    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
-    if (!blob) return;
-    const R = recorteAlbum();
+    const lista = comp.previa || (await fazerPost(comp.modelo, comp.formato));
+    if (!lista.length) return;
+    const blobs = await Promise.all(lista.map((cv) => new Promise((ok) => cv.toBlob(ok, "image/png"))));
+    if (blobs.some((b) => !b)) return;
+    const V = recorteAlbum(), M = modeloAtual();
     const slug = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const nome = `viajador-album-${pais.codigo}${R.x ? `-${slug(R.x.cidade)}` : ""}-${R.niv[0]}-${comp.formato}.png`;
-    const arq = typeof File === "function" ? new File([blob], nome, { type: "image/png" }) : null;
+    const base = `viajador-${pais.codigo}${V.x ? `-${slug(V.x.cidade)}` : ""}-${M.id}${M.nivel ? `-${V.niv[0]}` : ""}-${comp.formato}`;
+    const nomes = blobs.map((_, i) => (blobs.length > 1 ? `${base}-${String(i + 1).padStart(2, "0")}.png` : `${base}.png`));
+    const arqs = typeof File === "function" ? blobs.map((b, i) => new File([b], nomes[i], { type: "image/png" })) : null;
     const dlg = $("#dlg-compartilhar");
-    if (!soBaixar && arq && navigator.canShare && navigator.canShare({ files: [arq] })) {
-      await navigator.share({ files: [arq], title: NOME_ALBUM, text: `${R.nome}: ${R.k.pct}% do nível ${R.niv[1]} no Viajador` }).catch(() => {});
+    if (!soBaixar && arqs && navigator.canShare && navigator.canShare({ files: arqs })) {
+      await navigator.share({ files: arqs, title: NOME_ALBUM, text: `${NOME_ALBUM} · ${V.nome} · Viajador` }).catch(() => {});
       dlg.close();
       return;
     }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = nome; a.hidden = true;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    for (let i = 0; i < blobs.length; i++) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blobs[i]); a.download = nomes[i]; a.hidden = true;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      if (i < blobs.length - 1) await new Promise((ok) => setTimeout(ok, 250));
+    }
     dlg.close();
-    avisar(soBaixar ? "Imagem do álbum salva." : "Imagem do álbum salva. Poste pelo app.");
+    const qtas = blobs.length > 1 ? `${blobs.length} imagens salvas` : "Imagem salva";
+    avisar(soBaixar ? `${qtas}.` : `${qtas}. Poste pelo app.`);
   }
   const dlgComp = $("#dlg-compartilhar");
   if (dlgComp) {
     $("#comp-recorte").addEventListener("change", (e) => { comp.recorte = Number(e.target.value); atualizarPrevia(); });
     $("#comp-nivel").addEventListener("change", (e) => { comp.nivel = e.target.value; atualizarPrevia(); });
-    $("#comp-destinos").addEventListener("change", (e) => { if (e.target.name === "formato") { comp.formato = e.target.value; atualizarPrevia(); } });
+    $("#comp-destinos").addEventListener("change", (e) => { if (e.target.name === "formato") { comp.formato = e.target.value; desenharModelos(); atualizarPrevia(); } });
+    $("#comp-modelos").addEventListener("change", (e) => { if (e.target.name === "modelo") { comp.modelo = e.target.value; $("#comp-nivel-campo").hidden = !modeloAtual().nivel; atualizarPrevia(); } });
     $("#btn-comp-fechar").addEventListener("click", () => dlgComp.close());
     ["btn-comp-enviar", "btn-comp-baixar"].forEach((id) => $(`#${id}`).addEventListener("click", (e) => {
       const b = e.currentTarget;
