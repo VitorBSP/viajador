@@ -3158,7 +3158,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (o.umaLinha) { let q = px; fonteC(g, q, { serif: 1, ...o }); while (g.measureText(t).width > w && q > px * 0.72) { q -= px * 0.03; fonteC(g, q, { serif: 1, ...o }); } if (g.measureText(t).width <= w) return { h: parC(g, t, x, y, q, w, { serif: 1, lh: o.lh || 1.04, ...o }), px: q }; }
     let p = px; const min = o.min || px * 0.55;
     fonteC(g, p, { serif: 1, ...o });
-    while (linhasC(g, t, w).length > (o.max || 2) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
+    while ((linhasC(g, t, w).length > (o.max || 2) || palavraLongaC(g, t) > w) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
     return { h: parC(g, t, x, y, p, w, { serif: 1, lh: o.lh || 1.04, ...o }), px: p };
   }
   // Mede o título como titC, sem desenhar.
@@ -3166,9 +3166,10 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (o.umaLinha) { let q = px; fonteC(g, q, { serif: 1, ...o }); while (g.measureText(t).width > w && q > px * 0.72) { q -= px * 0.03; fonteC(g, q, { serif: 1, ...o }); } if (g.measureText(t).width <= w) return q * (o.lh || 1.04); }
     let p = px; const min = o.min || px * 0.55;
     fonteC(g, p, { serif: 1, ...o });
-    while (linhasC(g, t, w).length > (o.max || 2) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
+    while ((linhasC(g, t, w).length > (o.max || 2) || palavraLongaC(g, t) > w) && p > min) { p -= Math.max(1, px * 0.04); fonteC(g, p, { serif: 1, ...o }); }
     return Math.min(o.max || 2, linhasC(g, t, w).length) * p * (o.lh || 1.04);
   }
+  const palavraLongaC = (g, t) => Math.max(0, ...String(t).split(/\s+/).map((p) => g.measureText(p).width));
   function rrC(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
   function gradC(g, W, H, a, b) { const f = g.createLinearGradient(0, 0, W * 0.5, H); f.addColorStop(0, a); f.addColorStop(0.6, b); f.addColorStop(1, b); g.fillStyle = f; g.fillRect(0, 0, W, H); }
   function sombraC(g, blur, dy, a = 0.25) { g.shadowColor = `rgba(16,32,50,${a})`; g.shadowBlur = blur; g.shadowOffsetY = dy; }
@@ -3207,9 +3208,15 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     g.lineWidth = r * 0.07; g.beginPath(); g.arc(0, 0, r * 0.95, 0, Math.PI * 2); g.stroke();
     g.lineWidth = r * 0.025; g.setLineDash([r * 0.05, r * 0.07]); g.beginPath(); g.arc(0, 0, r * 0.78, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     g.textAlign = "center"; g.textBaseline = "middle";
-    let q = r * 0.24; fonteC(g, q, { p: 700 }); while (g.measureText(cima).width > r * 1.36 && q > r * 0.15) { q -= r * 0.01; fonteC(g, q, { p: 700 }); }
-    g.fillText(cortarC(g, cima, r * 1.36), 0, -r * 0.2);
-    fonteC(g, r * 0.4, { serif: 1, it: 1, p: 600 }); g.fillText(cortarC(g, baixo, r * 1.4), 0, r * 0.2);
+    let q = r * 0.24; fonteC(g, q, { p: 700 }); while (g.measureText(cima).width > r * 1.36 && q > r * 0.17) { q -= r * 0.01; fonteC(g, q, { p: 700 }); }
+    let yb = r * 0.2;
+    if (g.measureText(cima).width > r * 1.36 && String(cima).includes(" ")) {
+      q = r * 0.19; fonteC(g, q, { p: 700 });
+      while ((linhasC(g, cima, r * 1.38).length > 2 || palavraLongaC(g, cima) > r * 1.38) && q > r * 0.13) { q -= r * 0.005; fonteC(g, q, { p: 700 }); }
+      const ls = linhasC(g, cima, r * 1.38, 2);
+      ls.forEach((l, i) => g.fillText(l, 0, -r * 0.36 + i * q * 1.15)); yb = r * 0.26;
+    } else g.fillText(cortarC(g, cima, r * 1.36), 0, -r * 0.2);
+    fonteC(g, r * 0.4, { serif: 1, it: 1, p: 600 }); g.fillText(cortarC(g, baixo, r * 1.4), 0, yb);
     g.restore();
   }
   // O sol e a estrada do símbolo do Viajador.
@@ -3444,7 +3451,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   }
   // C6 · Placar da viagem (sem porcentagem: lugares, cidades e dias)
   function postPlacar(g, W, H, V) {
-    const f = formaC(W, H), deitado = f === "deitado" || f === "quadrado", u = (W / 100) * (f === "quadrado" ? 1.45 : 1);
+    const f = formaC(W, H), deitado = f === "deitado" || f === "quadrado", u = (W / 100) * (f === "quadrado" ? 1.2 : 1);
     g.fillStyle = PC.noite; g.fillRect(0, 0, W, H);
     const nums = V.x
       ? [[V.vis.length, V.vis.length === 1 ? "lugar" : "lugares"], [V.dias.length, V.dias.length === 1 ? "dia" : "dias"], [V.total - V.vis.length, "faltam"]]
@@ -3453,7 +3460,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const mapa = (box) => mapaC(g, box, V.vis.map((v) => v.l), { fundo: "#22386A", borda: PC.ouro, contorno: PC.noite, r: Math.max(8, box.w * 0.03) });
     const placar = (x, y, w, np, lp) => {
       const cw = w / 3;
-      nums.forEach(([n, r], i) => { txtC(g, String(n), x + i * cw, y, np, { serif: 1, cor: "#FFFFFF", w: cw - u }); txtC(g, r, x + i * cw, y + np * 1.08, lp, { cor: PC.nevoa, w: cw - u }); });
+      nums.forEach(([n, r], i) => { txtC(g, String(n), x + i * cw, y, np, { serif: 1, cor: "#FFFFFF", w: cw - 2.5 * u, encolhe: 0.55 }); txtC(g, r, x + i * cw, y + np * 1.08, lp, { cor: PC.nevoa, w: cw - u }); });
       return np * 1.08 + lp * 1.4;
     };
     if (deitado) {
@@ -3516,7 +3523,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     });
     if (resto) { const i = lista.length; txtC(g, `e mais ${resto}`, p + (i >= linhas ? cw + 4 * u : 0), yL + (i % linhas) * lh, 3.1 * u, { cor: PC.suave }); }
     const top = 8 * u + 3.6 * u * 1.5 + 10 * u * 1.3 + 3 * u;
-    mapaC(g, { x: p, y: top, w: W - 2 * p, h: yL - 4 * u - top }, V.vis.map((v) => v.l), { fundo: PC.linha, r: 2.3 * u, numeros: true, rota: false });
+    mapaC(g, { x: p, y: top, w: W - 2 * p, h: yL - 4 * u - top }, V.vis.map((v) => v.l), V.vis.length <= 12 ? { fundo: PC.linha, r: 2.3 * u, numeros: true } : { fundo: PC.linha, r: 1.3 * u, pino: PC.verm, contorno: "#FFFFFF" });
   }
   // C9 · Cartão-postal
   function postPostal(g, W, H, V) {
@@ -3583,6 +3590,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       sx += Math.max(aw, k * 0.12) + k * 0.06;
     });
   }
+  // Polaroide com fita: foto quadrada e legenda "Lugar, dd/mm".
+  function polaroideC(g, v, x, y, w, giro) {
+    const h = w * 1.138;
+    g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((giro * Math.PI) / 180); g.translate(-w / 2, -h / 2);
+    sombraC(g, w * 0.07, w * 0.03, 0.22); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, w, h); semSombraC(g);
+    cobrirC(g, v.im, w * 0.062, w * 0.062, w * 0.876, w * 0.876, 0, v.l);
+    txtC(g, `${v.curto}, ${v.br}`, w * 0.062, w * 0.062 + w * 0.876 + w * 0.05, w * 0.105, { serif: 1, it: 1, w: w * 0.876, encolhe: 0.62 });
+    g.save(); g.translate(w / 2, 0); g.rotate((-giro * 1.4 * Math.PI) / 180); g.fillStyle = "rgba(242,201,107,.78)"; g.fillRect(-w * 0.19, -w * 0.05, w * 0.38, w * 0.11); g.restore();
+    g.restore();
+    return h;
+  }
   // C11 · Polaroides
   function postPolaroides(g, W, H, V) {
     const u = W / 100, f = formaC(W, H), p = 6 * u;
@@ -3598,13 +3616,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const rodape = f === "alto" ? 12 * u : 0;
     fotos.forEach((v, i) => {
       const [fx, fy, giro] = SL.s[i];
-      const x = p + fx * (W - 2 * p - w), y = p + fy * (H - 2 * p - h - rodape);
-      g.save(); g.translate(x + w / 2, y + h / 2); g.rotate((giro * Math.PI) / 180); g.translate(-w / 2, -h / 2);
-      sombraC(g, w * 0.07, w * 0.03, 0.22); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, w, h); semSombraC(g);
-      cobrirC(g, v.im, w * 0.062, w * 0.062, w * 0.876, w * 0.876, 0, v.l);
-      txtC(g, `${v.curto}, ${v.br}`, w * 0.062, w * 0.062 + w * 0.876 + w * 0.05, w * 0.105, { serif: 1, it: 1, w: w * 0.876, encolhe: 0.62 });
-      g.save(); g.translate(w / 2, 0); g.rotate((-giro * 1.4 * Math.PI) / 180); g.fillStyle = "rgba(242,201,107,.78)"; g.fillRect(-w * 0.19, -w * 0.05, w * 0.38, w * 0.11); g.restore();
-      g.restore();
+      polaroideC(g, v, p + fx * (W - 2 * p - w), p + fy * (H - 2 * p - h - rodape), w, giro);
     });
     if (f === "alto") txtC(g, `${V.rotulo}${V.mes ? ` · ${V.mes}` : ""}`, W / 2, H - p - 6 * u, 6 * u, { serif: 1, it: 1, al: "center", w: W - 2 * p });
     marcaC(g, W - p * (f === "deitado" ? 0.5 : 1), H - p * (f === "deitado" ? 0.5 : 0.6) - 2.6 * u * (f === "deitado" ? 0.6 : 1), 2.6 * u * (f === "deitado" ? 0.6 : 1), PC.suave, "right");
@@ -3677,11 +3689,11 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const kick = `${diaDeC(V, v)} · ${v.cidade}`;
     let x, y, w, fim;
     if (deitado) { const fw = W * 0.55; cobrirC(g, v.im, 0, 0, fw, H, 0, v.l); x = fw + 4 * u; w = W - x - 4 * u; y = H * 0.14; fim = H - 4 * u - 2.6 * u; }
-    else { const ph = H * (f === "alto" ? 0.6 : f === "retrato" ? 0.62 : 0.52); cobrirC(g, v.im, 0, 0, W, ph, 0, v.l); x = 7 * u; w = W - 14 * u; y = ph + 6 * u * s; fim = H - 6 * u - 3.2 * u; }
+    else { const ph = H * (f === "alto" ? 0.6 : f === "retrato" ? 0.56 : 0.5); cobrirC(g, v.im, 0, 0, W, ph, 0, v.l); x = 7 * u; w = W - 14 * u; y = ph + 6 * u * s; fim = H - 6 * u - 3.2 * u; }
     txtC(g, kick, x, y, 3.4 * u * s, { p: 600, cor: PC.ouro, w }); y += 3.4 * u * s * 1.7;
     y += titC(g, v.curto, x, y, 11 * u * s, w, { cor: "#FFFFFF", max: 2 }).h + 2.4 * u * s;
-    const lp = 3.8 * u * s, lh = lp * 1.4, max = Math.max(1, Math.floor((fim - y - 2 * u) / lh));
-    parC(g, v.resumo, x, y, lp, w, { cor: "#DDE6F5", max, lh: 1.4 });
+    const lp = 3.8 * u * s, lh = lp * 1.4, max = Math.floor((fim - y - 2 * u * s) / lh);
+    if (max > 0) parC(g, v.resumo, x, y, lp, w, { cor: "#DDE6F5", max, lh: 1.4 });
     marcaC(g, deitado ? x : 7 * u, deitado ? H - 4 * u - 2.6 * u * s : H - 6 * u - 3.2 * u * s, (deitado ? 2.6 : 3.2) * u * s, "#FFFFFF");
   }
   // C15 · Capa de revista
@@ -3724,12 +3736,100 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       return cv;
     });
   }
+  // ---------- Mais carrosséis (4:5, uma imagem por lâmina) ----------
+  const laminaC = (W, H, f) => { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; f(cv.getContext("2d")); return cv; };
+  const comoDestaqueC = (V, v) => ({ ...V, destaque: v });
+  function arrasteC(g, W, H, cor) {
+    const u = W / 100, t = "Arraste para ver";
+    fonteC(g, 3.4 * u, { p: 600 }); const tw = g.measureText(t).width;
+    txtC(g, t, W - 7 * u - 4 * u - tw, H - 6 * u - 3.4 * u, 3.4 * u, { p: 600, cor });
+    g.save(); g.strokeStyle = cor; g.lineWidth = 0.5 * u; g.lineCap = "round"; g.lineJoin = "round"; const y = H - 6 * u - 1.6 * u, x = W - 7 * u;
+    g.beginPath(); g.moveTo(x - 3 * u, y); g.lineTo(x, y); g.moveTo(x - 1.2 * u, y - 1.2 * u); g.lineTo(x, y); g.lineTo(x - 1.2 * u, y + 1.2 * u); g.stroke(); g.restore();
+  }
+  // Dia a dia: capa, uma lâmina por dia e a rota no fim.
+  function postCarDias(W, H, V) {
+    const u = W / 100, out = [];
+    out.push(laminaC(W, H, (g) => {
+      gradC(g, W, H, PC.azul2, PC.azul);
+      txtC(g, `Viajador · ${V.periodo}`, 8 * u, 8 * u, 4 * u, { p: 600, cor: PC.ouro, w: W - 16 * u });
+      const nd = V.dias.length, tit = V.numerar ? `${EXTENSO_C[nd] || nd} ${nd === 1 ? "dia" : "dias"} ${V.emRotulo}` : `${plural(V.vis.length, "lugar", "lugares")} ${V.emRotulo}`;
+      const th = titC(g, tit, 8 * u, 15 * u, 12 * u, W - 16 * u, { it: 1, cor: "#FFFFFF", max: 3 }).h;
+      mapaC(g, { x: 8 * u, y: 15 * u + th + 6 * u, w: W - 16 * u, h: H - 15 * u - th - 22 * u }, V.vis.map((v) => v.l), { fundo: "#2A4C86", borda: PC.ouro, contorno: PC.azul, r: 2 * u, rota: true });
+      arrasteC(g, W, H, PC.ouro);
+    }));
+    V.dias.slice(0, 8).forEach((d) => out.push(laminaC(W, H, (g) => {
+      const p = 7 * u;
+      g.fillStyle = PC.papel; g.fillRect(0, 0, W, H);
+      fonteC(g, 3.6 * u, { p: 600 }); const pw = g.measureText(d.rot).width + 3.6 * u * 1.8;
+      g.fillStyle = PC.azul; rrC(g, p, p, pw, 3.6 * u * 2.1, 3.6 * u * 1.05); g.fill();
+      txtC(g, d.rot, p + 3.6 * u * 0.9, p + 3.6 * u * 0.55, 3.6 * u, { p: 600, cor: "#FFFFFF" });
+      txtC(g, d.cidade, p, p + 3.6 * u * 2.1 + 2.4 * u, 9 * u, { serif: 1, w: W - 2 * p, encolhe: 0.6 });
+      const linhas = d.itens.length > 4 ? [...d.itens.slice(0, 3).map((v) => v.curto), `e mais ${plural(d.itens.length - 3, "lugar", "lugares")}`] : d.itens.map((v) => v.curto);
+      const lh = 4 * u * 1.75, yL = H - 8 * u - linhas.length * lh;
+      linhas.forEach((t, i) => {
+        const y = yL + i * lh;
+        g.beginPath(); g.arc(p + 1.2 * u, y + 2.2 * u, 1.1 * u, 0, Math.PI * 2); g.fillStyle = PC.ouro; g.fill(); g.lineWidth = 0.4 * u; g.strokeStyle = PC.azul; g.stroke();
+        txtC(g, t, p + 4 * u, y, 4 * u, { w: W - 2 * p - 4 * u, cor: i === 3 && d.itens.length > 4 ? PC.suave : PC.tinta });
+      });
+      const top = p + 3.6 * u * 2.1 + 2.4 * u + 9 * u * 1.25 + 3 * u;
+      const v = d.itens.find((q) => q.propria && q.im) || d.itens.find((q) => q.im) || d.itens[0];
+      cobrirC(g, v.im, p, top, W - 2 * p, yL - 4 * u - top, 2 * u, v.l);
+    })));
+    out.push(laminaC(W, H, (g) => postRota(g, W, H, V)));
+    return out;
+  }
+  // Postais: o passaporte na capa e um cartão-postal por lugar.
+  function postCarPostais(W, H, V) {
+    return [laminaC(W, H, (g) => postPassaporte(g, W, H, V)), ...comFotoC(V.vis, Math.min(9, V.vis.length)).map((v) => laminaC(W, H, (g) => postPostal(g, W, H, comoDestaqueC(V, v))))];
+  }
+  // Um lugar por lâmina: capa de revista e o "Lugar do dia" de cada parada.
+  function postCarLugares(W, H, V) {
+    return [laminaC(W, H, (g) => postCapa(g, W, H, V)), ...comFotoC(V.vis, Math.min(9, V.vis.length)).map((v) => laminaC(W, H, (g) => postLugar(g, W, H, comoDestaqueC(V, v))))];
+  }
+  // Páginas do álbum: os selos na capa, uma página por cidade e o placar.
+  function postCarPaginas(W, H, V) {
+    const pags = (V.x ? [V.x] : pais.lugares.filter((c) => c.itens.some((l) => jaFui[l.nome]))).slice(0, 8);
+    return [laminaC(W, H, (g) => postSelos(g, W, H, V)), ...pags.map((c) => laminaC(W, H, (g) => postPagina(g, W, H, { ...V, x: c }))), laminaC(W, H, (g) => postPlacar(g, W, H, V))];
+  }
+  // Mural contínuo: um painel largo cortado em lâminas; as fotos passam de uma para a outra.
+  function postCarMural(W, H, V) {
+    const u = W / 100, fotos = comFotoC(V.vis, Math.min(10, V.vis.length)), c = fotos.length;
+    const n = Math.max(2, Math.min(6, Math.ceil((c + 1) / 2))), TW = n * W;
+    const big = document.createElement("canvas"); big.width = TW; big.height = H;
+    const g = big.getContext("2d");
+    g.fillStyle = PC.mural; g.fillRect(0, 0, TW, H);
+    txtC(g, `Viajador · ${V.periodo}`, 8 * u, 10 * u, 3.8 * u, { p: 600, cor: PC.suave, w: W * 0.5 });
+    titC(g, V.rotulo, 8 * u, 16 * u, 13 * u, W * 0.5, { it: 1, max: 3 });
+    parC(g, `${plural(V.vis.length, "lugar", "lugares")}, ${plural(V.dias.length, "dia", "dias")}. Arraste para seguir o mural.`, 8 * u, H - 22 * u, 3.8 * u, W * 0.48, { cor: PC.suave, max: 3, lh: 1.4 });
+    const w = 0.44 * W, x0 = W * 0.6, passo = c > 1 ? (TW - 0.06 * W - w - x0) / (c - 1) : 0;
+    const pos = fotos.map((v, i) => ({ v, x: x0 + i * passo, y: i % 2 ? H * 0.47 : H * 0.12, giro: [-5, 4, -3, 5, -4, 3][i % 6] }));
+    g.save(); g.strokeStyle = "#8B6F47"; g.lineWidth = 0.35 * u; g.beginPath();
+    pos.forEach((q, i) => { const px = q.x + w / 2, py = q.y + 0.01 * W; if (!i) g.moveTo(px - passo * 0.6, py - 4 * u); const prev = i ? pos[i - 1] : null; if (prev) g.quadraticCurveTo((prev.x + q.x) / 2 + w / 2, Math.max(prev.y, q.y) + 9 * u, px, py); else g.lineTo(px, py); });
+    g.stroke(); g.restore();
+    pos.forEach((q) => polaroideC(g, q.v, q.x, q.y, w, q.giro));
+    marcaC(g, TW - 6 * u, H - 6 * u - 3 * u, 3 * u, PC.suave, "right");
+    return Array.from({ length: n }, (_, i) => laminaC(W, H, (gg) => gg.drawImage(big, i * W, 0, W, H, 0, 0, W, H)));
+  }
+  // Carimbos: uma figurinha redonda por lugar, com a data.
+  function postCarimbosFig(W, H, V) {
+    return [...V.vis].reverse().slice(0, 12).map((v, i) => laminaC(W, H, (g) => {
+      const r = W * 0.44, cor = i % 2 ? PC.verm : PC.azul2;
+      sombraC(g, W * 0.03, W * 0.012, 0.25); g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(W / 2, H / 2, r, 0, Math.PI * 2); g.fill(); semSombraC(g);
+      carimboC(g, W / 2, H / 2, r * 0.88, v.curto.replace(/\s*\(.*\)$/, ""), v.br, [-8, 6, -4][i % 3], cor);
+    }));
+  }
   // Catálogo: cada modelo diz em que destinos cabe. `varios` devolve várias imagens.
   const MODELOS_POST = [
     { id: "passaporte", rot: "Passaporte carimbado", dest: ["stories", "status", "pinterest", "feed", "facebook"], fazer: postPassaporte },
     { id: "pagina", rot: "Página do álbum", dest: ["feed", "facebook", "quadrado", "stories", "status", "pinterest"], fazer: postPagina },
     { id: "carrossel", rot: "Carrossel da viagem", dest: ["carrossel"], varios: postCarrossel },
+    { id: "car-dias", rot: "Dia a dia", dest: ["carrossel"], varios: postCarDias },
+    { id: "car-mural", rot: "Mural contínuo", dest: ["carrossel"], varios: postCarMural },
+    { id: "car-postais", rot: "Postais", dest: ["carrossel"], varios: postCarPostais },
+    { id: "car-lugares", rot: "Um lugar por lâmina", dest: ["carrossel"], varios: postCarLugares },
+    { id: "car-paginas", rot: "Páginas do álbum", dest: ["carrossel"], varios: postCarPaginas },
     { id: "figurinhas", rot: "Figurinhas", dest: ["figurinhas"], varios: postFigurinhas },
+    { id: "carimbos", rot: "Carimbos", dest: ["figurinhas"], varios: postCarimbosFig },
     { id: "cheguei", rot: "Cheguei", dest: ["status", "stories", "feed", "facebook", "quadrado", "pinterest", "x", "facebook-largo"], fazer: postCheguei },
     { id: "placar", rot: "Placar da viagem", dest: ["x", "facebook-largo", "quadrado", "feed", "facebook", "stories", "status"], fazer: postPlacar },
     { id: "diario", rot: "Diário de bordo", dest: ["facebook-largo", "x", "feed", "facebook", "quadrado", "stories", "status", "pinterest"], fazer: postDiario },
@@ -3767,7 +3867,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     $("#comp-modelos").innerHTML = lista.map((m) => `<label class="comp-modelo"><input type="radio" name="modelo" value="${m.id}" ${m.id === comp.modelo ? "checked" : ""}><span>${esc(m.rot)}</span></label>`).join("");
     $("#comp-nivel-campo").hidden = !modeloAtual().nivel;
     $("#comp-nota").textContent = comp.formato === "figurinhas"
-      ? "Uma imagem por lugar, com fundo transparente. No WhatsApp elas chegam como foto; para virar figurinha, salve num app de figurinhas."
+      ? (webpNoNavegador()
+        ? "Uma figurinha por lugar, no padrão do WhatsApp: 512 × 512, fundo transparente e até 100 KB. Salve as imagens; no WhatsApp, abra as figurinhas, toque em Criar e escolha a imagem."
+        : "Uma figurinha por lugar, 512 × 512 com fundo transparente. Salve as imagens; no WhatsApp, abra as figurinhas, toque em Criar e escolha a imagem.")
       : D.varias ? "Várias imagens de uma vez, na ordem certa. Nada sai daqui sem você mandar." : "Abre o compartilhar do aparelho com a imagem no tamanho certo. Nada sai daqui sem você mandar.";
     const sel = $("#comp-modelos input:checked");
     if (sel) sel.closest(".comp-modelo").scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -3810,16 +3912,27 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     if (marcado) marcado.focus();
     atualizarPrevia();
   }
+  // Figurinha do WhatsApp: WebP 512×512 com até 100 KB. Sem WebP no navegador (Safari), vai em PNG.
+  const LIMITE_FIGURINHA = 100 * 1024;
+  const webpNoNavegador = () => { try { const c = document.createElement("canvas"); c.width = c.height = 2; return c.toDataURL("image/webp").startsWith("data:image/webp"); } catch (e) { return false; } };
+  async function blobFigurinha(cv) {
+    const tb = (tipo, q) => new Promise((ok) => cv.toBlob(ok, tipo, q));
+    if (!webpNoNavegador()) return tb("image/png");
+    let b = null;
+    for (const q of [0.92, 0.85, 0.75, 0.65, 0.5, 0.35]) { b = await tb("image/webp", q); if (b && b.size <= LIMITE_FIGURINHA) return b; }
+    return b;
+  }
   async function enviarAlbum(soBaixar) {
     const lista = comp.previa || (await fazerPost(comp.modelo, comp.formato));
     if (!lista.length) return;
-    const blobs = await Promise.all(lista.map((cv) => new Promise((ok) => cv.toBlob(ok, "image/png"))));
+    const blobs = await Promise.all(lista.map((cv) => (comp.formato === "figurinhas" ? blobFigurinha(cv) : new Promise((ok) => cv.toBlob(ok, "image/png")))));
     if (blobs.some((b) => !b)) return;
     const V = recorteAlbum(), M = modeloAtual();
     const slug = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const base = `viajador-${pais.codigo}${V.x ? `-${slug(V.x.cidade)}` : ""}-${M.id}${M.nivel ? `-${V.niv[0]}` : ""}-${comp.formato}`;
-    const nomes = blobs.map((_, i) => (blobs.length > 1 ? `${base}-${String(i + 1).padStart(2, "0")}.png` : `${base}.png`));
-    const arqs = typeof File === "function" ? blobs.map((b, i) => new File([b], nomes[i], { type: "image/png" })) : null;
+    const ext = (b) => (b.type === "image/webp" ? "webp" : "png");
+    const nomes = blobs.map((b, i) => (blobs.length > 1 ? `${base}-${String(i + 1).padStart(2, "0")}.${ext(b)}` : `${base}.${ext(b)}`));
+    const arqs = typeof File === "function" ? blobs.map((b, i) => new File([b], nomes[i], { type: b.type })) : null;
     const dlg = $("#dlg-compartilhar");
     if (!soBaixar && arqs && navigator.canShare && navigator.canShare({ files: arqs })) {
       await navigator.share({ files: arqs, title: NOME_ALBUM, text: `${NOME_ALBUM} · ${V.nome} · Viajador` }).catch(() => {});
