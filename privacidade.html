@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de Privacidade · Viajador</title>
+  <meta name="description" content="Como o Viajador trata seus dados no aparelho, localização GPS e perguntas opcionais ao GuIA Turístico.">
+  <meta name="theme-color" content="#103269">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fontes/fontes.css">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F8F6F1;
+      --surface: #FFFFFF;
+      --border: #E5E0D5;
+      --text: #1B2028;
+      --muted: #5A6270;
+      --accent: #103269;
+      --accent-soft: #EBF0F7;
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0C0E13;
+        --surface: #151922;
+        --border: #252B38;
+        --text: #F2EFE9;
+        --muted: #A3ACBC;
+        --accent: #7EA8E8;
+        --accent-soft: #1B2638;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      opacity: 0.9;
+    }
+
+    .kicker {
+      margin: 0 0 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      line-height: 1.2;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 28px;
+    }
+
+    .summary-card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .summary-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .summary-card li + li {
+      margin-top: 6px;
+    }
+
+    section {
+      margin-top: 28px;
+    }
+
+    section h2 {
+      margin: 0 0 10px;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+
+    li + li {
+      margin-top: 6px;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 3px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.875em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./">Viajador</a>
+      <a class="back-link" href="./">Voltar ao aplicativo</a>
+    </header>
+
+    <main>
+      <p class="kicker">Privacidade e segurança de dados</p>
+      <h1>Política de Privacidade</h1>
+      <p class="lead">
+        O Viajador foi desenhado para funcionar offline, sem exigir conta e mantendo suas informações no seu próprio aparelho.
+      </p>
+
+      <div class="summary-card">
+        <h2>Resumo direto</h2>
+        <ul>
+          <li><strong>Sem cadastro:</strong> não pedimos nome, e-mail, telefone ou criação de conta.</li>
+          <li><strong>Sem anúncios nem rastreadores:</strong> não usamos cookies de publicidade, pixels de terceiros ou ferramentas de telemetria.</li>
+          <li><strong>Tudo no seu aparelho:</strong> salvos, roteiros, progresso, tema e fotos do seu Álbum ficam armazenados localmente.</li>
+          <li><strong>Localização opcional e local:</strong> o GPS só é usado para calcular distâncias dentro do aparelho e nunca é enviado a servidores.</li>
+        </ul>
+      </div>
+
+      <section>
+        <h2>1. Dados armazenados apenas no seu aparelho</h2>
+        <p>
+          Para oferecer funcionamento offline e lembrar suas escolhas entre visitas, o Viajador salva informações localmente no navegador ou no aplicativo instalado:
+        </p>
+        <ul>
+          <li><strong>Preferências e progresso (<code>localStorage</code>):</strong> destino selecionado, tema claro ou escuro, lugares salvos, roteiros montados, itens marcados como visitados e progresso de leitura.</li>
+          <li><strong>Álbum de viagem (<code>IndexedDB</code>):</strong> fotos, legendas e registros que você decidir adicionar ao seu álbum pessoal. Essas imagens não saem do seu dispositivo.</li>
+          <li><strong>Cache offline (Service Worker):</strong> páginas, fontes tipográficas, textos e fotos do guia baixados para permitir o uso sem conexão.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>2. Localização (GPS)</h2>
+        <p>
+          A permissão de localização é totalmente opcional. Quando você autoriza o acesso ao GPS, as coordenadas são lidas exclusivamente no seu aparelho para ordenar lugares próximos e mostrar distâncias aproximadas.
+        </p>
+        <p>
+          O Viajador não grava histórico de localização e não envia suas coordenadas para servidores próprios ou de terceiros. Você pode revogar essa permissão a qualquer momento nas configurações do navegador ou do sistema operacional.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. GuIA Turístico (recurso opcional online)</h2>
+        <p>
+          Quando você está conectado à internet e envia uma pergunta pelo GuIA Turístico, apenas o texto da sua pergunta e o contexto mínimo do destino selecionado são enviados ao serviço da Duck AI (hospedado em Supabase com geração de resposta por modelo de linguagem) para formular a resposta.
+        </p>
+        <p>
+          Não enviamos identificadores pessoais, lista de contatos, localização exata ou fotos do seu álbum nessas requisições. Evite digitar dados pessoais sensíveis nas perguntas ao assistente.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Compartilhamento com terceiros e recursos externos</h2>
+        <p>
+          Não vendemos, alugamos nem compartilhamos dados pessoais com anunciantes ou corretores de dados. Fontes tipográficas e imagens do guia ficam empacotadas no próprio Viajador, sem chamadas a redes de anúncios ou bibliotecas de rastreamento.
+        </p>
+        <p>
+          O aplicativo contém links externos opcionais (por exemplo, para abrir um endereço no Google Maps ou consultar créditos de fotos na Wikimedia Commons). Ao tocar nesses links, você passa a interagir diretamente com o serviço de destino, sujeito à política de privacidade dele.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. Como apagar seus dados</h2>
+        <p>
+          Como os dados ficam no seu aparelho, você tem controle total sobre eles:
+        </p>
+        <ul>
+          <li><strong>No navegador:</strong> acesse as configurações do navegador e limpe os dados de site do Viajador (armazenamento local, banco IndexedDB e cache).</li>
+          <li><strong>No aplicativo Android:</strong> acesse Configurações do aparelho, Aplicativos, Viajador, Armazenamento e toque em Limpar dados, ou desinstale o aplicativo.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>6. Código aberto, LGPD e contato</h2>
+        <p>
+          O Viajador é um projeto independente da Duck AI, mantido por Vítor Pereira, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e com as diretrizes de Segurança de Dados do Google Play.
+        </p>
+        <p>
+          O código-fonte do aplicativo é aberto e auditável em <a href="https://github.com/VitorBSP/viajador" rel="noopener noreferrer">github.com/VitorBSP/viajador</a>. Para dúvidas, solicitações relacionadas a privacidade ou relatos de problemas, abra um registro em <a href="https://github.com/VitorBSP/viajador/issues" rel="noopener noreferrer">github.com/VitorBSP/viajador/issues</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      Última atualização: 12 de dezembro de 2026 · Viajador (Duck AI).
+    </footer>
+  </div>
+</body>
+</html>
