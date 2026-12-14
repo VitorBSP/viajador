@@ -68,6 +68,9 @@
     }
 
     .brand {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       font-family: "Fraunces", Georgia, serif;
       font-size: 1.25rem;
       font-weight: 600;
@@ -80,7 +83,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      min-height: 44px;
+      padding: 8px 16px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
@@ -91,15 +95,6 @@
 
     .back-link:hover {
       opacity: 0.9;
-    }
-
-    .kicker {
-      margin: 0 0 8px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
     }
 
     h1 {
@@ -195,7 +190,6 @@
     </header>
 
     <main>
-      <p class="kicker">Privacidade e segurança de dados</p>
       <h1>Política de Privacidade</h1>
       <p class="lead">
         O Viajador foi desenhado para funcionar offline, sem exigir conta e mantendo suas informações no seu próprio aparelho.
@@ -204,10 +198,10 @@
       <div class="summary-card">
         <h2>Resumo direto</h2>
         <ul>
-          <li><strong>Sem cadastro:</strong> não pedimos nome, e-mail, telefone ou criação de conta.</li>
+          <li><strong>Sem cadastro:</strong> não pedimos e-mail, telefone nem criação de conta. O único nome que você pode digitar é o apelido opcional do ranking do Quiz.</li>
           <li><strong>Sem anúncios nem rastreadores:</strong> não usamos cookies de publicidade, pixels de terceiros ou ferramentas de telemetria.</li>
           <li><strong>Tudo no seu aparelho:</strong> salvos, roteiros, progresso, tema e fotos do seu Álbum ficam armazenados localmente.</li>
-          <li><strong>Localização opcional e local:</strong> o GPS só é usado para calcular distâncias dentro do aparelho e nunca é enviado a servidores.</li>
+          <li><strong>Localização opcional e local:</strong> as coordenadas do GPS ficam no aparelho. Só quando o GPS está ligado e você pergunta ao GuIA, vai junto a distância até os lugares do guia mais próximos de você.</li>
         </ul>
       </div>
 
@@ -229,24 +223,31 @@
           A permissão de localização é totalmente opcional. Quando você autoriza o acesso ao GPS, as coordenadas são lidas exclusivamente no seu aparelho para ordenar lugares próximos e mostrar distâncias aproximadas.
         </p>
         <p>
-          O Viajador não grava histórico de localização e não envia suas coordenadas para servidores próprios ou de terceiros. Você pode revogar essa permissão a qualquer momento nas configurações do navegador ou do sistema operacional.
+          O Viajador não grava histórico de localização e não envia suas coordenadas para servidores próprios ou de terceiros. A única exceção é o GuIA Turístico: com o GPS ligado, cada pergunta leva a distância aproximada entre você e os três lugares do guia mais próximos (por exemplo, "a 350 m do viajante"), para que a resposta fale do que está perto. Isso permite estimar a sua região, mas não guardamos essa informação. Você pode revogar essa permissão a qualquer momento nas configurações do navegador ou do sistema operacional.
         </p>
       </section>
 
       <section>
         <h2>3. GuIA Turístico (recurso opcional online)</h2>
         <p>
-          Quando você está conectado à internet e envia uma pergunta pelo GuIA Turístico, apenas o texto da sua pergunta e o contexto mínimo do destino selecionado são enviados ao serviço da Duck AI (hospedado em Supabase com geração de resposta por modelo de linguagem) para formular a resposta.
+          Quando você está conectado à internet e envia uma pergunta pelo GuIA Turístico, o Viajador envia ao serviço da Duck AI, hospedado no Supabase, o texto da sua pergunta, as últimas mensagens da conversa, trechos do guia do destino selecionado e um identificador aleatório deste aparelho. Esse serviço repassa a pergunta, a conversa e os trechos do guia à API Gemini, do Google, que gera a resposta.
         </p>
         <p>
-          Não enviamos identificadores pessoais, lista de contatos, localização exata ou fotos do seu álbum nessas requisições. Evite digitar dados pessoais sensíveis nas perguntas ao assistente.
+          O identificador aleatório é criado pelo próprio app, não está ligado ao seu nome, e-mail ou conta, e serve só para limitar o uso a 30 perguntas por dia: no servidor guardamos apenas esse identificador, a data e quantas perguntas foram feitas nesse dia. O texto das perguntas não é guardado pela Duck AI. Não enviamos lista de contatos, coordenadas do GPS nem fotos do seu álbum. Com o GPS ligado, vai a distância até os lugares mais próximos, como explicado na seção 2. Evite digitar dados pessoais sensíveis nas perguntas ao assistente.
         </p>
       </section>
 
       <section>
-        <h2>4. Compartilhamento com terceiros e recursos externos</h2>
+        <h2>4. Ranking do Quiz (recurso opcional online)</h2>
         <p>
-          Não vendemos, alugamos nem compartilhamos dados pessoais com anunciantes ou corretores de dados. Fontes tipográficas e imagens do guia ficam empacotadas no próprio Viajador, sem chamadas a redes de anúncios ou bibliotecas de rastreamento.
+          No Quiz do Uruguai, ao terminar uma rodada com internet, o resultado vai para o ranking público: o apelido que você digitou (até 20 caracteres), o nível, os acertos, o tempo e a data. Qualquer pessoa que abre o ranking vê esses dados. Use um apelido que não identifique você. Sem internet, o resultado fica só no aparelho.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. Compartilhamento com terceiros e recursos externos</h2>
+        <p>
+          Não vendemos, alugamos nem compartilhamos dados pessoais com anunciantes ou corretores de dados. Os únicos serviços que recebem dados do app são o Supabase (hospedagem do GuIA e do ranking) e a API Gemini do Google (respostas do GuIA), nos termos descritos acima. Fontes tipográficas e imagens do guia ficam empacotadas no próprio Viajador, sem chamadas a redes de anúncios ou bibliotecas de rastreamento.
         </p>
         <p>
           O aplicativo contém links externos opcionais (por exemplo, para abrir um endereço no Google Maps ou consultar créditos de fotos na Wikimedia Commons). Ao tocar nesses links, você passa a interagir diretamente com o serviço de destino, sujeito à política de privacidade dele.
@@ -254,18 +255,19 @@
       </section>
 
       <section>
-        <h2>5. Como apagar seus dados</h2>
+        <h2>6. Como apagar seus dados</h2>
         <p>
           Como os dados ficam no seu aparelho, você tem controle total sobre eles:
         </p>
         <ul>
           <li><strong>No navegador:</strong> acesse as configurações do navegador e limpe os dados de site do Viajador (armazenamento local, banco IndexedDB e cache).</li>
           <li><strong>No aplicativo Android:</strong> acesse Configurações do aparelho, Aplicativos, Viajador, Armazenamento e toque em Limpar dados, ou desinstale o aplicativo.</li>
+          <li><strong>Ranking do Quiz:</strong> para retirar um resultado do ranking público, abra um registro no endereço de contato abaixo informando o apelido e o dia da rodada.</li>
         </ul>
       </section>
 
       <section>
-        <h2>6. Código aberto, LGPD e contato</h2>
+        <h2>7. Código aberto, LGPD e contato</h2>
         <p>
           O Viajador é um projeto independente da Duck AI, mantido por Vítor Pereira, em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e com as diretrizes de Segurança de Dados do Google Play.
         </p>
@@ -276,7 +278,7 @@
     </main>
 
     <footer>
-      Última atualização: 12 de dezembro de 2026 · Viajador (Duck AI).
+      Última atualização: 14 de dezembro de 2026 · Viajador (Duck AI).
     </footer>
   </div>
 </body>
