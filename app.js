@@ -2899,11 +2899,18 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const altura = (c.h * pct) / 100;
     const enche = pctVistoAlbum !== pct && pct > 0;
     const de = pctVistoAlbum && pct ? Math.min(1, pctVistoAlbum / pct).toFixed(3) : 0;
+    // Área de toque invisível de 44 px em volta de cada pino (o desenho do pino não muda). O mapa ocupa 200 px no
+    // celular de 390 (menos em 360): o raio de 22 px, com folga, vai para as unidades do viewBox (c.w + 24 de largura).
+    // As áreas ficam numa camada embaixo de todos os pinos: tocar no pino abre sempre a cidade dele, e o espaço em volta
+    // abre a mais próxima desenhada por último. O índice de cidades abaixo do mapa é o controle equivalente pelo teclado.
+    const raioToque = Math.max(9, Math.ceil((24 * (c.w + 24)) / 180));
+    const toques = [];
     const pinos = pais.lugares.map((x, i) => {
       const cs = x.itens.map(coordsDoAlbum).filter(Array.isArray);
       if (!cs.length) return "";
       const [px, py] = ponto([cs.reduce((s, q) => s + q[0], 0) / cs.length, cs.reduce((s, q) => s + q[1], 0) / cs.length]);
       const p = contaAlbum(x.itens, filtroNivel).pct;
+      toques.push(`<a href="#/album/${i}" data-virar="frente" tabindex="-1" aria-hidden="true" class="pino-toque"><circle class="alvo-toque" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${raioToque}"/></a>`);
       return `<a href="#/album/${i}" data-virar="frente" tabindex="-1" class="pino ${p === 100 ? "completo" : ""}" style="--p:${p}"><title>${esc(x.cidade)}: ${p}%</title>
         <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9"/>${p === 100 ? `<path d="M${(px - 4).toFixed(1)} ${py.toFixed(1)}l3 3 5-6"/>` : ""}</a>`;
     }).join("");
@@ -2920,7 +2927,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         ${pct > 0 ? `<g clip-path="url(#album-nivel)">${flag}</g>` : ""}
       </g>
       <path class="mapa-borda" d="${c.d}"/>
-      ${pinos}
+      ${toques.join("")}${pinos}
     </svg>`;
   }
 
