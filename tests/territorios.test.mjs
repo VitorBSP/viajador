@@ -81,6 +81,26 @@ describe("territórios do Atlas (ar, sp)", () => {
     });
   }
 
+  // A UI usa ícones de traço (SVG); emoji do dado não aparece em Falar. Todo tema precisa de um ícone mapeado em app.js.
+  for (const codigo of ARQUIVOS_PAISES.map((a) => a.slice(5, 7))) {
+    test(`${codigo}: toda situação, conversa e frase rápida resolve para um ícone SVG mapeado`, () => {
+      const app = carregarApp(codigo);
+      const p = app.dados;
+      const temas = [...p.situacoes, ...(p.conversas || [])];
+      for (const s of temas) {
+        const nome = app.ICONE_SITUACAO[s.id];
+        assert.ok(nome && app.ICONES[nome], `"${s.id}" sem ícone em ICONE_SITUACAO (app.js)`);
+        assert.equal(app.nomeIconeTema(s.id), nome);
+      }
+      const situacaoDaFrase = new Map(p.situacoes.flatMap((s) => s.frases.map((f) => [f.es, s.id])));
+      for (const r of p.rapidas || []) {
+        const nome = r.ico && app.ICONES[r.ico] ? r.ico : app.ICONE_SITUACAO[situacaoDaFrase.get(r.es)];
+        assert.ok(nome && app.ICONES[nome], `rápida "${r.rotulo}" sem ícone`);
+      }
+      assert.ok(app.ICONES[app.nomeIconeTema("id-que-nao-existe")], "fallback neutro é um SVG");
+    });
+  }
+
   test("ar: espanhol com voz es-AR e pronúncia com tônica em MAIÚSCULA em frases e gírias", () => {
     const { dados } = carregarApp("ar");
     assert.equal(dados.voz[0], "es-AR");

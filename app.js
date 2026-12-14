@@ -379,12 +379,14 @@
       : `<a class="chamada-guia" href="#/ia">${conteudo}</a>`;
   }
 
+  // Atalho sem `ico` herda o ícone da situação de onde vem a frase.
+  const situacaoDaFrase = new Map(pais.situacoes.flatMap((s) => s.frases.map((fr) => [fr.es, s.id])));
   function rapidas() {
     const botoes = RAPIDAS.map((r) => {
       const f = r.es ? todas.find((x) => x.es === r.es) : todas.find((x) => normal(x.es).includes(normal(r.chave)));
       if (!f) return "";
       return `<button class="rapida" data-acao="mostrar" data-i="${vistas.push(f) - 1}">
-        ${r.ico && ICONES[r.ico] ? ico(r.ico) : `<span class="emoji" aria-hidden="true">${r.icone}</span>`}
+        ${ico(r.ico && ICONES[r.ico] ? r.ico : nomeIconeTema(situacaoDaFrase.get(f.es)))}
         <span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${LANG}">${esc(f.es)}</span></span>
       </button>`;
     }).join("");
@@ -1316,11 +1318,20 @@
     fotos: "camera", foto: "camera", passeios: "ingresso", compras: "sacola", loja: "sacola", dinheiro: "moeda", transporte: "onibus",
     hospedagem: "cama", posto: "bomba", carro: "carro", taxi: "carro", internet: "wifi", praia: "guardasol", emergencia: "sirene",
     farmacia: "farmacia", numeros: "numeros", comida: "pao", chimarrao: "mate", cidade: "semaforo", clima: "termometro", tradicao: "chapeu",
+    // Argentina (situações e conversas)
+    voseo: "aceno", ajuda: "balao", rodoviaria: "onibus", pagamento: "moeda", museu: "ingresso", parques: "trilha", fronteira: "lista", estadio: "bola",
+    "comer-fora": "talheres", "embarcar-no-micro": "onibus", "pagar-sem-surpresa": "recibo", "fazer-check-in": "cama", "entrar-no-museu": "ingresso",
+    "sair-para-a-trilha": "trilha", "perguntar-na-fronteira": "lista", "chegar-na-tribuna": "bola",
+    // São Paulo (situações e conversas)
+    "comer-no-balcao": "talheres", litoral: "guardasol", interior: "explorar", conversa: "balao", trilho: "onibus", balsa: "onibus", museus: "ingresso",
+    balcao: "pao", "praia-trilha": "trilha", "circuito-interior": "explorar", convivencia: "aceno",
+    "trocar-de-linha": "onibus", "atravessar-de-balsa": "onibus", "visitar-um-museu": "ingresso", "pedir-no-balcao": "pao",
+    "planejar-trilha-curta": "trilha", "passear-no-interior": "explorar", "entrar-no-estadio": "bola", "combinar-com-grupo": "aceno",
   };
-  const iconeTema = (id, emoji, classe = "cat-icone") => {
-    const nome = ICONE_SITUACAO[id];
-    return nome && ICONES[nome] ? `<span class="${classe}" aria-hidden="true">${ico(nome)}</span>` : `<span class="emoji" aria-hidden="true">${emoji}</span>`;
-  };
+  // Tema sem ícone mapeado usa um ícone neutro de traço, nunca o emoji do dado (a UI não mistura os dois).
+  const ICONE_NEUTRO = "balao";
+  const nomeIconeTema = (id) => (ICONES[ICONE_SITUACAO[id]] ? ICONE_SITUACAO[id] : ICONE_NEUTRO);
+  const iconeTema = (id, emoji, classe = "cat-icone") => `<span class="${classe}" aria-hidden="true">${ico(nomeIconeTema(id))}</span>`;
   const tituloTema = (id, emoji, titulo, tag = "h1") => `<${tag} class="titulo-com-icone">${iconeTema(id, emoji, "titulo-icone")}<span>${esc(titulo)}</span></${tag}>`;
   const fotoPessoa = (nome) => (imgs.pessoas[nome] ? `img/pessoas/${imgs.pessoas[nome].id}.jpg` : null);
   const creditoFoto = (c) => (c ? `<p class="credito">Foto: ${esc(c.autor || "Wikimedia Commons")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></p>` : "");
@@ -5232,7 +5243,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
