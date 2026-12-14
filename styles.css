@@ -1558,7 +1558,7 @@ span.btn-redondo { opacity: .35; }
 .chat-cota svg { width: 38px; height: 38px; transform: rotate(-90deg); }
 .cota-fundo { fill: none; stroke: var(--celeste-claro); stroke-width: 4; }
 .cota-valor { fill: none; stroke: var(--celeste); stroke-width: 4; stroke-linecap: round; }
-.chat-cota b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.chat-cota b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chat-opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
 .chat-opcoes .chat-opcao { margin-top: 0; }
 
@@ -2188,3 +2188,10 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 .selo-foto, .dist-foto { font-size: 13px; }
 .pron-seta { display: inline-flex; vertical-align: -3px; margin: 0 6px; color: var(--suave); }
 .pron-seta .ico { width: 16px; height: 16px; }
+/* v2 · Frases soltas (Lugares, Comidas, Futebol, ficha) na linha do Falar. */
+.fl-soltas { margin: 10px 0 0; }
+.fl-solta-acoes { display: flex; align-items: center; gap: 0; flex: none; }
+.fl-solta-acoes .fl-icone { border-color: transparent; }
+.fl-solta-acoes .fl-salvar.on { border-color: transparent; }
+.fl-solta-extra { display: grid; gap: 6px; padding: 0 4px 12px; margin-top: -4px; }
+.fl-solta .fl-btn { min-height: 56px; }

@@ -331,24 +331,21 @@
   // Frases renderizadas guardam seu índice em `vistas` para os botões acharem os dados.
   let vistas = [];
   const marcaFav = (on) => (on ? ico("estrela").replace('class="ico"', 'class="ico ico-cheio"') : ico("estrela"));
-  function cartaoFrase(f) {
+  // v2: frases soltas (Lugares, Comidas, Futebol e a ficha) na linha do Falar. Espanhol e tradução à esquerda,
+  // Ouvir, Mostrar e Salvar como ícones à direita; pronúncia, dica e regiões logo abaixo, sempre à vista.
+  function linhaFrase(f) {
     const i = vistas.push(f) - 1;
-    const fav = favoritos.includes(f.es);
-    return `<article class="frase">
-      <p class="frase-es" lang="${LANG}">${destacar(f.es)}</p>
-      ${f.pr && !semTraducao ? `<span class="frase-pr">${ico("pronuncia")}${esc(f.pr)}</span>` : ""}
-      <p class="frase-pt">${destacar(f.pt)}</p>
-      ${f.dica ? `<p class="frase-dica">${ico("dica")}<span>${destacar(f.dica)}</span></p>` : ""}
-      ${f.ex ? `<p class="frase-dica">Ex.: <span lang="${LANG}">${destacar(f.ex)}</span></p>` : ""}
-      ${f.regioes ? `<p class="frase-regioes">${ico("alfinete")}${f.regioes.map(esc).join(" · ")}</p>` : ""}
-      <div class="frase-acoes">
-        ${semTraducao ? "" : `<button class="btn" data-acao="falar" data-i="${i}">${ico("ouvir")}Ouvir</button>
-        <button class="btn" data-acao="mostrar" data-i="${i}">${ico("mostrar")}Mostrar</button>`}
-        <button class="btn ${fav ? "on" : ""}" data-acao="fav" data-i="${i}" aria-pressed="${fav}">${marcaFav(fav)} Salvar</button>
-      </div>
-    </article>`;
+    const acoes = `${semTraducao ? "" : `${btnOuvirF(i, f, true)}<button class="fl-acao fl-icone" data-acao="mostrar" data-i="${i}" aria-label="Mostrar em tela cheia: ${esc(f.es)}">${ico("mostrar")}</button>`}${btnSalvarF(i, f, true)}`;
+    const extras = `${f.pr && !semTraducao ? `<p class="fl-pr">${ico("pronuncia")}${esc(f.pr)}</p>` : ""}${extrasFrase(f)}`;
+    return `<li class="fl-item fl-solta">
+        <div class="fl-linha">
+          <p class="fl-btn fl-fixa"><span class="fl-es" ${semTraducao ? "" : `lang="${LANG}"`}>${destacar(f.es)}</span><span class="fl-pt">${destacar(f.pt)}</span></p>
+          <div class="fl-solta-acoes">${acoes}</div>
+        </div>
+        ${extras.trim() ? `<div class="fl-solta-extra">${extras}</div>` : ""}
+      </li>`;
   }
-  const lista = (frases) => `<div class="lista">${frases.map(cartaoFrase).join("")}</div>`;
+  const lista = (frases) => `<ul class="fl-linhas fl-soltas">${frases.map(linhaFrase).join("")}</ul>`;
 
   // Os dois botões de cada lugar: "Quero ir" (roteiro) e "Já fui" (álbum).
   function botoesLugar(nome) {
