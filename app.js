@@ -473,7 +473,7 @@
           <section class="fl-lista" aria-labelledby="fl-titulo">
             ${comLado ? `<div class="fl-temas-cel"><nav class="fl-temas" aria-label="${rotTemas}">${temas}</nav></div>` : ""}
             <div class="fl-cab">
-              <h1 class="fl-h" id="fl-titulo">${esc(s.titulo)}</h1>
+              <${o.tag || "h1"} class="fl-h" id="fl-titulo">${esc(s.titulo)}</${o.tag || "h1"}>
               <div class="fl-cab-dir"><p class="fl-total">${palavra}</p>${semTraducao ? "" : `<button class="fl-acao fl-leve" data-acao="voz-lenta" aria-pressed="${vozLenta}">${ico("relogio")}Voz lenta</button>`}</div>
             </div>
             ${o.sub ? `<p class="fl-sub">${esc(o.sub)}</p>` : ""}
@@ -612,8 +612,8 @@
     const res = calcularMoeda();
     return `<section class="conversor" aria-labelledby="moeda-titulo">
       <div class="conversor-topo">
-        <strong id="moeda-titulo">${ico("moeda")}Conversor ${esc(moedaCfg.codigo)} ↔ BRL (offline)</strong>
-        <button class="btn" type="button" data-acao="moeda-inverter">${ico("trocar")}${localParaBrl ? `${esc(moedaCfg.codigo)} → R$` : `R$ → ${esc(moedaCfg.codigo)}`}</button>
+        <strong id="moeda-titulo">${ico("moeda")}${esc(moedaCfg.codigo)} e real, sem internet</strong>
+        <button class="btn" type="button" data-acao="moeda-inverter">${ico("trocar")}<span>${localParaBrl ? `De ${esc(moedaCfg.codigo)} para R$` : `De R$ para ${esc(moedaCfg.codigo)}`}</span></button>
       </div>
       <label class="conversor-entrada">
         <span class="conversor-prefixo">${esc(localParaBrl ? moedaCfg.simbolo : "R$")}</span>
@@ -636,7 +636,7 @@
           <button class="btn" type="button" data-acao="moeda-reset">Padrão</button>
         </div>
       </div>
-      <p class="conversor-nota">Funciona sem internet. Ajuste a taxa pela cotação da sua casa de câmbio ou cartão — valores aproximados.</p>
+      <p class="conversor-nota">Funciona sem internet. Ajuste a taxa pela cotação da sua casa de câmbio ou cartão. Os valores são aproximados.</p>
     </section>`;
   }
   let posicao = null;
@@ -1244,6 +1244,7 @@
     seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     abrir: '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
     fechar: '<path d="m6.5 14.5 5.5-5 5.5 5"/>',
+    xis: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     livro: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"/>',
     bola: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 3.5v4M20.2 9.4l-4.6.7M17.2 19l-3-4.7M6.8 19l3-4.7M3.8 9.4l4.6.7"/>',
     trofeu: '<path d="M8 20.5h8M12 16.5v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 3.5M17 6h2.5a2.5 2.5 0 0 1-3 3.5"/>',
@@ -1324,7 +1325,7 @@
   const fotoPessoa = (nome) => (imgs.pessoas[nome] ? `img/pessoas/${imgs.pessoas[nome].id}.jpg` : null);
   const creditoFoto = (c) => (c ? `<p class="credito">Foto: ${esc(c.autor || "Wikimedia Commons")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></p>` : "");
   const heroi = (src, alt, credito) => (src ? `<figure class="heroi"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">${creditoFoto(credito)}</figure>` : "");
-  const miniatura = (src, icone) => (src ? `<img class="mini" src="${esc(src)}" alt="" loading="lazy">` : `<span class="emoji" aria-hidden="true">${icone}</span>`);
+  const miniatura = (src) => (src ? `<img class="mini" src="${esc(src)}" alt="" loading="lazy">` : `<span class="mini mini-ico" aria-hidden="true">${ico("alfinete")}</span>`);
   const corDoIndice = (i) => `hsl(${Math.round((i * 137.5) % 360)} 68% 42%)`;
   // Cinco pilares da barra e as sub-abas de cada um. Toda rota pertence a um pilar (menos busca e créditos),
   // e cada sub-aba só aparece se o país tem aquela seção (temSecao).
@@ -1358,9 +1359,33 @@
     return `<nav class="subabas" aria-label="Seções de ${pilar === "falar" ? (semTraducao ? "Vocabulário" : "Falar") : pilar === "explorar" ? "Explorar" : "Álbum"}">${abas.map(([r, nome]) => `
       <a class="subaba ${r === atual ? "ativa" : ""}" href="#/${r}"${r === atual ? ' aria-current="page"' : ""}>${nome}</a>`).join("")}</nav>`;
   }
-  // Perto de você abre com a foto do destaque e o GuIA com o próprio cabeçalho: nenhum dos dois leva ilustração de capa.
-  const CAPAS = { historia: "historia", futebol: "futebol", quiz: "quiz", lugares: "lugares", preparar: "preparar", favoritos: "favoritos" };
-  const capa = (nome) => `<img class="capa" src="img/arte/${nome}.svg" alt="" aria-hidden="true">`;
+  // v2: as páginas abrem com o mesmo cabeçalho editorial do Falar (Fraunces itálico leve) e, quando há, uma foto larga.
+  // As ilustrações de capa da v1 (img/arte/*.svg) saíram do topo; continuam no cache para estados vazios e quiz.
+  const cabecaV2 = ({ titulo, sub = "", foto = "", alt = "", credito = null, legenda = "", extra = "" }) => `<header class="ed-cabeca">
+      ${foto ? `<figure class="ed-foto"><img src="${esc(foto)}" alt="${esc(alt)}">${credito ? creditoFoto(credito) : legenda ? `<figcaption class="credito">${esc(legenda)}</figcaption>` : ""}</figure>` : ""}
+      <h1 class="ed-h">${titulo}</h1>${sub ? `<p class="ed-sub">${sub}</p>` : ""}${extra}
+    </header>`;
+  // Foto de um lugar com foto, de preferência obrigatório, numa cidade ou região (ou no destino todo).
+  const fotoDeDestaque = (cidade) => {
+    const grupos = pais.lugares.filter((c) => !cidade || c.cidade === cidade);
+    const itens = (grupos.length ? grupos : pais.lugares).flatMap((c) => c.itens);
+    const ordem = [...itens.filter((l) => l.prioridade === "obrigatorio"), ...itens];
+    for (const l of ordem) {
+      const g = pontos().find((x) => x.lugar === l.nome && fotoLugar(x.id));
+      if (g) return { src: fotoLugar(g.id), alt: g.lugar, credito: imgs.lugares[g.id] };
+    }
+    return cidade ? fotoDeDestaque("") : null;
+  };
+  const comFoto = (f) => (f ? { foto: f.src, alt: f.alt, credito: f.credito } : {});
+  // Travessão é só dos dados: na tela, o separador é "·" (contrato visual v2).
+  const SEM_TRAVESSAO = /\s+—\s+/g;
+  function trocarTravessoes(raiz) {
+    if (!raiz || typeof document === "undefined" || !document.createTreeWalker) return;
+    const w = document.createTreeWalker(raiz, 4);
+    const nos = [];
+    while (w.nextNode()) if (w.currentNode.nodeValue.includes("—")) nos.push(w.currentNode);
+    nos.forEach((n) => { n.nodeValue = n.nodeValue.replace(SEM_TRAVESSAO, " · ").replace(/—/g, "·"); });
+  }
   const momentos = (itens) => `<ol class="linha-tempo">${itens.map((m) => `
     <li><span class="linha-data">${esc(m.data)}</span><strong>${esc(m.titulo)}</strong><p class="suave">${esc(m.texto)}</p></li>`).join("")}</ol>`;
   const pessoas = (itens) => `<div class="tabela">${itens.map((p) => `
@@ -1713,8 +1738,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     },
     creditos() {
       const linha = (nome, c) => `<li>${esc(nome)}: ${esc(c.autor || "autor não informado")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></li>`;
-      return `<h1>Créditos das imagens</h1>
-        <p class="lead">Fotos do Wikimedia Commons, reduzidas para o app, com as licenças indicadas. Ilustrações feitas para o Viajador.</p>
+      return `${cabecaV2({ titulo: "Créditos das imagens", sub: "Fotos do Wikimedia Commons, reduzidas para o app, com as licenças indicadas. Ilustrações feitas para o Viajador." })}
         <h2>Lugares</h2>
         <ul class="fontes">${pontos().filter((g) => imgs.lugares[g.id]).map((g) => linha(g.lugar, imgs.lugares[g.id])).join("")}</ul>
         <h2>Pessoas</h2>
@@ -1726,9 +1750,9 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const o = pais.origem;
       const h = pais.historias[0];
       const quiz = (pais.quiz || []).find((n) => n.id === o.quiz);
-      return `<figure class="heroi"><img src="${esc(o.imagem)}" alt="${esc(o.alt)}"><figcaption class="credito">${esc(o.legenda)}</figcaption></figure>
-        <h1>${bandeira(pais)} Como nasceu ${esc(comArtigo)}</h1>
-        <p class="lead">${esc(o.lead)}</p>
+      // Ilustração da v1 (SVG) não abre mais a página: no lugar, a foto das Missões (ou de um lugar obrigatório).
+      const capaOrigem = /\.svg$/.test(o.imagem) ? comFoto(fotoDeDestaque(pais.lugares.some((c) => c.cidade === "Missões") ? "Missões" : "")) : { foto: o.imagem, alt: o.alt, legenda: o.legenda };
+      return `${cabecaV2({ titulo: `Como nasceu ${esc(comArtigo)}`, sub: esc(o.lead), ...capaOrigem })}
         ${cartoes(h.fundacao)}
         ${secao("Linha do tempo", h.momentos.filter((m) => /^1[6-8]/.test(m.data)), momentos)}
         <a class="btn btn-gps ver-todos" href="#/historia/${h.id}">Ver a História completa</a>
@@ -1739,8 +1763,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     futebol() {
       const f = pais.futebol;
       const estadios = f.estadios.map((e) => pontos().find((g) => g.lugar.includes(e.titulo)) && e).filter(Boolean);
-      return `<h1>⚽ Futebol ${esc(doNome)}</h1>
-        <p class="lead">${esc(f.intro)}</p>
+      const fotoEstadio = f.estadios.map((e) => pontos().find((g) => g.lugar.includes(e.titulo) && fotoLugar(g.id))).find(Boolean);
+      return `${cabecaV2({ titulo: `Futebol ${esc(doNome)}`, sub: esc(f.intro), ...(fotoEstadio ? { foto: fotoLugar(fotoEstadio.id), alt: fotoEstadio.lugar, credito: imgs.lugares[fotoEstadio.id] } : {}) })}
         ${secao("Títulos", f.titulos, cartoes)}
         ${secao("Momentos que marcaram", f.momentos, momentos)}
         ${secao("Clubes", f.clubes, cartoes)}
@@ -1759,8 +1783,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const lista = pais.historias || [];
       const h = lista.find((x) => x.id === id) || lista[0];
       const base = lista.find((x) => x.id === h.base);
-      return `<h1>${h.icone} ${esc(h.titulo)}</h1>
-        <p class="lead">${esc(h.intro)}</p>
+      return `${cabecaV2({ titulo: esc(h.titulo), sub: esc(h.intro), ...comFoto(fotoDeDestaque(h.titulo === pais.nome ? "" : h.titulo)) })}
         <div class="filtros" role="group" aria-label="Escolher país ou cidade">${lista.map((x) => `
           <a class="btn ${x.id === h.id ? "on" : ""}" href="#/historia/${x.id}"${x.id === h.id ? ' aria-current="page"' : ""}>${esc(x.titulo)}</a>`).join("")}
         </div>
@@ -1783,8 +1806,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const niveis = pais.quiz || [];
       const nivel = niveis.find((x) => x.id === id);
       if (!nivel) {
-        return `<h1>Quiz ${esc(doNome)}</h1>
-          <p class="lead">${niveis.length} ${niveis.length === 1 ? "nível" : "níveis"}. Cada rodada tem 10 perguntas, e elas só se repetem depois que você vir todas.</p>
+        return `${cabecaV2({ titulo: `Quiz ${esc(doNome)}`, sub: `${niveis.length} ${niveis.length === 1 ? "nível" : "níveis"}. Cada rodada tem 10 perguntas, e elas só se repetem depois que você vir todas.` })}
           <div class="tabela">${niveis.map((n) => {
             const vistas = (vistasQuiz[n.id] || []).length;
             const rec = recordes[n.id];
@@ -1803,7 +1825,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           <h2>Ranking</h2>
           <p class="gps-nota">${rankingOnline() ? "Os melhores resultados de todo mundo." : "Fica só neste celular. Passe o aparelho para os amigos jogarem."}</p>
           ${niveis.length > 1 ? `<div class="filtros" role="group" aria-label="Nível do ranking">${niveis.map((n) => `
-            <button class="btn ${n.id === (rankingNivel || niveis[0].id) ? "on" : ""}" data-acao="ranking-nivel" data-nivel="${n.id}" aria-pressed="${n.id === (rankingNivel || niveis[0].id)}">${n.icone} ${esc(n.titulo)}</button>`).join("")}
+            <button class="btn ${n.id === (rankingNivel || niveis[0].id) ? "on" : ""}" data-acao="ranking-nivel" data-nivel="${n.id}" aria-pressed="${n.id === (rankingNivel || niveis[0].id)}">${esc(n.titulo)}</button>`).join("")}
           </div>` : ""}
           ${niveis.length ? tabelaRanking(rankingNivel || niveis[0].id) : ""}`;
       }
@@ -1821,7 +1843,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const semPontoDuplo = (s) => s.replace(/([?!])\.(?=\s|$)/g, "$1");
       if (z.i >= z.perguntas.length) {
         const erros = z.perguntas.map((p, k) => ({ p, r: z.respostas[k] })).filter((x) => x.p.opcoes[x.r] !== x.p.certa);
-        return `<a class="voltar" href="#/quiz">← Níveis</a>
+        return `<a class="voltar fl-voltar" href="#/quiz">${ico("voltar")}Níveis</a>
           <div class="quiz-resultado">
             <img class="medalha" src="img/arte/${z.acertos >= 9 ? "medalha-ouro" : z.acertos >= 7 ? "medalha-prata" : z.acertos >= 5 ? "medalha-bronze" : "mate-consolo"}.svg" alt="">
             <h1>${z.acertos} de ${z.perguntas.length}</h1>
@@ -1834,8 +1856,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             <summary>Revise ${erros.length === 1 ? "a que errou" : `as ${erros.length} que errou`}</summary>
             <ol>${erros.map(({ p, r }) => `<li>
               <strong>${esc(p.pergunta)}</strong>
-              <p><span class="quiz-marca errada" aria-hidden="true">✗</span> <span class="sr">Sua resposta:</span> ${esc(p.opcoes[r])}</p>
-              <p><span class="quiz-marca certa" aria-hidden="true">✓</span> <span class="sr">Resposta certa:</span> ${esc(p.certa)}</p>
+              <p><span class="quiz-marca errada" aria-hidden="true">${ico("xis")}</span> <span class="sr">Sua resposta:</span> ${esc(p.opcoes[r])}</p>
+              <p><span class="quiz-marca certa" aria-hidden="true">${ico("check")}</span> <span class="sr">Resposta certa:</span> ${esc(p.certa)}</p>
               ${p.explica ? `<p class="suave">${esc(semPontoDuplo(p.explica))}</p>` : ""}
             </li>`).join("")}</ol>
           </details>` : ""}
@@ -1853,7 +1875,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const citado = !respondida || q.imagem ? null : pontos().find((g) => fotoLugar(g.id) && (q.pergunta.includes(g.lugar) || q.pergunta.includes(g.resumo) || q.certa === g.lugar));
       const citada = !respondida || q.imagem || citado ? null : Object.keys(imgs.pessoas).find((n) => q.pergunta.includes(n) || q.certa === n);
       const revelada = citado ? `<img class="quiz-revela" src="${fotoLugar(citado.id)}" alt="${esc(citado.lugar)}">` : citada ? `<img class="quiz-revela quiz-revela-pessoa" src="${fotoPessoa(citada)}" alt="${esc(citada)}">` : "";
-      return `<a class="voltar" href="#/quiz">← Níveis</a>
+      return `<a class="voltar fl-voltar" href="#/quiz">${ico("voltar")}Níveis</a>
         <div class="quiz-topo nivel-${nivel.id}">
           <img class="selo" src="img/arte/nivel-${nivel.id}.svg" alt="">
           <p><strong>${esc(nivel.titulo)}</strong><br><span class="suave">Pergunta ${z.i + 1} de ${z.perguntas.length}</span></p>
@@ -1865,16 +1887,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         <div class="quiz-opcoes">${q.opcoes.map((o, i) => {
           const certa = o === q.certa;
           const classe = !respondida ? "" : certa ? "certa" : i === z.escolhida ? "errada" : "apagada";
-          const marca = !respondida ? "" : certa ? `<span class="quiz-marca certa" aria-hidden="true">✓</span><span class="sr"> (resposta certa)</span>` : i === z.escolhida ? `<span class="quiz-marca errada" aria-hidden="true">✗</span><span class="sr"> (sua resposta)</span>` : "";
+          const marca = !respondida ? "" : certa ? `<span class="quiz-marca certa" aria-hidden="true">${ico("check")}</span><span class="sr"> (resposta certa)</span>` : i === z.escolhida ? `<span class="quiz-marca errada" aria-hidden="true">${ico("xis")}</span><span class="sr"> (sua resposta)</span>` : "";
           return `<button class="quiz-opcao ${classe}" data-acao="quiz-responder" data-op="${i}" ${respondida ? "disabled" : ""}><span class="quiz-letra" aria-hidden="true">${"ABCD"[i] || ""}</span><span class="quiz-texto">${esc(o)}</span>${marca}</button>`;
         }).join("")}</div>
         ${respondida ? `<div class="quiz-retorno ${q.opcoes[z.escolhida] === q.certa ? "certa" : "errada"}" role="status">
-            <strong>${q.opcoes[z.escolhida] === q.certa ? "✓ Acertou!" : "✗ Não foi dessa vez"}</strong>
+            <strong>${q.opcoes[z.escolhida] === q.certa ? `${ico("check")}Acertou!` : `${ico("xis")}Não foi dessa vez`}</strong>
             ${q.opcoes[z.escolhida] === q.certa ? "" : `<p>Resposta: <strong>${esc(comPonto(q.certa))}</strong></p>`}
             ${q.explica ? `<p>${esc(semPontoDuplo(q.explica))}</p>` : ""}
           </div>
           ${revelada}
-          <button class="btn btn-principal ver-todos" id="quiz-proxima" data-acao="quiz-proxima">${z.i + 1 < z.perguntas.length ? "Próxima pergunta →" : "Ver resultado"}</button>` : ""}`;
+          <button class="btn btn-principal ver-todos" id="quiz-proxima" data-acao="quiz-proxima">${z.i + 1 < z.perguntas.length ? `Próxima pergunta${ico("seta")}` : "Ver resultado"}</button>` : ""}`;
     },
     guia(id) {
       const g = pontos().find((x) => x.id === id);
@@ -2157,8 +2179,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       });
     },
     preparar() {
-      return `<h1>Preparar a viagem</h1>
-        <p class="lead">O que resolver antes de sair e como se comportar por lá.</p>
+      return `${cabecaV2({ titulo: "Preparar a viagem", sub: "O que resolver antes de sair e como se comportar por lá." })}
         ${conversorHtml()}
         <h2>Checklist</h2>
         <div class="tabela">${(pais.checklist || []).map((c) => `
@@ -2176,8 +2197,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         </div>`;
     },
     lugares() {
-      return `<h1>Lugares</h1>
-        <p class="lead">${semTraducao ? "Dicas para cada lugar." : "Dicas e frases para cada ponto turístico."}</p>
+      return `${cabecaV2({ titulo: "Lugares", sub: semTraducao ? "Dicas para cada lugar." : "Dicas e frases para cada ponto turístico.", ...comFoto(fotoDeDestaque((pais.lugares[1] || pais.lugares[0]).cidade)) })}
         ${pais.lugares.map((c) => `
           <h2>${esc(c.cidade)}</h2>
           ${c.itens.map((l) => {
@@ -2199,10 +2219,10 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
                     <button class="btn btn-foto ${fui ? "on-verde" : ""}" data-acao="fui" data-lugar="${esc(l.nome)}" aria-pressed="${Boolean(fui)}">${ico(fui ? "check" : "marcado")}Já fui</button>
                   </div>
                 </div>` : ""}
-              <div class="lugar-topo"><span aria-hidden="true">${l.icone}</span><h3 lang="${LANG}">${esc(l.nome)}</h3></div>
+              <div class="lugar-topo">${foto ? "" : `<span class="lugar-ico" aria-hidden="true">${ico("alfinete")}</span>`}<h3 lang="${LANG}">${esc(l.nome)}</h3></div>
               ${!foto && obrig ? `<p class="lugar-obrig">${ico("estrela")}Obrigatório</p>` : ""}
               <p class="suave">${esc(l.dica)}</p>
-              ${pontos().filter((p) => p.lugar === l.nome).map((p) => `<a class="voltar" href="#/guia/${p.id}">Conhecer a história →</a>`).join("")}
+              ${pontos().filter((p) => p.lugar === l.nome).map((p) => `<a class="voltar" href="#/guia/${p.id}">Conhecer a história${ico("seta")}</a>`).join("")}
               ${foto ? "" : botoesLugar(l.nome)}
               ${lista(l.frases)}
             </section>`;
@@ -2224,13 +2244,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       return falarTela({ id: "ditados", titulo: "Ditados e expressões", frases: pais.ditados.map(ditadoFrase) }, { temas: [], depois: falsosAmigos() });
     },
     dicas() {
-      return `<h1>${semTraducao ? "Jeito de falar" : "Pronúncia sem sufoco"}</h1>
-        <p class="lead">${semTraducao ? "Curiosidades do sotaque e do jeito de falar daqui." : "As regras que mais fazem diferença para quem fala português. A sílaba em MAIÚSCULA é a forte."}</p>
+      return `${cabecaV2({ titulo: semTraducao ? "Jeito de falar" : "Pronúncia sem sufoco", sub: semTraducao ? "Curiosidades do sotaque e do jeito de falar daqui." : "As regras que mais fazem diferença para quem fala português. A sílaba em MAIÚSCULA é a forte." })}
         ${pais.intro ? `<p class="lead">${esc(pais.intro)}</p>` : ""}
         <div class="tabela">${pais.pronuncia.map((p) => `
           <div class="item">
             <h3>${esc(p.regra)}</h3>
-            <p lang="${LANG}">${esc(p.ex)}</p>
+            <p class="pron-ex" lang="${LANG}">${esc(p.ex).replace(/\s*→\s*/g, `<span class="pron-seta" aria-label="soa como">${ico("seta")}</span>`)}</p>
             ${p.dica ? `<p class="suave frase-dica-icone">${ico("dica")}<span>${esc(p.dica)}</span></p>` : ""}
           </div>`).join("")}
         </div>`;
@@ -2458,7 +2477,10 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const barra = `<div class="rt-segmentos" aria-hidden="true">${ps.map((q) => `<i class="${jaFui[q.y.l.nome] ? "feito" : q === prox ? "agora" : ""}"></i>`).join("")}</div>`;
         if (!prox) {
           const seguinte = diasR.find((d) => d.i === dia.i + 1);
-          return `<div class="rt-dia-feito">${barra}<h3>Dia ${dia.i + 1} completo</h3><p>${feitas === 1 ? "1 lugar foi" : `${feitas} lugares foram`} para ${NOME_ALBUM}.</p>${seguinte ? `<button type="button" class="btn-sec" data-acao="rt-ir-dia" data-dia="${seguinte.i}">Ir para o Dia ${seguinte.i + 1}${ico("seta")}</button>` : ""}</div>`;
+          // P11 · Fim do dia: o que foi feito, onde, e por onde o dia seguinte começa.
+          const ondeDia = dia.onde.length > 1 ? `${dia.onde.slice(0, -1).join(", ")} e ${dia.onde[dia.onde.length - 1]}` : dia.onde[0] || "";
+          const amanha = seguinte && seguinte.paradas[0] ? `Amanhã começa em <span lang="${LANG}">${esc(seguinte.paradas[0].y.l.nome)}</span>.` : "Era o último dia do roteiro.";
+          return `<div class="rt-dia-feito">${barra}<h3>Dia ${dia.i + 1} completo</h3><p>${plural(ps.length, "parada", "paradas")}${ondeDia ? ` em ${esc(ondeDia)}` : ""}. ${amanha}</p><p class="suave">${feitas === 1 ? "1 lugar foi" : `${feitas} lugares foram`} para ${NOME_ALBUM}.</p>${seguinte ? `<button type="button" class="btn-sec" data-acao="rt-ir-dia" data-dia="${seguinte.i}">Ir para o Dia ${seguinte.i + 1}${ico("seta")}</button>` : ""}</div>`;
         }
         const l = prox.y.l;
         const f = fotoDoLugar(l);
@@ -2717,14 +2739,14 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     },
     favoritos() {
       const fs = favoritos.map((es) => todas.find((f) => f.es === es)).filter(Boolean);
-      return `<h1>Salvos</h1>
-        <p class="lead">Suas frases favoritas ficam guardadas neste aparelho.</p>
-        ${fs.length ? lista(fs) : `<p class="vazio">Nenhuma frase salva ainda. Toque em Salvar nas que você mais vai usar.</p>`}`;
+      // v2: a mesma lista do Falar (linha que abre, Ouvir ao lado, prévia no PC).
+      if (fs.length) return falarTela({ id: "favoritos", titulo: "Salvos", frases: fs }, { temas: [], sub: "Suas frases favoritas ficam guardadas neste aparelho." });
+      return `${cabecaV2({ titulo: "Salvos", sub: "Suas frases favoritas ficam guardadas neste aparelho." })}
+        <p class="vazio">Nenhuma frase salva ainda. Toque em Salvar nas que você mais vai usar.</p>`;
     },
     // Conversor sozinho, dentro de Falar. #/preparar continua com conversor, checklist e etiqueta.
     conversor() {
-      return `<h1>Conversor</h1>
-        <p class="lead">Converta na hora da conta, mesmo sem internet.</p>
+      return `${cabecaV2({ titulo: "Conversor", sub: "Converta na hora da conta, mesmo sem internet." })}
         ${conversorHtml()}`;
     },
     busca(termo) {
@@ -2745,14 +2767,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             <div class="sugestoes">${sugestoes.map((s) => `<button data-acao="busca-situacao" data-id="${esc(s.id)}">${esc(s.titulo)}</button>`).join("")}</div>
           </div>`;
       }
-      return `<h1>Resultados para “${esc(termo)}”</h1>
-        <p class="lead">${[plural(achou.length, semTraducao ? "expressão" : "frase", semTraducao ? "expressões" : "frases"), plural(lugaresAchados.length, "lugar", "lugares"), `${naHistoria.length} na História`].join(" · ")}</p>
+      return `${cabecaV2({ titulo: `Resultados para “${esc(termo)}”`, sub: [plural(achou.length, semTraducao ? "expressão" : "frase", semTraducao ? "expressões" : "frases"), plural(lugaresAchados.length, "lugar", "lugares"), `${naHistoria.length} na História`].join(" · ") })}
         ${lugaresAchados.length ? `<div class="tabela">${lugaresAchados.map((g) => `
           <a class="item ponto" href="#/guia/${g.id}">
-            <span class="emoji" aria-hidden="true">${lugarDo(g).icone}</span>
+            ${miniatura(fotoLugar(g.id))}
             <span class="ponto-texto"><strong lang="${LANG}">${destacar(g.lugar)}</strong><small class="suave">${destacar(g.resumo)}</small></span>
           </a>`).join("")}</div>` : ""}
-        ${achou.length ? lista(achou) : ""}
+        ${achou.length ? falarTela({ id: "busca", titulo: semTraducao ? "Expressões" : "Frases", frases: achou }, { temas: [], tag: "h2" }) : ""}
         ${naHistoria.length ? `<h2>Na História</h2><div class="tabela">${naHistoria.map(({ h, x }) => `
           <a class="item ponto" href="#/historia/${h.id}">
             <span class="ponto-texto"><strong>${destacar(x.titulo || x.nome)}</strong><small class="suave">${destacar(x.texto)}</small><small class="ponto-dist">${esc(h.titulo)}</small></span>
@@ -2783,9 +2804,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     else if (rota === "s") html = telas.situacao(param);
     else if (telas[rota] && temSecao[rota] !== false) html = telas[rota](param);
     else html = telas.inicio();
-    // Algumas ilustrações são do Uruguai (bandeira, "¡TA!"); `capas` no país escolhe as que servem.
-    const nomeArte = !termo && !param && CAPAS[rota];
-    const arte = nomeArte && (!pais.capas || pais.capas.includes(nomeArte)) ? nomeArte : "";
     const pilar = termo ? null : pilarDa(rota);
     // Sub-abas só nas telas principais; nas de detalhe (lugar, capítulo, situação…) a barra já marca o pilar e há o "voltar".
     // Explorar (P01) tem o próprio cabeçalho e o Caderno com as outras seções: sem fileira de sub-abas.
@@ -2795,7 +2813,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const cabecaFalar = termo || (comSubabas && pilar === "falar");
     $("#falar-cabeca").hidden = !cabecaFalar;
     $("#fl-abas-slot").innerHTML = cabecaFalar ? subabas("falar", termo ? "-" : rota) : "";
-    main.innerHTML = `${comSubabas && pilar !== "falar" ? subabas(pilar, rota) : ""}${arte ? capa(arte) : ""}${html}${rodape()}`;
+    main.innerHTML = `${comSubabas && pilar !== "falar" ? subabas(pilar, rota) : ""}${html}${rodape()}`;
+    trocarTravessoes(main);
     if (comemorar && rota === "album") confete();
     recemColado = null;
     comemorar = null;
