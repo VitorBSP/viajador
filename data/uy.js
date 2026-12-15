@@ -8,6 +8,8 @@ window.VIAJADOR.paises.uy = {
   nome: "Uruguai",
   artigo: "o",
   bandeira: "🇺🇾",
+  // GuIA ligado (supabase/functions/guia tem a persona do Uruguai).
+  ia: true,
   voz: ["es-UY", "es-AR", "es-419", "es-ES", "es"],
   cidades: ["Montevidéu", "Punta del Este", "Arredores de Punta", "Piriápolis", "Colonia del Sacramento", "Costa de Rocha"],
   // Conversor offline: taxaPadrao é só referência inicial (1 R$ em moeda local); o viajante ajusta pela taxa da viagem.
