@@ -58,10 +58,10 @@ jobs:
       - name: Prepare site (only publishable files)
         run: |
           mkdir _site
-          for f in index.html app.js styles.css sw.js manifest.webmanifest manifest.json favicon.ico CNAME; do
+          for f in index.html privacidade.html app.js styles.css sw.js manifest.webmanifest manifest.json favicon.ico CNAME; do
             [ -e "$f" ] && cp "$f" _site/
           done
-          for d in data icons img assets; do
+          for d in data icons img assets .well-known; do
             [ -d "$d" ] && cp -r "$d" _site/
           done
           touch _site/.nojekyll
