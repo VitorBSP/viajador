@@ -18,3 +18,4 @@ A cada publicação, suba o número nos dois lugares, sempre iguais:
 
 - `app.js`: `VERSAO_APP` (aparece no rodapé, "Viajador · versão 1.28")
 - `sw.js`: `VERSAO` (nome do cache, `viajador-1.28`)
+- `index.html` e `sw.js` (`NUCLEO`): o `?v=` de `app.js`, `styles.css` e `data/*.js` (ex.: `app.js?v=2.01`). Sem isso, o service worker antigo pode servir o JS velho com o HTML novo durante a atualização. O `scripts/validar.py` confere os três lugares.
