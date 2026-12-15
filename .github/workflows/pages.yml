@@ -39,7 +39,7 @@ jobs:
           const extract = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
           const nucleo = extract(mNucleo);
           const fotos = extract(mFotos);
-          const missing = [...nucleo.filter((p) => p !== "./"), ...fotos].filter((p) => !fs.existsSync(p));
+          const missing = [...nucleo.filter((p) => p !== "./"), ...fotos].filter((p) => !fs.existsSync(p.split("?")[0])); // app.js?v=2.01 etc.: confere o arquivo sem a query
           if (missing.length) {
             throw new Error(`Arquivos ausentes no sw.js: ${missing.join(", ")}`);
           }
