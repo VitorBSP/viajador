@@ -1433,12 +1433,17 @@
   const pessoas = (itens) => `<div class="tabela">${itens.map((p) => `
     <div class="item pessoa">${fotoPessoa(p.nome) ? `<img class="retrato" src="${fotoPessoa(p.nome)}" alt="${esc(p.nome)}" loading="lazy">` : ""}<div><h3>${esc(p.nome)}</h3><p class="ponto-dist">${p.area ? `${esc(p.area)} · ` : ""}${esc(p.origem)}</p><p class="suave">${esc(p.texto)}</p></div></div>`).join("")}</div>`;
   // Resultado do quiz: no RS o viajante já é brasileiro e a UI não tem espanhol (regra 6 do CLAUDE.md).
-  const fraseDoQuiz = (acertos, total) =>
-    acertos === total
-      ? (semTraducao ? "Perfeito. Já pode tomar chimarrão na roda." : "Perfeito. Pode pedir a cidadania.")
-      : acertos >= total / 2
-        ? (semTraducao ? "Bah, mandou bem!" : "Bien ahí! Mandou bem.")
-        : (semTraducao ? "Sem pressa: a seção de História ajuda." : "Tranqui: a seção de História ajuda.");
+  // Frases gaúchas só no RS; outro território em português (ex.: SP) usa pt-BR neutro.
+  const FRASES_QUIZ = {
+    uy: ["Perfeito. Pode pedir a cidadania.", "Bien ahí! Mandou bem.", "Tranqui: a seção de História ajuda."],
+    rs: ["Perfeito. Já pode tomar chimarrão na roda.", "Bah, mandou bem!", "Sem pressa: a seção de História ajuda."],
+    pt: ["Perfeito. Acertou tudo.", "Mandou bem!", "Sem pressa: a seção de História ajuda."],
+  };
+  const fraseDoQuizPara = (codigo, emPortugues, acertos, total) => {
+    const f = FRASES_QUIZ[codigo] || (emPortugues ? FRASES_QUIZ.pt : FRASES_QUIZ.uy);
+    return acertos === total ? f[0] : acertos >= total / 2 ? f[1] : f[2];
+  };
+  const fraseDoQuiz = (acertos, total) => fraseDoQuizPara(pais.codigo, semTraducao, acertos, total);
   // nivel 2 quando os cartões vêm logo depois do h1 (ordem dos títulos); o visual é o mesmo do h3.
   const cartoes = (itens, nivel = 3) => `<div class="tabela">${itens.map((c) => `<div class="item"><h${nivel}>${esc(c.titulo)}</h${nivel}><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
   const secao = (titulo, itens, html) => (itens.length ? `<h2>${titulo}</h2>${html(itens)}` : "");
@@ -5302,7 +5307,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz, fraseDoQuizPara };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

@@ -382,6 +382,15 @@ describe("Quiz · frase do resultado", () => {
       assert.doesNotMatch(f, /bien|ahí|tranqui|cidadania|[¡¿]/i, f);
     }
   });
+  test("outro território em português (ex.: SP): pt-BR neutro, sem gauchismo nem espanhol", () => {
+    for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
+      const f = uy.fraseDoQuizPara("sp", true, a, t);
+      assert.doesNotMatch(f, /bah|chimarr|tchê|bien|ahí|tranqui|cidadania|[¡¿]/i, f);
+    }
+    assert.equal(uy.fraseDoQuizPara("sp", true, 10, 10), "Perfeito. Acertou tudo.");
+    assert.equal(rs.fraseDoQuiz(6, 10), "Bah, mandou bem!");
+  });
+
   test("UY: os textos de sempre continuam", () => {
     assert.equal(uy.fraseDoQuiz(10, 10), "Perfeito. Pode pedir a cidadania.");
     assert.equal(uy.fraseDoQuiz(6, 10), "Bien ahí! Mandou bem.");
