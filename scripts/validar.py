@@ -574,15 +574,26 @@ def checar_pwa(arquivos):
             if item in vistos:
                 r.aviso(0, f"sw.js.{lista_nome}", f'caminho repetido: "{item}"')
             vistos.add(item)
-            if item != "./" and not (RAIZ / item).exists():
+            caminho, _, consulta = item.partition("?")
+            if consulta and m_app and consulta != f"v={m_app.group(1)}":
+                r.erro(0, f"sw.js.{lista_nome}", f'"{item}" deveria terminar em ?v={m_app.group(1)} (VERSAO_APP)')
+            if item != "./" and not (RAIZ / caminho).exists():
                 r.erro(0, f"sw.js.{lista_nome}", f'arquivo no cache não existe no disco: "{item}"')
 
-    for arq in arquivos:
-        rel = arq.resolve().relative_to(RAIZ).as_posix()
-        if f'src="{rel}"' not in html_txt:
-            r.erro(0, "index.html", f'script de país ausente em index.html: "{rel}"')
-        if rel not in nucleo:
-            r.erro(0, "sw.js", f'arquivo de país ausente em NUCLEO: "{rel}"')
+    # app.js, styles.css e data/*.js entram com ?v=<VERSAO_APP> no index.html e no NUCLEO, para que um
+    # service worker antigo nunca sirva o JS velho com o HTML novo durante a atualização.
+    ver = f"?v={m_app.group(1)}" if m_app else ""
+    versionados = ["app.js", "styles.css"] + [arq.resolve().relative_to(RAIZ).as_posix() for arq in arquivos]
+    for rel in versionados:
+        attr = "href" if rel.endswith(".css") else "src"
+        if f'{attr}="{rel}{ver}"' not in html_txt:
+            achado = re.search(rf'{attr}="{re.escape(rel)}(\?[^"]*)?"', html_txt)
+            if achado:
+                r.erro(0, "index.html", f'"{rel}" deveria ter {attr}="{rel}{ver}" (está {achado.group(0)})')
+            else:
+                r.erro(0, "index.html", f'arquivo ausente em index.html: "{rel}"')
+        if f"{rel}{ver}" not in nucleo:
+            r.erro(0, "sw.js", f'"{rel}{ver}" ausente em NUCLEO')
 
     for pasta in ("img/arte", "img/guia", "img/pessoas"):
         for arq in sorted((RAIZ / pasta).glob("*")):

@@ -1,13 +1,16 @@
 // Service worker do Viajador: com internet usa sempre a versão nova; sem internet, o cache.
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
-const VERSAO = "viajador-2.00"; // igual a VERSAO_APP, em app.js
+// app.js, styles.css e data/*.js vão com ?v=<versão>, igual ao index.html: assim um SW antigo não
+// tem a URL nova no cache e busca na rede, sem misturar HTML novo com JS velho durante a atualização.
+const VERSAO = "viajador-2.01"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
-  "styles.css",
-  "app.js",
-  "data/uy.js",
-  "data/rs.js",
+  "styles.css?v=2.01",
+  "app.js?v=2.01",
+  "data/uy.js?v=2.01",
+  "data/rs.js?v=2.01",
   "manifest.webmanifest",
+  "privacidade.html",
   "icons/icon.svg",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -154,7 +157,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
-    // O app tem uma página só (rotas no #): toda navegação usa a raiz.
-    event.respondWith(redePrimeiro(request.mode === "navigate" ? new URL("./", self.location).href : request));
+    // O app tem uma página só (rotas no #): toda navegação usa a raiz, menos páginas .html à parte (privacidade.html).
+    const avulsa = request.mode === "navigate" && /\.html$/.test(url.pathname) && !/\/index\.html$/.test(url.pathname);
+    const chave = request.mode !== "navigate" ? request : avulsa ? url.origin + url.pathname : new URL("./", self.location).href;
+    event.respondWith(redePrimeiro(chave));
   }
 });

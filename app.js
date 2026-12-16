@@ -45,7 +45,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "2.00";
+  const VERSAO_APP = "2.01";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -1524,12 +1524,19 @@
     (semTraducao
       ? " Só explique uma palavra ou costume local quando tiver a ver com a pergunta, sem repetir os que já explicou e sem traduzir para outro idioma."
       : " Só ensine uma frase em espanhol quando ela tiver a ver com a pergunta, e não repita frases que já ensinou.");
+  // O histórico que vai ao Gemini leva só as trocas que deram certo: os avisos de erro ("Sem conexão...",
+  // "Limite...") não são falas do guia, e a pergunta que ficou sem resposta sai junto, para não ir "user" duas vezes seguidas.
+  const historicoDaConversa = (lista) =>
+    lista
+      .filter((m, i) => m.quem === "guia" || (m.quem === "eu" && lista[i + 1] && lista[i + 1].quem === "guia"))
+      .slice(-6)
+      .map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
   async function perguntarAoGuia(pergunta) {
     if (!supabaseOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
     if (!navigator.onLine) return avisar("O GuIA Turístico precisa de internet");
     pensando = true;
     const inicioEspera = Date.now();
-    const historico = conversa.slice(-6).map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
+    const historico = historicoDaConversa(conversa);
     conversa.push({ quem: "eu", texto: pergunta });
     render();
     let texto;
@@ -2788,7 +2795,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       </svg>
       <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul. O que você marca fica neste aparelho.</p></div>
       <div class="rodape-col"><p class="rodape-tit">Neste aparelho</p><ul><li>Frases e áudio sem internet</li><li>Voz do próprio aparelho</li><li>Sem rastreadores</li></ul></div>
-      <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
+      <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li><a href="privacidade.html">Privacidade</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
     </footer>`;
 
   function render() {
@@ -5229,7 +5236,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
