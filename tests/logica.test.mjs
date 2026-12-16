@@ -338,3 +338,62 @@ describe("histórico que vai ao GuIA", () => {
     assert.equal(h.length, 0);
   });
 });
+
+describe("GuIA · estado do cabeçalho", () => {
+  test("cada resultado vira o estado certo", () => {
+    assert.equal(uy.resultadoDoGuia({ status: 200, resposta: "Olá" }), "ok");
+    assert.equal(uy.resultadoDoGuia({ falhaRede: true }), "rede");
+    assert.equal(uy.resultadoDoGuia({ status: 502, texto: "O guia não conseguiu responder agora." }), "fora");
+    assert.equal(uy.resultadoDoGuia({ status: 503, texto: "O guia está fora do ar agora. Tente de novo mais tarde." }), "fora");
+    assert.equal(uy.resultadoDoGuia({ status: 404 }), "fora");
+    assert.equal(uy.resultadoDoGuia({ status: 429, texto: "Limite de perguntas de hoje atingido. Tente amanhã." }), "limite");
+    assert.equal(uy.resultadoDoGuia({ status: 400, texto: "Escreva uma pergunta." }), null);
+  });
+});
+
+describe("GuIA · voz em espanhol nas respostas", () => {
+  const es = (app, t) => plano(app.trechosParaVoz(t)).filter((x) => x.es).map((x) => x.texto);
+
+  test("UY: itálico ou aspas com ¿, ¡, ñ ou frase do guia vão para a voz em espanhol", () => {
+    const frase = uy.dados.situacoes.flatMap((s) => s.frases).find((f) => !/[¿¡ñ]/.test(f.es) && !/[áéíóú]/i.test(f.es)).es;
+    assert.deepEqual(es(uy, "Peça assim: *¿Me traés la cuenta?* e agradeça."), ["¿Me traés la cuenta?"]);
+    assert.deepEqual(es(uy, `Diga "${frase}" no balcão.`), [frase]);
+    assert.deepEqual(es(uy, "Fala *mañana* para amanhã."), ["mañana"]);
+  });
+
+  test("UY: pronúncia, português entre aspas e texto solto ficam em pt-BR", () => {
+    assert.deepEqual(es(uy, "Diga *DON-de KE-da* e pronto."), []);
+    assert.deepEqual(es(uy, "Ele disse *é aqui* e *não sei*."), []);
+    assert.deepEqual(es(uy, "¿Qué tal? sem marca fica em português."), []);
+    const todos = plano(uy.trechosParaVoz("Peça *¿Me traés la cuenta?* (me tra-ES la KUEN-ta)."));
+    assert.equal(todos.map((x) => x.texto).join(" "), "Peça ¿Me traés la cuenta? (me tra-ES la KUEN-ta).");
+    assert.ok(!todos.some((x) => /[*_]/.test(x.texto)), "sem marcas de formatação na voz");
+  });
+
+  test("RS: nada vai para a voz em espanhol", () => {
+    assert.deepEqual(es(rs, "Diga *¿bah?* e *mañana*, tchê."), []);
+  });
+});
+
+describe("Quiz · frase do resultado", () => {
+  test("RS: os 3 resultados em português, sem espanhol", () => {
+    for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
+      const f = rs.fraseDoQuiz(a, t);
+      assert.doesNotMatch(f, /bien|ahí|tranqui|cidadania|[¡¿]/i, f);
+    }
+  });
+  test("outro território em português (ex.: SP): pt-BR neutro, sem gauchismo nem espanhol", () => {
+    for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
+      const f = uy.fraseDoQuizPara("sp", true, a, t);
+      assert.doesNotMatch(f, /bah|chimarr|tchê|bien|ahí|tranqui|cidadania|[¡¿]/i, f);
+    }
+    assert.equal(uy.fraseDoQuizPara("sp", true, 10, 10), "Perfeito. Acertou tudo.");
+    assert.equal(rs.fraseDoQuiz(6, 10), "Bah, mandou bem!");
+  });
+
+  test("UY: os textos de sempre continuam", () => {
+    assert.equal(uy.fraseDoQuiz(10, 10), "Perfeito. Pode pedir a cidadania.");
+    assert.equal(uy.fraseDoQuiz(6, 10), "Bien ahí! Mandou bem.");
+    assert.equal(uy.fraseDoQuiz(2, 10), "Tranqui: a seção de História ajuda.");
+  });
+});

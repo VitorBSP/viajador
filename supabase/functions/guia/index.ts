@@ -59,6 +59,28 @@ async function podePerguntar(aparelho: string, chaveDoSite: string | null): Prom
   }
 }
 
+// Quando nenhum modelo responde, a pergunta volta para o aparelho. Usa a chave de serviço, que só existe no
+// ambiente da Edge Function (SUPABASE_SERVICE_ROLE_KEY) e nunca vai para o site. Se a devolução falhar, só registra.
+async function devolverPergunta(aparelho: string): Promise<void> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const chaveServico = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !chaveServico) {
+    console.log("guia_devolver: sem SUPABASE_URL ou chave de serviço no ambiente");
+    return;
+  }
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/guia_devolver`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { apikey: chaveServico, Authorization: `Bearer ${chaveServico}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_aparelho: aparelho }),
+    });
+    if (!r.ok) console.log(`guia_devolver: ${r.status} ${(await r.text()).slice(0, 300)}`);
+  } catch (e) {
+    console.log(`guia_devolver: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return resposta({ erro: "Método não permitido" }, 405);
@@ -122,5 +144,6 @@ Deno.serve(async (req) => {
     if (![400, 403, 404, 429, 500, 503].includes(r.status)) break;
     console.log(`Gemini ${modelo}: ${r.status} ${(await r.text()).slice(0, 300)}`);
   }
+  await devolverPergunta(aparelho);
   return resposta({ erro: "O guia não conseguiu responder agora. Tente de novo em instantes." }, 502);
 });
