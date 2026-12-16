@@ -1432,7 +1432,15 @@
     <li><span class="linha-data">${esc(m.data)}</span><strong>${esc(m.titulo)}</strong><p class="suave">${esc(m.texto)}</p></li>`).join("")}</ol>`;
   const pessoas = (itens) => `<div class="tabela">${itens.map((p) => `
     <div class="item pessoa">${fotoPessoa(p.nome) ? `<img class="retrato" src="${fotoPessoa(p.nome)}" alt="${esc(p.nome)}" loading="lazy">` : ""}<div><h3>${esc(p.nome)}</h3><p class="ponto-dist">${p.area ? `${esc(p.area)} · ` : ""}${esc(p.origem)}</p><p class="suave">${esc(p.texto)}</p></div></div>`).join("")}</div>`;
-  const cartoes = (itens) => `<div class="tabela">${itens.map((c) => `<div class="item"><h3>${esc(c.titulo)}</h3><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
+  // Resultado do quiz: no RS o viajante já é brasileiro e a UI não tem espanhol (regra 6 do CLAUDE.md).
+  const fraseDoQuiz = (acertos, total) =>
+    acertos === total
+      ? (semTraducao ? "Perfeito. Já pode tomar chimarrão na roda." : "Perfeito. Pode pedir a cidadania.")
+      : acertos >= total / 2
+        ? (semTraducao ? "Bah, mandou bem!" : "Bien ahí! Mandou bem.")
+        : (semTraducao ? "Sem pressa: a seção de História ajuda." : "Tranqui: a seção de História ajuda.");
+  // nivel 2 quando os cartões vêm logo depois do h1 (ordem dos títulos); o visual é o mesmo do h3.
+  const cartoes = (itens, nivel = 3) => `<div class="tabela">${itens.map((c) => `<div class="item"><h${nivel}>${esc(c.titulo)}</h${nivel}><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
   const secao = (titulo, itens, html) => (itens.length ? `<h2>${titulo}</h2>${html(itens)}` : "");
 
   // GuIA Turístico: o app escolhe os trechos do guia que importam e a função do Supabase pergunta ao Gemini.
@@ -1815,7 +1823,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       // Ilustração da v1 (SVG) não abre mais a página: no lugar, a foto das Missões (ou de um lugar obrigatório).
       const capaOrigem = /\.svg$/.test(o.imagem) ? comFoto(fotoDeDestaque(pais.lugares.some((c) => c.cidade === "Missões") ? "Missões" : "")) : { foto: o.imagem, alt: o.alt, legenda: o.legenda };
       return `${cabecaV2({ titulo: `Como nasceu ${esc(comArtigo)}`, sub: esc(o.lead), ...capaOrigem })}
-        ${cartoes(h.fundacao)}
+        ${cartoes(h.fundacao, 2)}
         ${secao("Linha do tempo", h.momentos.filter((m) => /^1[6-8]/.test(m.data)), momentos)}
         <a class="btn btn-gps ver-todos" href="#/historia/${h.id}">Ver a História completa</a>
         ${quiz ? `<a class="btn btn-gps ver-todos" href="#/quiz/${quiz.id}">Fazer o quiz ${esc(quiz.titulo)}</a>` : ""}
@@ -1909,7 +1917,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           <div class="quiz-resultado">
             <img class="medalha" src="img/arte/${z.acertos >= 9 ? "medalha-ouro" : z.acertos >= 7 ? "medalha-prata" : z.acertos >= 5 ? "medalha-bronze" : "mate-consolo"}.svg" alt="">
             <h1>${z.acertos} de ${z.perguntas.length}</h1>
-            <p class="lead">${z.acertos === z.perguntas.length ? "Perfeito. Pode pedir a cidadania." : z.acertos >= z.perguntas.length / 2 ? "Bien ahí! Mandou bem." : "Tranqui: a seção de História ajuda."}</p>
+            <p class="lead">${fraseDoQuiz(z.acertos, z.perguntas.length)}</p>
             ${segmentos()}
             ${recordes[nivel.id] === z.acertos && z.acertos > 0 ? `<p><span class="recorde">Seu melhor resultado em ${esc(nivel.titulo)}</span></p>` : ""}
           </div>
@@ -2310,8 +2318,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         ${pais.intro ? `<p class="lead">${esc(pais.intro)}</p>` : ""}
         <div class="tabela">${pais.pronuncia.map((p) => `
           <div class="item">
-            <h3>${esc(p.regra)}</h3>
-            <p class="pron-ex" lang="${LANG}">${esc(p.ex).replace(/\s*→\s*/g, `<span class="pron-seta" aria-label="soa como">${ico("seta")}</span>`)}</p>
+            <h2>${esc(p.regra)}</h2>
+            <p class="pron-ex" lang="${LANG}">${esc(p.ex).replace(/\s*→\s*/g, `<span class="pron-seta"><span class="sr">soa como</span>${ico("seta")}</span>`)}</p>
             ${p.dica ? `<p class="suave frase-dica-icone">${ico("dica")}<span>${esc(p.dica)}</span></p>` : ""}
           </div>`).join("")}
         </div>`;
@@ -5294,7 +5302,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

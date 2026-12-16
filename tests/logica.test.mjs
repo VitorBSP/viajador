@@ -374,3 +374,17 @@ describe("GuIA · voz em espanhol nas respostas", () => {
     assert.deepEqual(es(rs, "Diga *¿bah?* e *mañana*, tchê."), []);
   });
 });
+
+describe("Quiz · frase do resultado", () => {
+  test("RS: os 3 resultados em português, sem espanhol", () => {
+    for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
+      const f = rs.fraseDoQuiz(a, t);
+      assert.doesNotMatch(f, /bien|ahí|tranqui|cidadania|[¡¿]/i, f);
+    }
+  });
+  test("UY: os textos de sempre continuam", () => {
+    assert.equal(uy.fraseDoQuiz(10, 10), "Perfeito. Pode pedir a cidadania.");
+    assert.equal(uy.fraseDoQuiz(6, 10), "Bien ahí! Mandou bem.");
+    assert.equal(uy.fraseDoQuiz(2, 10), "Tranqui: a seção de História ajuda.");
+  });
+});

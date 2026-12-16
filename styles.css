@@ -323,7 +323,8 @@ mark { background: #ffe08a; color: #1b2433; border-radius: 3px; padding: 0 1px; 
 
 .tabela { display: grid; gap: 10px; }
 .item { background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; }
-.item h3 { font-size: 18px; }
+.item h3, .item > h2 { font-size: 18px; }
+.item > h2 { margin: 0; }
 .item p { margin: 4px 0 0; }
 .item .suave { color: var(--suave); font-size: 14px; }
 .check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; min-height: 44px; }
