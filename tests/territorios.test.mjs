@@ -101,6 +101,34 @@ describe("territórios do Atlas (ar, sp)", () => {
     });
   }
 
+  // O servidor do GuIA só tem persona do Uruguai e do RS (personas de AR e SP são o #146): em AR e SP o GuIA some.
+  const RASTRO_GUIA = /#\/ia\b|ia-atalho|ia-sugestao|busca-guia|chamada-guia|Gu(?:<span class="ia">)?IA/;
+  const telasDoGuia = (codigo) => {
+    const { dados } = carregarApp(codigo);
+    return ["#/guia", `#/guia/${dados.guia[0].id}`, "#/lugares", "#/ia", "#/", `#/s/${dados.situacoes[0].id}`];
+  };
+  for (const codigo of ["ar", "sp"]) {
+    test(`${codigo}: GuIA escondido (sem aba, atalho, chamada nem rota #/ia)`, () => {
+      const app = carregarApp(codigo);
+      assert.equal(app.temGuia(), false);
+      assert.ok(!app.PAISES_COM_GUIA.includes(codigo));
+      for (const hash of telasDoGuia(codigo)) {
+        const html = carregarApp(codigo, {}, hash).htmlDe("#conteudo");
+        assert.ok(html.length > 0, `nada desenhado em ${hash}`);
+        assert.doesNotMatch(html, RASTRO_GUIA, `rastro do GuIA em ${codigo} ${hash}`);
+      }
+    });
+  }
+  for (const codigo of ["uy", "rs"]) {
+    test(`${codigo}: GuIA continua como está (aba #/ia e atalhos do guia)`, () => {
+      assert.equal(carregarApp(codigo).temGuia(), true);
+      assert.match(carregarApp(codigo, {}, "#/ia").htmlDe("#conteudo"), /data-acao="ia-sugestao"|pergunta-ia/);
+      assert.match(carregarApp(codigo, {}, "#/guia").htmlDe("#conteudo"), /ia-atalho/);
+      const ficha = carregarApp(codigo).dados.guia[0].id;
+      assert.match(carregarApp(codigo, {}, `#/guia/${ficha}`).htmlDe("#conteudo"), RASTRO_GUIA);
+    });
+  }
+
   test("ar: espanhol com voz es-AR e pronúncia com tônica em MAIÚSCULA em frases e gírias", () => {
     const { dados } = carregarApp("ar");
     assert.equal(dados.voz[0], "es-AR");

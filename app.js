@@ -50,6 +50,8 @@
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
   const rankingOnline = () => supabaseOnline() && pais.codigo === "uy";
+  // Países com persona própria em supabase/functions/guia (hoje: Uruguai e RS).
+  const PAISES_COM_GUIA = ["uy", "rs"];
   const TAM_RANKING = 10;
   const ESCALAS = [0.75, 1, 1.25, 1.5, 1.85];
   // Atalhos da tela inicial. O país pode trazer os seus em `rapidas` (com o `es` exato da frase);
@@ -535,9 +537,12 @@
     conversor: Boolean(pais.moeda),
     dicas: pais.pronuncia.length > 0,
     roteiro: pais.lugares.some((c) => c.itens.some((l) => l.prioridade)),
-    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`.
-    ia: pais.ia === true,
+    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`
+    // e o servidor já tem persona para ele (PAISES_COM_GUIA). Em AR e SP fica escondido até as personas do #146.
+    ia: pais.ia === true && PAISES_COM_GUIA.includes(pais.codigo),
   };
+  // Pode perguntar ao servidor: país com persona e Supabase configurado. Mesmo molde de rankingOnline.
+  const guiaOnline = () => supabaseOnline() && temSecao.ia;
 
   // Conversor de moeda offline: taxa editável salva no aparelho + cálculo rápido de gorjeta.
   const CHAVE_MOEDA = doPais("viajador:moeda");
@@ -1546,7 +1551,9 @@
       .slice(-6)
       .map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
   async function perguntarAoGuia(pergunta) {
-    if (!supabaseOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
+    // Defesa: país sem persona no servidor nunca chama a função (nem por atalho ou voz).
+    if (!temSecao.ia) return;
+    if (!guiaOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
     if (!navigator.onLine) return avisar("O GuIA Turístico precisa de internet");
     pensando = true;
     const inicioEspera = Date.now();
@@ -4216,6 +4223,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
     if (b.dataset.acao === "busca-guia") {
+      if (!temSecao.ia) return;
       const q = b.dataset.q;
       fecharBusca();
       perguntaPendente = q;
@@ -4263,6 +4271,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     if (b.dataset.acao === "ia-sugestao") return perguntarAoGuia(b.dataset.pergunta || b.textContent.trim());
     if (b.dataset.acao === "ia-atalho") {
+      if (!temSecao.ia) return;
       location.hash = "#/ia";
       return perguntarAoGuia(b.dataset.pergunta);
     }
@@ -5250,7 +5259,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
+  window.VIAJADOR_INTERNO = { temGuia: () => temSecao.ia, PAISES_COM_GUIA, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

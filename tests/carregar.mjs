@@ -35,8 +35,11 @@ export function carregarApp(pais, armazenado = {}, hash = "#/") {
     setItem: (k, v) => guardado.set(k, String(v)),
     removeItem: (k) => guardado.delete(k),
   };
+  // Cada seletor devolve sempre o mesmo elemento falso, para o teste ler o HTML que o app desenhou (ex.: "main").
+  const porSeletor = new Map();
+  const doSeletor = (sel) => { if (!porSeletor.has(sel)) porSeletor.set(sel, elemento()); return porSeletor.get(sel); };
   const documento = { ...elemento(), documentElement: elemento(), body: elemento(), title: "", createElement: elemento,
-    querySelector: () => elemento(), querySelectorAll: () => [], addEventListener() {} };
+    querySelector: doSeletor, querySelectorAll: () => [], addEventListener() {} };
   const janela = {
     document: documento, localStorage: armazenamento, sessionStorage: armazenamento,
     navigator: { onLine: true, userAgent: "node" },
@@ -53,5 +56,6 @@ export function carregarApp(pais, armazenado = {}, hash = "#/") {
   for (const arq of [...ARQUIVOS_PAISES, "app.js"]) vm.runInContext(ler(arq), contexto, { filename: arq });
   const interno = janela.VIAJADOR_INTERNO;
   if (!interno) throw new Error("app.js não expôs window.VIAJADOR_INTERNO");
-  return { ...interno, dados: janela.VIAJADOR.paises[pais], armazenado: guardado };
+  const htmlDe = (sel) => (porSeletor.has(sel) ? porSeletor.get(sel).innerHTML : "");
+  return { ...interno, dados: janela.VIAJADOR.paises[pais], armazenado: guardado, htmlDe };
 }
