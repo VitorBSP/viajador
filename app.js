@@ -45,7 +45,7 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "2.01";
+  const VERSAO_APP = "2.03";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
@@ -174,6 +174,51 @@
       if (aoTerminar && i === paragrafos.length - 1) u.onend = aoTerminar;
       speechSynthesis.speak(u);
     });
+    return true;
+  }
+  // Respostas do GuIA no UY: os trechos em espanhol (entre *itálico* ou aspas, e que batem com uma frase do guia
+  // ou têm ¿, ¡, ñ ou acento sem nenhuma letra só do português) vão para a voz em espanhol; o resto, em pt-BR.
+  // A pronúncia do guia (DON-de KE-da) fica em português, como sempre foi lida.
+  const normalFrase = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zñ0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const frasesEsNormais = new Set(todas.map((f) => normalFrase(f.es)).filter(Boolean));
+  const ehPronuncia = (t) => /-/.test(t) && /\b[A-ZÁÉÍÓÚÑ]{2,}\b/.test(t) && /^[\p{L}\s-]+[.,!?]?$/u.test(t.trim());
+  const pareceEspanhol = (t) =>
+    !ehPronuncia(t) && (frasesEsNormais.has(normalFrase(t)) || /[¿¡ñÑ]/.test(t) || (/[áéíóú]/i.test(t) && !/[ãõâêôçà]/i.test(t) && !/(^|[^\p{L}])é([^\p{L}]|$)/iu.test(t)));
+  function trechosParaVoz(texto) {
+    const limpo = String(texto).replace(/\*\*(.+?)\*\*/g, "$1").replace(/#/g, "");
+    const partes = [];
+    const junta = (t, es) => {
+      if (!t.trim()) return;
+      const ult = partes[partes.length - 1];
+      if (ult && ult.es === es) ult.texto += t; else partes.push({ texto: t, es });
+    };
+    const marcado = /\*([^*\n]+?)\*|_([^_\n]+?)_|"([^"\n]+?)"|“([^”\n]+?)”/g;
+    let resto = 0, m;
+    if (!semTraducao) {
+      while ((m = marcado.exec(limpo))) {
+        const dentro = m[1] || m[2] || m[3] || m[4];
+        junta(limpo.slice(resto, m.index), false);
+        if (pareceEspanhol(dentro)) junta(dentro, true); else junta(dentro, false);
+        resto = m.index + m[0].length;
+      }
+    }
+    junta(limpo.slice(resto), false);
+    return partes.map((x) => ({ texto: x.es ? x.texto.trim() : x.texto.replace(/[*_]/g, "").replace(/\s+/g, " ").trim(), es: x.es })).filter((x) => x.texto);
+  }
+  // Lê a resposta do GuIA: sem voz em espanhol no aparelho (ou no RS), tudo em pt-BR, como antes.
+  function narrarGuia(texto) {
+    const temVozEs = voz && /^es/i.test(voz.lang);
+    if (semTraducao || !temVozEs) return narrar([String(texto).replace(/[*_#]/g, "")]);
+    if (!("speechSynthesis" in window)) { avisar("Seu navegador não tem voz"); return false; }
+    speechSynthesis.cancel();
+    const vozPt = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("pt"));
+    for (const t of trechosParaVoz(texto)) {
+      const u = new SpeechSynthesisUtterance(t.es ? t.texto.replace(/[¿¡…]/g, "") : t.texto);
+      const v = t.es ? voz : vozPt;
+      u.lang = v ? v.lang : t.es ? pais.voz[0] : "pt-BR";
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
     return true;
   }
   // Ouvir (P07-C): com `botao`, a onda só anda depois que a voz começa de fato (onstart) e tocar de novo para.
@@ -1400,6 +1445,17 @@
   }
   let conversa = [];
   let pensando = false;
+  // Resultado da última chamada ao GuIA, só na memória: o cabeçalho mostra "Online" só depois de uma resposta boa.
+  let estadoGuia = "ok";
+  // ok (respondeu), rede (sem conexão ou tempo esgotado), fora (502/503/404 do servidor), limite (429 de cota).
+  // null = não muda o estado (ex.: 400 por pergunta vazia).
+  const resultadoDoGuia = ({ status, resposta, texto, falhaRede }) => {
+    if (falhaRede) return "rede";
+    if (resposta) return "ok";
+    if (status === 429) return /limit|cota|hoje|aparelho|perguntas/i.test(texto || "") ? "limite" : "fora";
+    if (status === 404 || status >= 500) return "fora";
+    return null;
+  };
   // Todo loading do Duck (abertura e GuIA) fica no mínimo isto na tela, para dar tempo de ver.
   const LOADING_MINIMO = 1000;
   // Perguntas feitas hoje neste aparelho (o servidor conta em UTC, até 30 por dia).
@@ -1553,11 +1609,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       texto = j.resposta || j.erro || (r.status === 404 ? "O GuIA Turístico ainda não está ligado no servidor." : "Não consegui responder agora.");
       // A cota de verdade é do servidor; aqui só a contagem deste aparelho, para o anel ao lado do botão de perguntar.
       // 429 só zera o anel se o texto do servidor falar de limite/cota; senão é pico de uso e a mensagem basta.
+      estadoGuia = resultadoDoGuia({ status: r.status, resposta: j.resposta, texto }) || estadoGuia;
       if (r.status === 429) { if (/limit|cota|hoje|aparelho|perguntas/i.test(texto)) contarPerguntas(LIMITE_IA); }
       else if (j.resposta) contarPerguntas(perguntasHoje() + 1);
       conversa.push(j.resposta ? { quem: "guia", texto, lugares: lugaresCitados(texto) } : { quem: "erro", texto });
     } catch (e) {
       texto = e && e.name === "TimeoutError" ? "O guia demorou demais para responder. Tente de novo." : "Sem conexão com o guia. Tente de novo.";
+      estadoGuia = resultadoDoGuia({ falhaRede: true });
       conversa.push({ quem: "erro", texto });
     }
     // O Duck fica pelo menos 1 s na tela, mesmo quando a resposta chega antes.
@@ -1569,7 +1627,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const blocos = main.querySelectorAll(".gu-bloco");
       const ultima = blocos[blocos.length - 1];
       if (ultima) ultima.scrollIntoView({ block: "start" });
-      if (lerEmVoz && conversa[conversa.length - 1].quem === "guia") narrar([texto.replace(/[*_#]/g, "")]);
+      if (lerEmVoz && conversa[conversa.length - 1].quem === "guia") narrarGuia(texto);
     }
   }
   // O Gemini escreve com **negrito** e *itálico*; vira HTML depois de escapar o texto.
@@ -1640,8 +1698,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       // P06-C · Pato viajante: o pato do loading é o rosto do GuIA; estado Online/Pensando/Sem internet no cabeçalho;
       // a conversa vira um caderno (cada pergunta é um título) e os lugares citados vêm em fotos. No PC (≥ 1024 px),
       // uma lateral com "Nova conversa" e as perguntas desta conversa.
-      const estado = !navigator.onLine ? "offline" : pensando ? "pensando" : "online";
-      const estadoTxt = { offline: "Sem internet", pensando: "Pensando", online: "Online" }[estado];
+      const estado = !navigator.onLine ? "offline" : pensando ? "pensando" : { ok: "online", rede: "sem-conexao", fora: "fora", limite: "limite" }[estadoGuia];
+      const estadoTxt = { offline: "Sem internet", pensando: "Pensando", online: "Online", "sem-conexao": "Sem conexão", fora: "Guia fora do ar agora", limite: "Perguntas de hoje acabaram" }[estado];
       const pato = `<span class="gu-pato" aria-hidden="true"><img src="img/duck-loading.webp" alt=""></span>`;
       const fotoLugarCard = (id) => {
         const g = pontos().find((x) => x.id === id);
@@ -4253,7 +4311,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       return perguntarAoGuia(b.dataset.pergunta);
     }
     if (b.dataset.acao === "ia-falar") return ouvirPergunta();
-    if (b.dataset.acao === "ia-ouvir") return narrar([conversa[+b.dataset.i].texto.replace(/[*_#]/g, "")]);
+    if (b.dataset.acao === "ia-ouvir") return narrarGuia(conversa[+b.dataset.i].texto);
     if (b.dataset.acao === "ia-limpar") {
       conversa = [];
       render();
@@ -5236,7 +5294,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

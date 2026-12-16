@@ -1887,6 +1887,7 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 .gu-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
 .gu[data-estado="pensando"] .gu-ponto { background: var(--brand-dourado); }
 .gu[data-estado="offline"] .gu-ponto { background: var(--suave); }
+.gu[data-estado="sem-conexao"] .gu-ponto, .gu[data-estado="fora"] .gu-ponto, .gu[data-estado="limite"] .gu-ponto { background: var(--warning); }
 .gu-cab .selo-pro-info summary { min-height: 44px; }
 .gu-aviso { display: grid; gap: 8px; justify-items: start; padding: 14px 16px; border-radius: 16px; background: var(--cartao); border: 1px solid var(--linha); font-size: var(--text-sm); }
 .gu-aviso strong { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-body); }
