@@ -16,6 +16,10 @@
   };
   const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
   const comArtigo = pais.artigo ? `${pais.artigo} ${pais.nome}` : pais.nome;
+  // "pelo Uruguai, pela Argentina e por São Paulo": todos os destinos carregados, na ordem do index.html.
+  const PREP_POR = { o: "pelo", a: "pela", os: "pelos", as: "pelas" };
+  const listaComE = (itens) => (itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`);
+  const destinosDoRodape = (lista) => listaComE(lista.map((p) => `${PREP_POR[p.artigo] || "por"} ${p.nome}`));
   const doNome = prep(pais, "de");
   // Idioma das frases. Em lugar que já fala português (o RS), não há o que traduzir: `es` é como se fala
   // por lá e `pt` é o que quer dizer, então somem "Ouvir", "Mostrar" e os textos sobre espanhol.
@@ -2814,7 +2818,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         <text><textPath href="#rodape-arco">Viajador · funciona sem internet · ${VERSAO_APP} ·</textPath></text>
         <g transform="translate(38 36) scale(.9167)"><path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/><g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g class="rodape-estrada"><path d="M5.5 26.5H42.5"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></g>
       </svg>
-      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul. O que você marca fica neste aparelho.</p></div>
+      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar ${esc(destinosDoRodape(Object.values(paises)))}. O que você marca fica neste aparelho.</p></div>
       <div class="rodape-col"><p class="rodape-tit">Neste aparelho</p><ul><li>Frases e áudio sem internet</li><li>Voz do próprio aparelho</li><li>Sem rastreadores</li></ul></div>
       <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li><a href="privacidade.html">Privacidade</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
     </footer>`;
@@ -5259,7 +5263,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { temGuia: () => temSecao.ia, PAISES_COM_GUIA, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
+  window.VIAJADOR_INTERNO = { destinosDoRodape, temGuia: () => temSecao.ia, PAISES_COM_GUIA, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

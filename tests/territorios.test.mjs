@@ -129,6 +129,14 @@ describe("territórios do Atlas (ar, sp)", () => {
     });
   }
 
+  test("rodapé cita todos os destinos carregados, com a preposição de cada um", () => {
+    const app = carregarApp("sp");
+    const ps = ARQUIVOS_PAISES.map((a) => carregarApp(a.slice(5, 7)).dados);
+    assert.equal(app.destinosDoRodape(ps), "pelo Uruguai, pelo Rio Grande do Sul, pela Argentina e por São Paulo");
+    assert.equal(app.destinosDoRodape(ps.slice(0, 1)), "pelo Uruguai");
+    assert.match(carregarApp("ar", {}, "#/").htmlDe("#conteudo") + carregarApp("ar", {}, "#/creditos").htmlDe("#conteudo"), /viajar pelo Uruguai, pelo Rio Grande do Sul, pela Argentina e por São Paulo\./);
+  });
+
   test("ar: espanhol com voz es-AR e pronúncia com tônica em MAIÚSCULA em frases e gírias", () => {
     const { dados } = carregarApp("ar");
     assert.equal(dados.voz[0], "es-AR");
