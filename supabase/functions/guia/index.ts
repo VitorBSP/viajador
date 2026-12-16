@@ -32,17 +32,31 @@ const resposta = (corpo: Record<string, unknown>, status = 200) =>
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
-async function podePerguntar(aparelho: string, chaveDoSite: string | null): Promise<boolean> {
+// Três estados: "liberado", "limite" (o aparelho ou o app passou da cota do dia) e "falha" (função guia_consumir
+// não criada, chave recusada, Supabase fora do ar). Só "limite" vira 429; uma falha não pode zerar o anel do app.
+type Cota = "liberado" | "limite" | "falha";
+async function podePerguntar(aparelho: string, chaveDoSite: string | null): Promise<Cota> {
   const url = Deno.env.get("SUPABASE_URL");
   // A chave publicável que o site envia serve para chamar a função de limite.
   const chave = Deno.env.get("SUPABASE_ANON_KEY") || chaveDoSite;
-  if (!url || !chave) return false;
-  const r = await fetch(`${url}/rest/v1/rpc/guia_consumir`, {
-    method: "POST",
-    headers: { apikey: chave, Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_aparelho: aparelho }),
-  });
-  return r.ok && (await r.json()) === true;
+  if (!url || !chave) return "falha";
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/guia_consumir`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { apikey: chave, Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_aparelho: aparelho }),
+    });
+    if (!r.ok) {
+      console.log(`guia_consumir: ${r.status} ${(await r.text()).slice(0, 300)}`);
+      return "falha";
+    }
+    const j = await r.json();
+    return j === true ? "liberado" : j === false ? "limite" : "falha";
+  } catch (e) {
+    console.log(`guia_consumir: ${e instanceof Error ? e.message : String(e)}`);
+    return "falha";
+  }
 }
 
 Deno.serve(async (req) => {
@@ -64,9 +78,10 @@ Deno.serve(async (req) => {
   const instrucoes = texto(dados.pais, 8) === "rs" ? INSTRUCOES_RS : INSTRUCOES;
   if (!pergunta) return resposta({ erro: "Escreva uma pergunta." }, 400);
 
-  if (!(await podePerguntar(aparelho, req.headers.get("apikey")))) {
-    return resposta({ erro: "Limite de perguntas de hoje atingido. Tente amanhã." }, 429);
-  }
+  const cota = await podePerguntar(aparelho, req.headers.get("apikey"));
+  if (cota === "limite") return resposta({ erro: "Limite de perguntas de hoje atingido. Tente amanhã." }, 429);
+  // Este texto não pode falar de limite, cota, hoje, aparelho nem perguntas: o app zeraria o anel de perguntas.
+  if (cota === "falha") return resposta({ erro: "O guia está fora do ar agora. Tente de novo mais tarde." }, 503);
 
   // Só as últimas trocas, curtas, para manter o pedido pequeno.
   const historico = Array.isArray(dados.historico) ? dados.historico.slice(-6) : [];

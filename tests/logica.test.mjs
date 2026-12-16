@@ -305,3 +305,36 @@ describe("data do Já fui (foto e data informada)", () => {
     assert.equal(dataDeVisita("15/01/2024", "2026-12-10"), "");
   });
 });
+
+describe("histórico que vai ao GuIA", () => {
+  const eu = (t) => ({ quem: "eu", texto: t });
+  const guia = (t) => ({ quem: "guia", texto: t });
+  const erro = (t) => ({ quem: "erro", texto: t });
+
+  test("avisos de erro não viram fala do guia, e a pergunta sem resposta sai junto", () => {
+    const h = plano(uy.historicoDaConversa([eu("Oi"), erro("Sem conexão com o guia. Tente de novo.")]));
+    assert.deepEqual(h, []);
+    // Sem histórico, a próxima pergunta ainda é a primeira da conversa.
+    assert.match(uy.orientacaoDaConversa(h.length > 0), /PRIMEIRA MENSAGEM/);
+  });
+
+  test("só trocas reais, alternando user e model, até 6 mensagens", () => {
+    const conversa = [
+      eu("p1"), guia("r1"),
+      eu("p2"), erro("Limite de perguntas de hoje atingido. Tente amanhã."),
+      eu("p3"), guia("r3"),
+      eu("p4"), erro("O guia demorou demais para responder. Tente de novo."),
+      eu("p5"), guia("r5"),
+      eu("p6"), guia("r6"),
+    ];
+    const h = plano(uy.historicoDaConversa(conversa));
+    assert.deepEqual(h.map((m) => m.texto), ["p3", "r3", "p5", "r5", "p6", "r6"]);
+    h.forEach((m, i) => assert.equal(m.papel, i % 2 ? "model" : "user"));
+    assert.ok(!h.some((m) => /Limite|demorou|Sem conexão/.test(m.texto)));
+  });
+
+  test("uma conversa só de falhas conta como nova", () => {
+    const h = uy.historicoDaConversa([eu("a"), erro("x"), eu("b"), erro("y")]);
+    assert.equal(h.length, 0);
+  });
+});

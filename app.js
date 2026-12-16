@@ -1524,12 +1524,19 @@
     (semTraducao
       ? " Só explique uma palavra ou costume local quando tiver a ver com a pergunta, sem repetir os que já explicou e sem traduzir para outro idioma."
       : " Só ensine uma frase em espanhol quando ela tiver a ver com a pergunta, e não repita frases que já ensinou.");
+  // O histórico que vai ao Gemini leva só as trocas que deram certo: os avisos de erro ("Sem conexão...",
+  // "Limite...") não são falas do guia, e a pergunta que ficou sem resposta sai junto, para não ir "user" duas vezes seguidas.
+  const historicoDaConversa = (lista) =>
+    lista
+      .filter((m, i) => m.quem === "guia" || (m.quem === "eu" && lista[i + 1] && lista[i + 1].quem === "guia"))
+      .slice(-6)
+      .map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
   async function perguntarAoGuia(pergunta) {
     if (!supabaseOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
     if (!navigator.onLine) return avisar("O GuIA Turístico precisa de internet");
     pensando = true;
     const inicioEspera = Date.now();
-    const historico = conversa.slice(-6).map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
+    const historico = historicoDaConversa(conversa);
     conversa.push({ quem: "eu", texto: pergunta });
     render();
     let texto;
@@ -5229,7 +5236,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa };
+  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {

@@ -1,6 +1,7 @@
 -- Limite de uso do Guia IA. Rode uma vez no SQL Editor do Supabase.
 -- Cada aparelho pode fazer até 30 perguntas por dia, e o app inteiro até 500,
--- para ninguém esgotar a cota gratuita do Gemini.
+-- para ninguém esgotar a cota gratuita do Gemini. Depois de mudar este arquivo, rode-o de novo
+-- no SQL Editor: o deploy do site não publica nada no Supabase.
 
 create table if not exists public.guia_uso (
   aparelho text not null,
@@ -29,10 +30,13 @@ begin
   if total >= 500 then
     return false;
   end if;
+  -- Só soma enquanto o aparelho está abaixo de 30: quem insiste depois do limite não consome a cota
+  -- dos 500 do app. O "where" do "do update" faz a conferência e a soma na mesma instrução, sem corrida.
   insert into guia_uso (aparelho, dia, perguntas) values (p_aparelho, current_date, 1)
   on conflict (aparelho, dia) do update set perguntas = guia_uso.perguntas + 1
+    where guia_uso.perguntas < 30
   returning perguntas into usado;
-  return usado <= 30;
+  return usado is not null;
 end;
 $$;
 
