@@ -112,3 +112,15 @@ Ainda só do Uruguai, no backend:
 `historias[].base` é o `id` de outra história. A página mostra primeiro a região e depois, em "Vale para o estado todo", os costumes e as datas da base. No RS, a primeira história é o estado e as 8 regiões apontam para ela.
 
 `regioes` em `girias`, `ditados` e `comidas` deve usar nomes de `cidades`. Em `comidas`, o filtro de cidade da aba Lugares esconde as comidas de outras regiões.
+
+## Países gerados pelo Atlas (`ar`, `sp`)
+
+`data/ar.js` e `data/sp.js` não são editados à mão: vêm dos pacotes de `VitorBSP/duckai-viajador-packs` (repositório privado, só leitura) pelo `scripts/sync_acervo.py`, que confere o `manifest.json`, o tamanho e o SHA-256 de cada pacote e a licença e o prefixo (`ar-*`, `sp-*`) de cada mídia antes de escrever qualquer arquivo. Cada chave de primeiro nível do pacote e de cada seção (`meta`, `historia`, `lingua`, `quiz`, `lugares_guia`) precisa estar mapeada em `ESTRUTURA`, no script: **chave nova faz o sync falhar**, para nenhum conteúdo do Atlas sumir em silêncio. `lugares_guia` vira `lugares`, `guia` e `futebol`; cada foto de guia vai para `img/guia/<id>.jpg`, com crédito em `imagens.lugares`, e precisa entrar no `FOTOS` do `sw.js`. O que foi gerado também precisa bater com as `contagens` do manifesto. Atenção: lá, `frases` soma as frases das situações **e** as dos lugares. Ficam de fora só os campos que este schema não tem, e eles aparecem no relatório: `id`, `topico_id`, `dificuldade` e `fontes` das perguntas, `imagem_id` da origem e `fontes` gerais de `meta` e `lingua`.
+
+```bash
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs           # só confere
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs --gerar   # escreve data/ e img/arte/
+python3 -m unittest discover -s tests -p 'test_*.py'                     # testes do sync, com pacote falso
+```
+
+Incluir o país em `index.html` e no `sw.js` e subir a versão continua manual. Para corrigir um texto, corrija no acervo do Atlas e rode o sync de novo.

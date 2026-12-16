@@ -16,6 +16,10 @@
   };
   const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
   const comArtigo = pais.artigo ? `${pais.artigo} ${pais.nome}` : pais.nome;
+  // "pelo Uruguai, pela Argentina e por São Paulo": todos os destinos carregados, na ordem do index.html.
+  const PREP_POR = { o: "pelo", a: "pela", os: "pelos", as: "pelas" };
+  const listaComE = (itens) => (itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`);
+  const destinosDoRodape = (lista) => listaComE(lista.map((p) => `${PREP_POR[p.artigo] || "por"} ${p.nome}`));
   const doNome = prep(pais, "de");
   // Idioma das frases. Em lugar que já fala português (o RS), não há o que traduzir: `es` é como se fala
   // por lá e `pt` é o que quer dizer, então somem "Ouvir", "Mostrar" e os textos sobre espanhol.
@@ -45,11 +49,13 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "2.01";
+  const VERSAO_APP = "2.02";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
   // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
   const rankingOnline = () => supabaseOnline() && pais.codigo === "uy";
+  // Países com persona própria em supabase/functions/guia (hoje: Uruguai e RS).
+  const PAISES_COM_GUIA = ["uy", "rs"];
   const TAM_RANKING = 10;
   const ESCALAS = [0.75, 1, 1.25, 1.5, 1.85];
   // Atalhos da tela inicial. O país pode trazer os seus em `rapidas` (com o `es` exato da frase);
@@ -379,12 +385,14 @@
       : `<a class="chamada-guia" href="#/ia">${conteudo}</a>`;
   }
 
+  // Atalho sem `ico` herda o ícone da situação de onde vem a frase.
+  const situacaoDaFrase = new Map(pais.situacoes.flatMap((s) => s.frases.map((fr) => [fr.es, s.id])));
   function rapidas() {
     const botoes = RAPIDAS.map((r) => {
       const f = r.es ? todas.find((x) => x.es === r.es) : todas.find((x) => normal(x.es).includes(normal(r.chave)));
       if (!f) return "";
       return `<button class="rapida" data-acao="mostrar" data-i="${vistas.push(f) - 1}">
-        ${r.ico && ICONES[r.ico] ? ico(r.ico) : `<span class="emoji" aria-hidden="true">${r.icone}</span>`}
+        ${ico(r.ico && ICONES[r.ico] ? r.ico : nomeIconeTema(situacaoDaFrase.get(f.es)))}
         <span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${LANG}">${esc(f.es)}</span></span>
       </button>`;
     }).join("");
@@ -533,9 +541,12 @@
     conversor: Boolean(pais.moeda),
     dicas: pais.pronuncia.length > 0,
     roteiro: pais.lugares.some((c) => c.itens.some((l) => l.prioridade)),
-    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`.
-    ia: pais.ia === true,
+    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`
+    // e o servidor já tem persona para ele (PAISES_COM_GUIA). Em AR e SP fica escondido até as personas do #146.
+    ia: pais.ia === true && PAISES_COM_GUIA.includes(pais.codigo),
   };
+  // Pode perguntar ao servidor: país com persona e Supabase configurado. Mesmo molde de rankingOnline.
+  const guiaOnline = () => supabaseOnline() && temSecao.ia;
 
   // Conversor de moeda offline: taxa editável salva no aparelho + cálculo rápido de gorjeta.
   const CHAVE_MOEDA = doPais("viajador:moeda");
@@ -1224,6 +1235,9 @@
 
   // Imagens: cada foto traz crédito na tela de Créditos, e sem internet o texto continua lá.
   const imgs = pais.imagens || { lugares: {}, pessoas: {} };
+  // Selos ilustrados só existem para os níveis de UY/RS (img/arte/nivel-<id>.svg); os outros países usam o emoji do nível.
+  const SELOS = new Set(["turista", "viajante", "uruguaio", "extreme", "futebol"]);
+  const selo = (n) => (SELOS.has(n.id) ? `<img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">` : `<span class="selo selo-emoji" aria-hidden="true">${esc(n.icone)}</span>`);
   const fotoLugar = (id) => (imgs.lugares[id] ? `img/guia/${id}.jpg` : null);
   // Versões 1600x900 (WebP) do mesmo arquivo do Commons, com o mesmo crédito. Só nas fotos grandes (destaque e ficha);
   // o .jpg de 500 px continua como base. Estão em FOTOS no sw.js, então funcionam offline (#135).
@@ -1313,11 +1327,20 @@
     fotos: "camera", foto: "camera", passeios: "ingresso", compras: "sacola", loja: "sacola", dinheiro: "moeda", transporte: "onibus",
     hospedagem: "cama", posto: "bomba", carro: "carro", taxi: "carro", internet: "wifi", praia: "guardasol", emergencia: "sirene",
     farmacia: "farmacia", numeros: "numeros", comida: "pao", chimarrao: "mate", cidade: "semaforo", clima: "termometro", tradicao: "chapeu",
+    // Argentina (situações e conversas)
+    voseo: "aceno", ajuda: "balao", rodoviaria: "onibus", pagamento: "moeda", museu: "ingresso", parques: "trilha", fronteira: "lista", estadio: "bola",
+    "comer-fora": "talheres", "embarcar-no-micro": "onibus", "pagar-sem-surpresa": "recibo", "fazer-check-in": "cama", "entrar-no-museu": "ingresso",
+    "sair-para-a-trilha": "trilha", "perguntar-na-fronteira": "lista", "chegar-na-tribuna": "bola",
+    // São Paulo (situações e conversas)
+    "comer-no-balcao": "talheres", litoral: "guardasol", interior: "explorar", conversa: "balao", trilho: "onibus", balsa: "onibus", museus: "ingresso",
+    balcao: "pao", "praia-trilha": "trilha", "circuito-interior": "explorar", convivencia: "aceno",
+    "trocar-de-linha": "onibus", "atravessar-de-balsa": "onibus", "visitar-um-museu": "ingresso", "pedir-no-balcao": "pao",
+    "planejar-trilha-curta": "trilha", "passear-no-interior": "explorar", "entrar-no-estadio": "bola", "combinar-com-grupo": "aceno",
   };
-  const iconeTema = (id, emoji, classe = "cat-icone") => {
-    const nome = ICONE_SITUACAO[id];
-    return nome && ICONES[nome] ? `<span class="${classe}" aria-hidden="true">${ico(nome)}</span>` : `<span class="emoji" aria-hidden="true">${emoji}</span>`;
-  };
+  // Tema sem ícone mapeado usa um ícone neutro de traço, nunca o emoji do dado (a UI não mistura os dois).
+  const ICONE_NEUTRO = "balao";
+  const nomeIconeTema = (id) => (ICONES[ICONE_SITUACAO[id]] ? ICONE_SITUACAO[id] : ICONE_NEUTRO);
+  const iconeTema = (id, emoji, classe = "cat-icone") => `<span class="${classe}" aria-hidden="true">${ico(nomeIconeTema(id))}</span>`;
   const tituloTema = (id, emoji, titulo, tag = "h1") => `<${tag} class="titulo-com-icone">${iconeTema(id, emoji, "titulo-icone")}<span>${esc(titulo)}</span></${tag}>`;
   const fotoPessoa = (nome) => (imgs.pessoas[nome] ? `img/pessoas/${imgs.pessoas[nome].id}.jpg` : null);
   const creditoFoto = (c) => (c ? `<p class="credito">Foto: ${esc(c.autor || "Wikimedia Commons")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></p>` : "");
@@ -1532,7 +1555,9 @@
       .slice(-6)
       .map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
   async function perguntarAoGuia(pergunta) {
-    if (!supabaseOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
+    // Defesa: país sem persona no servidor nunca chama a função (nem por atalho ou voz).
+    if (!temSecao.ia) return;
+    if (!guiaOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
     if (!navigator.onLine) return avisar("O GuIA Turístico precisa de internet");
     pensando = true;
     const inicioEspera = Date.now();
@@ -1816,7 +1841,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             const rec = recordes[n.id];
             return `
             <a class="item ponto nivel nivel-${n.id}" href="#/quiz/${n.id}">
-              <img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">
+              ${selo(n)}
               <span class="ponto-texto">
                 <strong>${esc(n.titulo)}</strong>
                 <small class="suave">${esc(n.descricao)}</small>
@@ -1881,7 +1906,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const revelada = citado ? `<img class="quiz-revela" src="${fotoLugar(citado.id)}" alt="${esc(citado.lugar)}">` : citada ? `<img class="quiz-revela quiz-revela-pessoa" src="${fotoPessoa(citada)}" alt="${esc(citada)}">` : "";
       return `<a class="voltar fl-voltar" href="#/quiz">${ico("voltar")}Níveis</a>
         <div class="quiz-topo nivel-${nivel.id}">
-          <img class="selo" src="img/arte/nivel-${nivel.id}.svg" alt="">
+          ${selo(nivel)}
           <p><strong>${esc(nivel.titulo)}</strong><br><span class="suave">Pergunta ${z.i + 1} de ${z.perguntas.length}</span></p>
           <p class="quiz-placar"><span class="quiz-acertos">${z.acertos}</span> ${z.acertos === 1 ? "acerto" : "acertos"}${z.seguidas >= 3 ? `<br><span class="quiz-seguidas">${z.seguidas} seguidas</span>` : ""}</p>
         </div>
@@ -2793,7 +2818,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         <text><textPath href="#rodape-arco">Viajador · funciona sem internet · ${VERSAO_APP} ·</textPath></text>
         <g transform="translate(38 36) scale(.9167)"><path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/><g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g class="rodape-estrada"><path d="M5.5 26.5H42.5"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></g>
       </svg>
-      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul. O que você marca fica neste aparelho.</p></div>
+      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar ${esc(destinosDoRodape(Object.values(paises)))}. O que você marca fica neste aparelho.</p></div>
       <div class="rodape-col"><p class="rodape-tit">Neste aparelho</p><ul><li>Frases e áudio sem internet</li><li>Voz do próprio aparelho</li><li>Sem rastreadores</li></ul></div>
       <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li><a href="privacidade.html">Privacidade</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
     </footer>`;
@@ -4202,6 +4227,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
     if (b.dataset.acao === "busca-guia") {
+      if (!temSecao.ia) return;
       const q = b.dataset.q;
       fecharBusca();
       perguntaPendente = q;
@@ -4249,6 +4275,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     if (b.dataset.acao === "ia-sugestao") return perguntarAoGuia(b.dataset.pergunta || b.textContent.trim());
     if (b.dataset.acao === "ia-atalho") {
+      if (!temSecao.ia) return;
       location.hash = "#/ia";
       return perguntarAoGuia(b.dataset.pergunta);
     }
@@ -5236,7 +5263,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
+  window.VIAJADOR_INTERNO = { destinosDoRodape, temGuia: () => temSecao.ia, PAISES_COM_GUIA, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
