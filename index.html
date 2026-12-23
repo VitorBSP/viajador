@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viajador</title>
-  <meta name="description" content="Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul: roteiros, lugares perto de você, frases com pronúncia, gírias, álbum, história e GuIA, mesmo sem internet.">
+  <meta name="description" content="Guia de bolso para viajar pelo Uruguai, pelo Rio Grande do Sul, pela Argentina e por São Paulo: roteiros, lugares perto de você, frases, gírias, álbum e história, mesmo sem internet.">
   <meta name="theme-color" content="#F8F6F1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0C0E13" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
   <!-- Fraunces e Inter empacotadas no próprio app (SIL OFL 1.1): sem Google Fonts, funcionam offline desde a 1ª visita. -->
   <link rel="preload" href="assets/fontes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fontes/fontes.css">
-  <link rel="stylesheet" href="styles.css?v=2.01">
+  <link rel="stylesheet" href="styles.css?v=2.02">
 </head>
 <body>
   <!-- Abertura com o Duck enquanto os dados do destino carregam; o app.js tira com transição quando a tela está pronta. -->
@@ -176,8 +176,10 @@
   <!-- Ranking online. A chave publicável pode ficar aqui: as regras em supabase/ranking.sql protegem os dados. -->
   <script>window.VIAJADOR_SUPABASE = { url: "https://tmhpqmhmjxgpjudruftr.supabase.co", chave: "sb_publishable_qmWelbAPViqydfEpaUXrUA_vaeuThW1" };</script>
   <!-- Um script por país (inclua também em NUCLEO, no sw.js); o primeiro é o padrão. -->
-  <script src="data/uy.js?v=2.01"></script>
-  <script src="data/rs.js?v=2.01"></script>
-  <script src="app.js?v=2.01"></script>
+  <script src="data/uy.js?v=2.02"></script>
+  <script src="data/rs.js?v=2.02"></script>
+  <script src="data/ar.js?v=2.02"></script>
+  <script src="data/sp.js?v=2.02"></script>
+  <script src="app.js?v=2.02"></script>
 </body>
 </html>
