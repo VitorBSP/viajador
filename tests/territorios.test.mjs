@@ -137,6 +137,55 @@ describe("territórios do Atlas (ar, sp)", () => {
     assert.match(carregarApp("ar", {}, "#/").htmlDe("#conteudo") + carregarApp("ar", {}, "#/creditos").htmlDe("#conteudo"), /viajar pelo Uruguai, pelo Rio Grande do Sul, pela Argentina e por São Paulo\./);
   });
 
+  // Arte de cada destino (#147): contorno real, bandeira desenhada, cor no claro e no escuro e confete.
+  const CAPITAIS = { uy: [-34.9058, -56.1913], rs: [-30.0346, -51.2177], ar: [-34.6037, -58.3816], sp: [-23.5503, -46.6339] };
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  // Ponto dentro de um anel (raio par-ímpar), com o `d` no formato "Mx y x y …Z".
+  const aneis = (d) => d.split("M").filter((t) => t.trim()).map((t) => {
+    const n = t.replace(/Z/g, " ").trim().split(/\s+/).map(Number);
+    const pts = [];
+    for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+    return pts;
+  });
+  const dentro = ([x, y], anel) => {
+    let d = false;
+    for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      const [xi, yi] = anel[i], [xj, yj] = anel[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d;
+    }
+    return d;
+  };
+  for (const codigo of Object.keys(CAPITAIS)) {
+    test(`${codigo}: contorno, bandeira, cor e confete próprios; a capital cai dentro do contorno`, () => {
+      const app = carregarApp(codigo);
+      const c = app.CONTORNOS[codigo];
+      assert.ok(c && c.w > 0 && c.h > 0 && c.proj.length === 4 && /^M[\d. ]+Z/.test(c.d), "contorno");
+      assert.ok(c.d.length < 4000, `contorno grande demais (${c.d.length})`);
+      const [k, x0, y0, e] = c.proj;
+      const [lat, lon] = CAPITAIS[codigo];
+      const pino = [(lon * k - x0) * e, (-lat - y0) * e];
+      assert.ok(pino[0] >= 0 && pino[0] <= c.w && pino[1] >= 0 && pino[1] <= c.h, `pino fora do viewBox: ${pino}`);
+      assert.ok(aneis(c.d).some((a) => dentro(pino, a)), `capital fora do contorno: ${pino}`);
+      const nome = app.dados.nome;
+      assert.match(app.BANDEIRAS[codigo], new RegExp(`^<svg class="bandeira" viewBox="0 0 27 18" role="img" aria-label="Bandeira d[aoe] ${nome}">`));
+      assert.doesNotMatch(app.BANDEIRAS[codigo], /<image|href=/, "bandeira só com desenho inline");
+      assert.ok(app.CORES_CONFETE[codigo] && app.CORES_CONFETE[codigo].length >= 5, "confete");
+      const claro = new RegExp(`:root\\[data-pais="${codigo}"\\] \\{ --territorio: #[0-9A-F]{6}; --territorio-soft: #[0-9A-F]{6}; \\}`, "g");
+      assert.equal((css.match(claro) || []).length, 2, "cor no claro e no escuro");
+      assert.match(css, new RegExp(`\\.terr\\[data-cod="${codigo}"\\]`), "cor no Atlas");
+    });
+  }
+  test("Atlas: os 4 destinos entram no mesmo plano, a Argentina com a Terra do Fogo", () => {
+    const plano = carregarApp("uy").planoDoAtlas();
+    assert.deepEqual(plano.geo && Object.keys(plano.geo).sort(), ["ar", "rs", "sp", "uy"]);
+    assert.equal(plano.geo.ar.length, 2);
+    for (const [cod, [lat, lon]] of Object.entries(CAPITAIS)) {
+      const [x, y] = plano.proj([lat, lon]);
+      assert.ok(x > 0 && x < plano.W && y > 0 && y < plano.H, `${cod} fora do Atlas`);
+      assert.ok(plano.geo[cod].some((a) => dentro([x, y], a.map(plano.proj))), `${cod}: capital fora do contorno no Atlas`);
+    }
+  });
+
   test("ar: espanhol com voz es-AR e pronúncia com tônica em MAIÚSCULA em frases e gírias", () => {
     const { dados } = carregarApp("ar");
     assert.equal(dados.voz[0], "es-AR");
