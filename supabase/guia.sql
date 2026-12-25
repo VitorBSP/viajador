@@ -42,3 +42,20 @@ $$;
 
 revoke all on function public.guia_consumir(text) from public;
 grant execute on function public.guia_consumir(text) to anon;
+
+-- Devolve a pergunta quando o Gemini falha: a Edge Function chama isto com a chave de serviço, que só existe
+-- no ambiente dela. Nunca abaixo de zero. O site (anon) e usuários logados NÃO podem chamar esta função.
+create or replace function public.guia_devolver(p_aparelho text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update guia_uso set perguntas = perguntas - 1
+  where aparelho = p_aparelho and dia = current_date and perguntas > 0;
+end;
+$$;
+
+revoke all on function public.guia_devolver(text) from public, anon, authenticated;
+grant execute on function public.guia_devolver(text) to service_role;

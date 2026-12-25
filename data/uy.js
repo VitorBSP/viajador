@@ -10,6 +10,10 @@ window.VIAJADOR.paises.uy = {
   bandeira: "🇺🇾",
   // GuIA ligado (supabase/functions/guia tem a persona do Uruguai).
   ia: true,
+  // Ranking geral do Quiz (supabase/ranking.sql). A tabela não tem coluna de país, então só um país pode ter.
+  ranking: true,
+  // Frase do resultado do Quiz: acertou tudo, acertou metade ou mais, acertou menos.
+  frasesQuiz: ["Perfeito. Pode pedir a cidadania.", "Bien ahí! Mandou bem.", "Tranqui: a seção de História ajuda."],
   voz: ["es-UY", "es-AR", "es-419", "es-ES", "es"],
   cidades: ["Montevidéu", "Punta del Este", "Arredores de Punta", "Piriápolis", "Colonia del Sacramento", "Costa de Rocha"],
   // Conversor offline: taxaPadrao é só referência inicial (1 R$ em moeda local); o viajante ajusta pela taxa da viagem.
@@ -2128,7 +2132,7 @@ window.VIAJADOR.paises.uy = {
       historia: [
         "A construção começou em 1801, parou com as invasões inglesas de 1806 e só terminou em 1895.",
         "É neoclássica e virou catedral em 1966, com a criação da diocese. É Monumento Histórico Nacional.",
-        "Guarda uma imagem da Virgem do Carmo que veio do vapor Ciudad del Santander, naufragado perto da Isla de Lobos em 1829.",
+        "Guarda uma imagem da Virgem do Carmo que veio do vapor Ciudad de Santander, naufragado perto da Isla de Lobos em 1895.",
       ],
       reparar: "Dentro, procure o altar de Antonio Veiga e a Virgem do naufrágio.",
       fontes: [
@@ -2354,7 +2358,7 @@ window.VIAJADOR.paises.uy = {
       resumo: "Um complexo turístico do começo do século XX, com a única praça de touros do Rio da Prata.",
       historia: [
         "Foi dali que as tropas espanholas sitiaram a praça portuguesa de Colonia, em 1761.",
-        "No começo do século XX, o empresário argentino Nicolás Mihanovich criou ali um complexo com hotel-cassino, frontão de pelota, hipódromo e uma praça de touros, a única no Rio da Prata. Hoje está abandonado.",
+        "No começo do século XX, o empresário argentino Nicolás Mihanovich criou ali um complexo com hotel-cassino, frontão de pelota, hipódromo e uma praça de touros, a única no Rio da Prata. A praça ficou fechada por mais de um século e foi restaurada e reaberta em dezembro de 2021 como centro cultural.",
       ],
       reparar: "Repare na estrutura de ferro da praça de touros, trazida da França.",
       fontes: [{ titulo: "Wikipedia (es): Colonia del Sacramento", url: "https://es.wikipedia.org/wiki/Colonia_del_Sacramento" }],
@@ -3120,6 +3124,84 @@ window.VIAJADOR.paises.uy = {
         "arq": "Ralli Museum 2014 A.jpg",
         "pagina": "https://commons.wikimedia.org/wiki/File:Ralli_Museum_2014_A.jpg",
         "autor": "Assayas",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "colonia": {
+        "arq": "Calle de los Suspiros 2015.JPG",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Calle_de_los_Suspiros_2015.JPG",
+        "autor": "Fredlyfish4",
+        "licenca": "CC BY-SA 4.0",
+      },
+      "cabo-polonio": {
+        "arq": "Ranchos del Cabo.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Ranchos_del_Cabo.jpg",
+        "autor": "libertinus",
+        "licenca": "CC BY-SA 2.0",
+      },
+      "punta-del-diablo": {
+        "arq": "Playa y ranchos Punta del Diablo.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Playa_y_ranchos_Punta_del_Diablo.jpg",
+        "autor": "Melodygar",
+        "licenca": "CC BY-SA 4.0",
+      },
+      "santa-teresa-uy": {
+        "arq": "Fza. Panorámica.JPG",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Fza._Panor%C3%A1mica.JPG",
+        "autor": "Agustina Morel",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "cristo-obrero": {
+        "arq": "Iglesia Atlántida Dieste.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Iglesia_Atl%C3%A1ntida_Dieste.jpg",
+        "autor": "Marcelo Bertolini",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "pittamiglio": {
+        "arq": "PittamiglioCastleRambla01.JPG",
+        "pagina": "https://commons.wikimedia.org/wiki/File:PittamiglioCastleRambla01.JPG",
+        "autor": "Andreateletrabajo",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "museo-andes": {
+        "arq": "Fachada del museo en 2023.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Fachada_del_museo_en_2023.jpg",
+        "autor": "Lucía Gordillo",
+        "licenca": "CC0",
+      },
+      "palacio-taranco": {
+        "arq": "2016 Palacio Taranco (dependencia del Ministerio de Educación y Cultura) de Montevideo (Uruguay).jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:2016_Palacio_Taranco_(dependencia_del_Ministerio_de_Educaci%C3%B3n_y_Cultura)_de_Montevideo_(Uruguay).jpg",
+        "autor": "Felipe Restrepo Acosta",
+        "licenca": "CC BY-SA 4.0",
+      },
+      "mercado-agricola": {
+        "arq": "Fachada del Mercado Agrícola de Montevideo.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Fachada_del_Mercado_Agr%C3%ADcola_de_Montevideo.jpg",
+        "autor": "Christian Cariño",
+        "licenca": "CC BY-SA 4.0",
+      },
+      "faro-colonia": {
+        "arq": "Faro Colonia del Sacramento 1.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Faro_Colonia_del_Sacramento_1.jpg",
+        "autor": "Pauvairoletti",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "real-san-carlos": {
+        "arq": "Real de San Carlos.jpg",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Real_de_San_Carlos.jpg",
+        "autor": "Coquimbo58",
+        "licenca": "CC BY-SA 4.0",
+      },
+      "fuerte-san-miguel": {
+        "arq": "Fortaleza de San Miguel.JPG",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Fortaleza_de_San_Miguel.JPG",
+        "autor": "Carolina Sorbara",
+        "licenca": "CC BY-SA 3.0",
+      },
+      "faro-la-paloma": {
+        "arq": "Faro Cabo Santa Maria - Vista diurna.JPG",
+        "pagina": "https://commons.wikimedia.org/wiki/File:Faro_Cabo_Santa_Maria_-_Vista_diurna.JPG",
+        "autor": "Edutemar",
         "licenca": "CC BY-SA 3.0",
       },
     },

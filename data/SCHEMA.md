@@ -35,7 +35,10 @@ Todos são obrigatórios, porque `app.js` usa cada um sem conferir se existe.
 | `origem` | objeto | Opcional: aba "Origem do país". `lead`, `imagem` (caminho no repositório), `alt`, `legenda` e, se quiser, `quiz` (id de um nível). Exige `fundacao` na primeira história. |
 | `rapidas` | lista | Opcional: atalhos da tela inicial, `{ rotulo, icone, es }`, com o `es` exato de uma frase de `situacoes` ou `lugares`. Sem ela, o app procura "baño", "la cuenta", "sacás una foto" e "ayuda"; se nada bater, a faixa some. |
 | `capas` | lista de textos | Opcional: ilustrações do topo que o país usa (`inicio`, `lugares`, `girias`...). Sem ela, todas aparecem; várias são do Uruguai. |
-| `ia` | verdadeiro/falso | Opcional: `true` mostra a aba do GuIA. O Uruguai já mostra. O app envia o código do país, e a função `supabase/functions/guia` escolhe a persona (`rs` fala como gaúcho, sem espanhol). |
+| `ia` | verdadeiro/falso | Opcional: `true` mostra a aba do GuIA. O app envia o código do país, e a função `supabase/functions/guia` escolhe a persona (`rs` fala como gaúcho, sem espanhol). O validador recusa `true` em país sem persona no servidor (hoje só `uy` e `rs`, em `PERSONAS_GUIA`). |
+| `ranking` | verdadeiro/falso | Opcional: `true` liga o ranking geral do Quiz (`supabase/ranking.sql`). A tabela não tem coluna de país, então só um país pode ter, e todos os níveis do `quiz` precisam estar na lista da tabela. Hoje: Uruguai. Sem ele, o ranking fica no aparelho. |
+| `frasesQuiz` | lista de 3 textos | Opcional: frase do resultado do Quiz, na ordem acertou tudo, acertou metade ou mais, acertou menos. Sem ela, português neutro ("Perfeito. Acertou tudo."). |
+| `rotuloCidades` | lista de 2 textos | Opcional: como chamar as `cidades` nos modelos de post do álbum, no singular e no plural. O RS usa `["região", "regiões"]`. Sem ele, "cidade" e "cidades". |
 | `mapa` | objeto | Opcional: mapa esquemático do álbum "Por onde andei". Cada chave é uma cidade de `cidades`, com `[coluna, linha]` ou `[coluna, linha, largura, altura]`. |
 | `parabens` | lista de textos | Opcional: comemorações locais mostradas ao completar um nível do álbum. |
 | `sugestoesIA` | lista de textos | Opcional: perguntas prontas do GuIA Turístico. Sem ela, o app usa sugestões genéricas. |
@@ -101,14 +104,28 @@ Frases iguais em `situacoes`, `lugares` ou `comidas[].pedir` geram aviso porque 
 2. Inclua o arquivo em `NUCLEO`, no `sw.js`, e suba `VERSAO`, para funcionar sem internet.
 3. O seletor no topo lista os países carregados. A escolha, os favoritos, o checklist, o quiz e o ranking do aparelho ficam guardados por país.
 4. Se o primeiro idioma de `voz` for português (`pt-BR`), o app entende que não há tradução: `es` é como se fala no lugar e `pt` é o que quer dizer. Somem "Ouvir" e "Mostrar", "Pronúncia" vira "Jeito de falar" e a busca sugere gírias do lugar.
-5. As abas de seções opcionais (`guia`, `historias`, `origem`, `futebol`, `quiz`, `conversas`, `checklist`/`etiqueta`) somem quando o país não as tem. O GuIA Turístico aparece só no Uruguai.
+5. As abas de seções opcionais (`guia`, `historias`, `origem`, `futebol`, `quiz`, `conversas`, `checklist`/`etiqueta`, `moeda`) somem quando o país não as tem. O app descobre os destinos por `Object.values(window.VIAJADOR.paises)` e não tem código para um país específico: tudo o que muda de um para outro vem dos dados (`artigo`, `voz`, `ia`, `ranking`, `frasesQuiz`, `rotuloCidades`) ou da arte opcional em `app.js` (`BANDEIRAS`, `CONTORNOS`, `CORES_CONFETE`), que tem um neutro para quem não tem a sua.
 
-Ainda só do Uruguai, no backend:
+O que depende do servidor:
 
-- **Ranking online:** `supabase/ranking.sql` só aceita os níveis do Uruguai, então os outros países usam só o ranking do aparelho.
-- **GuIA Turístico:** as instruções em `supabase/functions/guia/index.ts` falam como "um amigo uruguaio", por isso a aba some fora do Uruguai. Para liberar outro país, o texto precisa vir do país.
-- **Fotos:** ficam em `img/guia/<id>.jpg` e `img/pessoas/<id>.jpg`, sem pasta por país, então os ids não podem se repetir entre países.
+- **Ranking online:** `supabase/ranking.sql` só aceita os níveis do Uruguai e não separa países. Por isso `ranking: true` vale para um país só.
+- **GuIA Turístico:** `supabase/functions/guia/index.ts` tem persona do Uruguai e do RS. Para liberar outro país (AR e SP são o #146), a persona entra no servidor e o código entra em `PERSONAS_GUIA`, no `validar.py`.
+- **Fotos:** ficam em `img/guia/<id>.jpg` e `img/pessoas/<id>.jpg`, sem pasta por país. O validador recusa id repetido entre países e, nos países escritos à mão, id com o prefixo de um país gerado pelo sync (`ar-`, `sp-`), para um pacote novo nunca sobrescrever uma foto antiga. Países gerados usam sempre o próprio prefixo.
+
+Rotas que cruzam destinos (RS ↔ SC, UY ↔ AR, PR ↔ PY) ainda não estão no formato: a proposta está em `docs/ROTAS-DE-FRONTEIRA.md`.
 
 `historias[].base` é o `id` de outra história. A página mostra primeiro a região e depois, em "Vale para o estado todo", os costumes e as datas da base. No RS, a primeira história é o estado e as 8 regiões apontam para ela.
 
 `regioes` em `girias`, `ditados` e `comidas` deve usar nomes de `cidades`. Em `comidas`, o filtro de cidade da aba Lugares esconde as comidas de outras regiões.
+
+## Países gerados pelo Atlas (`ar`, `sp`)
+
+`data/ar.js` e `data/sp.js` não são editados à mão: vêm dos pacotes de `VitorBSP/duckai-viajador-packs` (repositório privado, só leitura) pelo `scripts/sync_acervo.py`, que confere o `manifest.json`, o tamanho e o SHA-256 de cada pacote e a licença e o prefixo (`ar-*`, `sp-*`) de cada mídia antes de escrever qualquer arquivo. Cada chave de primeiro nível do pacote e de cada seção (`meta`, `historia`, `lingua`, `quiz`, `lugares_guia`) precisa estar mapeada em `ESTRUTURA`, no script: **chave nova faz o sync falhar**, para nenhum conteúdo do Atlas sumir em silêncio. `lugares_guia` vira `lugares`, `guia` e `futebol`; cada foto de guia vai para `img/guia/<id>.jpg`, com crédito em `imagens.lugares`, e precisa entrar no `FOTOS` do `sw.js`. O que foi gerado também precisa bater com as `contagens` do manifesto. Atenção: lá, `frases` soma as frases das situações **e** as dos lugares. Ficam de fora só os campos que este schema não tem, e eles aparecem no relatório: `id`, `topico_id`, `dificuldade` e `fontes` das perguntas, `imagem_id` da origem e `fontes` gerais de `meta` e `lingua`.
+
+```bash
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs           # só confere
+python3 scripts/sync_acervo.py --fonte ../duckai-viajador-packs --gerar   # escreve data/ e img/arte/
+python3 -m unittest discover -s tests -p 'test_*.py'                     # testes do sync, com pacote falso
+```
+
+Incluir o país em `index.html` e no `sw.js` e subir a versão continua manual. Para corrigir um texto, corrija no acervo do Atlas e rode o sync de novo.

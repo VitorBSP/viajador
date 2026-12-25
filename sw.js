@@ -2,13 +2,15 @@
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
 // app.js, styles.css e data/*.js vão com ?v=<versão>, igual ao index.html: assim um SW antigo não
 // tem a URL nova no cache e busca na rede, sem misturar HTML novo com JS velho durante a atualização.
-const VERSAO = "viajador-2.01"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-2.06"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
-  "styles.css?v=2.01",
-  "app.js?v=2.01",
-  "data/uy.js?v=2.01",
-  "data/rs.js?v=2.01",
+  "styles.css?v=2.06",
+  "app.js?v=2.06",
+  "data/uy.js?v=2.06",
+  "data/rs.js?v=2.06",
+  "data/ar.js?v=2.06",
+  "data/sp.js?v=2.06",
   "manifest.webmanifest",
   "privacidade.html",
   "icons/icon.svg",
@@ -49,7 +51,7 @@ const NUCLEO = [
   "img/arte/medalha-bronze.svg",
   "img/arte/mate-consolo.svg",
 ];
-// Fotos ficam offline também (UY + RS), baixadas em lotes curtos sem travar a instalação se alguma falhar.
+// Fotos ficam offline também (UY + RS + AR + SP), baixadas em lotes curtos sem travar a instalação se alguma falhar.
 const FOTOS = [
   "img/guia/aldeia-imigrante.jpg", "img/guia/ametista-do-sul.jpg", "img/guia/antonio-prado.jpg", "img/guia/apa-ibirapuita.jpg", "img/guia/arboretum-lussich.jpg",
   "img/guia/arena-gremio.jpg", "img/guia/argentino-hotel.jpg", "img/guia/barrio-sur.jpg", "img/guia/beira-rio.jpg", "img/guia/cafe-brasilero.jpg",
@@ -85,8 +87,21 @@ const FOTOS = [
   "img/pessoas/luisi.jpg", "img/pessoas/mujica.jpg", "img/pessoas/nasazzi.jpg", "img/pessoas/onetti.jpg", "img/pessoas/oreiro.jpg",
   "img/pessoas/oribe.jpg", "img/pessoas/paez.jpg", "img/pessoas/rada.jpg", "img/pessoas/rivera.jpg", "img/pessoas/seregni.jpg",
   "img/pessoas/suarez.jpg", "img/pessoas/torres.jpg", "img/pessoas/valverde.jpg", "img/pessoas/varela.jpg", "img/pessoas/zorrilla.jpg",
-  "img/arte/origem.jpg",
+  "img/guia/ar-centro-civico-bariloche.jpg", "img/guia/ar-cerro-campanario.jpg", "img/guia/ar-glaciarium.jpg", "img/guia/ar-hito-tres-fronteras-puerto-iguazu.jpg",
+  "img/guia/ar-iguazu-yvyra-reta.jpg", "img/guia/ar-maam-salta.jpg", "img/guia/ar-manzana-jesuitica-cordoba.jpg", "img/guia/ar-museo-bellas-artes-buenos-aires.jpg",
+  "img/guia/ar-museo-maritimo-ushuaia.jpg", "img/guia/ar-museo-vino-vendimia-maipu.jpg", "img/guia/ar-parque-san-martin-mendoza.jpg", "img/guia/ar-pasarelas-perito-moreno.jpg",
+  "img/guia/ar-plaza-independencia-mendoza.jpg", "img/guia/ar-plaza-purmamarca.jpg", "img/guia/ar-pucara-tilcara.jpg", "img/guia/ar-puerto-panuelo.jpg",
+  "img/guia/ar-teatro-colon.jpg", "img/guia/sp-balneario-aguas-de-lindoia.jpg", "img/guia/sp-estacao-cultura-campinas.jpg", "img/guia/sp-igreja-matriz-ilhabela.jpg",
+  "img/guia/sp-museu-casa-de-portinari-brodowski.jpg", "img/guia/sp-museu-do-cafe-santos.jpg", "img/guia/sp-museu-historico-sorocabano.jpg", "img/guia/sp-museu-voluntarios-da-patria-araraquara.jpg",
+  "img/guia/sp-palacio-boa-vista-campos-do-jordao.jpg", "img/guia/sp-parque-ibirapuera.jpg", "img/guia/sp-praca-oswaldo-cruz-paraitinga.jpg", "img/guia/sp-ruinas-abarebebe-peruibe.jpg",
+  "img/guia/sp-sobradao-do-porto-ubatuba.jpg", "img/guia/sp-theatro-pedro-ii.jpg",
+  "img/arte/origem.jpg", "img/arte/ar-cabildo-buenos-aires.jpg", "img/arte/sp-pateo-do-collegio.jpg",
   "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp", "img/guia/hd/vale-dos-vinhedos.webp",
+  "img/guia/colonia.jpg", "img/guia/cabo-polonio.jpg", "img/guia/punta-del-diablo.jpg", "img/guia/santa-teresa-uy.jpg", "img/guia/cristo-obrero.jpg",
+  "img/guia/pittamiglio.jpg", "img/guia/museo-andes.jpg", "img/guia/palacio-taranco.jpg", "img/guia/mercado-agricola.jpg", "img/guia/faro-colonia.jpg",
+  "img/guia/real-san-carlos.jpg", "img/guia/fuerte-san-miguel.jpg", "img/guia/sao-joao-batista.jpg", "img/guia/catedral-sao-pedro-rg.jpg", "img/guia/rio-pardo.jpg",
+  "img/guia/catedral-passo-fundo.jpg", "img/guia/museu-ciencias-naturais.jpg", "img/guia/ilha-da-pintada.jpg", "img/guia/catedral-caxias.jpg", "img/guia/museu-gama-deca.jpg",
+  "img/guia/faro-la-paloma.jpg", "img/guia/itaara.jpg",
 ];
 async function guardarFotos(cache) {
   const LOTE = 10;

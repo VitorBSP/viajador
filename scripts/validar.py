@@ -31,7 +31,13 @@ PAIS = {
     "conversas": False, "etiqueta": False, "checklist": False, "guia": False,
     "historias": False, "quiz": False, "futebol": False, "imagens": False,
     "artigo": False, "ia": False, "origem": False, "sugestoesIA": False, "rapidas": False, "capas": False, "mapa": False, "parabens": False, "moeda": False,
+    "ranking": False, "frasesQuiz": False, "rotuloCidades": False,
 }
+# O que o servidor aceita hoje. `ia: true` só vale para país com persona em supabase/functions/guia/index.ts,
+# e `ranking: true` só para um país cujos níveis caibam na tabela de supabase/ranking.sql (que não tem coluna de país).
+PERSONAS_GUIA = {"uy", "rs"}
+PAISES_COM_RANKING = []
+FOTOS_POR_PAIS = []  # (arquivo, código, gerado pelo sync?, ids de foto do guia), para checar_colisoes()
 MOEDA = {"codigo": True, "simbolo": True, "nome": True, "taxaPadrao": True, "atalhos": True, "gorjeta": False}
 RAPIDA = {"rotulo": True, "icone": True, "es": True}
 CAPAS = {"inicio", "guia", "historia", "futebol", "quiz", "conversas", "lugares", "girias", "ditados", "dicas", "preparar", "favoritos", "ia"}
@@ -496,6 +502,25 @@ def checar_pais(r, chave, p, esperado):
     for n, c in enumerate(lista_de(r, p, "capas", "capas")):
         if c not in CAPAS:
             r.erro(p.linha, f"capas[{n}]", f'ilustração desconhecida: {c!r} (use {", ".join(sorted(CAPAS))})')
+    if "ia" in p:
+        if not isinstance(p["ia"], bool):
+            r.erro(p.linha, "ia", "deveria ser true ou false")
+        elif p["ia"] and p.get("codigo") not in PERSONAS_GUIA:
+            r.erro(p.linha, "ia", f'o GuIA ainda não tem persona para "{p.get("codigo")}" em supabase/functions/guia (hoje: {", ".join(sorted(PERSONAS_GUIA))})')
+    if "ranking" in p:
+        if not isinstance(p["ranking"], bool):
+            r.erro(p.linha, "ranking", "deveria ser true ou false")
+        elif p["ranking"]:
+            PAISES_COM_RANKING.append(p.get("codigo"))
+            aceitos = niveis_do_ranking()
+            for n in p.get("quiz") or []:
+                if isinstance(n, Obj) and n.get("id") not in aceitos:
+                    r.erro(p.linha, "ranking", f'o nível "{n.get("id")}" não cabe em supabase/ranking.sql')
+    for campo, qtd in (("frasesQuiz", 3), ("rotuloCidades", 2)):
+        if campo in p:
+            v = p[campo]
+            if not (isinstance(v, list) and len(v) == qtd and all(isinstance(t, str) and t.strip() for t in v)):
+                r.erro(p.linha, campo, f"deveria ser uma lista com {qtd} textos não vazios")
     if "artigo" in p and p["artigo"] not in ("o", "a", "os", "as"):
         r.erro(p.linha, "artigo", f'deveria ser "o", "a", "os" ou "as", veio {p["artigo"]!r}')
     for n, s in enumerate(lista_de(r, p, "sugestoesIA", "sugestoesIA", minimo=1)):
@@ -615,6 +640,12 @@ def checar_pwa(arquivos):
     return r
 
 
+def niveis_do_ranking():
+    sql = (RAIZ / "supabase" / "ranking.sql").read_text(encoding="utf-8")
+    m = re.search(r"nivel in \(([^)]*)\)", sql)
+    return set(re.findall(r"'([^']+)'", m.group(1))) if m else set()
+
+
 def validar(caminho):
     try:
         nome = caminho.resolve().relative_to(RAIZ).as_posix()
@@ -628,8 +659,34 @@ def validar(caminho):
         return r
     if not paises:
         r.erro(0, "leitura", "nenhum window.VIAJADOR.paises.<código> = { ... } encontrado")
+    gerado = caminho.read_text(encoding="utf-8").startswith("// GERADO por scripts/sync_acervo.py")
     for chave, obj in paises:
         checar_pais(r, chave, obj, caminho.stem)
+        if isinstance(obj, Obj):
+            ids = [g.get("id") for g in obj.get("guia") or [] if isinstance(g, Obj)]
+            ids += list((obj.get("imagens") or {}).get("lugares") or {})
+            FOTOS_POR_PAIS.append((nome, obj.get("codigo"), gerado, set(i for i in ids if isinstance(i, str))))
+    return r
+
+
+def checar_colisoes():
+    """As fotos do guia ficam todas em img/guia/<id>.jpg, sem pasta por destino: um id não pode repetir entre
+    destinos. E um destino escrito à mão (uy, rs) não pode usar o prefixo de um destino gerado pelo sync
+    (ar-, sp-...), para um pacote novo nunca sobrescrever uma foto antiga."""
+    r = Relatorio("territorios")
+    gerados = {c for _, c, g, _ in FOTOS_POR_PAIS if g}
+    dono = {}
+    for nome, codigo, gerado, ids in FOTOS_POR_PAIS:
+        for i in sorted(ids):
+            if i in dono and dono[i] != codigo:
+                r.erro(0, nome, f'id "{i}" também existe em {dono[i]}: as fotos de img/guia/ iriam colidir')
+            dono.setdefault(i, codigo)
+            if gerado and not i.startswith(f"{codigo}-"):
+                r.erro(0, nome, f'id "{i}" de destino gerado precisa do prefixo "{codigo}-"')
+            if not gerado:
+                for g in gerados - {codigo}:
+                    if i.startswith(f"{g}-"):
+                        r.erro(0, nome, f'id "{i}" usa o prefixo "{g}-", reservado ao destino gerado pelo sync')
     return r
 
 
@@ -648,6 +705,14 @@ def main(args):
         r.imprimir()
         print(f"{r.nome}: {len(r.erros)} erro(s), {len(r.avisos)} aviso(s)")
         total_erros += len(r.erros)
+    if len(arquivos) > 1:
+        rc = checar_colisoes()
+        rc.imprimir()
+        print(f"{rc.nome}: {len(rc.erros)} erro(s), {len(rc.avisos)} aviso(s)")
+        total_erros += len(rc.erros)
+    if len(PAISES_COM_RANKING) > 1:
+        print(f"ranking: mais de um país com ranking: true ({', '.join(PAISES_COM_RANKING)}); a tabela não separa países")
+        total_erros += 1
     if not args:
         rp = checar_pwa(arquivos)
         rp.imprimir()

@@ -1675,7 +1675,7 @@ window.VIAJADOR.paises.rs = {
       revisado: "2026-11",
       resumo: "O primeiro teatro do Rio Grande do Sul, de 1834, reaberto em 2026 depois de anos fechado.",
       historia: [
-        "Foi inaugurado em 2 de dezembro de 1834, no tempo das charqueadas, quando Pelotas era uma das cidades mais prósperas do Brasil. Foi o primeiro teatro do estado.",
+        "Foi inaugurado em 2 de dezembro de 1833 e aberto ao público em 1834, no tempo das charqueadas, quando Pelotas era uma das cidades mais prósperas do Brasil. Foi o primeiro teatro do estado.",
         "Interditado em 2010 por risco de desabamento, passou por reforma total entre 2013 e 2026. Reabriu em 7 de julho de 2026, no aniversário de 214 anos da cidade.",
       ],
       reparar: "Repare no telhado com beiral: o prédio é simples por fora, no estilo colonial da época.",
@@ -1703,7 +1703,7 @@ window.VIAJADOR.paises.rs = {
       resumo: "Banhados protegidos desde 1986, entre Rio Grande e Santa Vitória do Palmar.",
       historia: [
         "A estação foi criada em 21 de julho de 1986, com cerca de 10,9 mil hectares, e é administrada pelo ICMBio.",
-        "Cerca de 30% da área fica em Rio Grande e 70% em Santa Vitória do Palmar. Há anos se discute ampliá-la para quase 33 mil hectares.",
+        "Cerca de 30% da área fica em Rio Grande e 70% em Santa Vitória do Palmar. Em 2017, um decreto federal ampliou a área para 32.797 hectares.",
       ],
       reparar: "Na estrada que corta a estação, reduza: capivaras atravessam a pista.",
       fontes: [{ titulo: "Wikipédia: Estação Ecológica do Taim", url: "https://pt.wikipedia.org/wiki/Esta%C3%A7%C3%A3o_Ecol%C3%B3gica_do_Taim" }],
@@ -2397,9 +2397,9 @@ window.VIAJADOR.paises.rs = {
       lugar: "Jardim Paleobotânico de Mata",
       coords: [-29.5583, -54.4621],
       revisado: "2026-11",
-      resumo: "Uma reserva de troncos fossilizados, tombada pelo Iphan.",
+      resumo: "Uma reserva de troncos fossilizados, tombada pelo estado em 2018.",
       historia: [
-        "A reserva tem 36 mil m² e é tombada pelo Iphan. Os troncos de madeira fossilizada estão no mesmo lugar onde se formaram.",
+        "A reserva tem 36 mil m² e foi tombada pelo IPHAE, o instituto do patrimônio do estado, em 2018. Os troncos de madeira fossilizada estão no mesmo lugar onde se formaram.",
       ],
       reparar: "Encoste a mão num tronco: parece madeira, mas é pedra.",
       fontes: [{ titulo: "Wikipédia: Jardim Paleobotânico de Mata", url: "https://pt.wikipedia.org/wiki/Jardim_Paleobot%C3%A2nico_de_Mata" }],
@@ -3398,6 +3398,9 @@ window.VIAJADOR.paises.rs = {
   ],
   // GuIA Turístico: o app mostra a aba só em países com `ia: true`; as instruções ficam em supabase/functions/guia.
   ia: true,
+  frasesQuiz: ["Perfeito. Já pode tomar chimarrão na roda.", "Bah, mandou bem!", "Sem pressa: a seção de História ajuda."],
+  // Como chamar as "cidades" nos cartões do álbum: aqui são as 8 regiões.
+  rotuloCidades: ["região", "regiões"],
   sugestoesIA: [
     "O que tem de interessante perto de mim?",
     "O que significa \"capaz\" e \"bah\"?",
@@ -3572,6 +3575,15 @@ window.VIAJADOR.paises.rs = {
       "parque-da-gare": {"arq": "Trem (Estação da Gare).jpg", "pagina": "https://commons.wikimedia.org/wiki/File:Trem_(Esta%C3%A7%C3%A3o_da_Gare).jpg", "autor": "Rafael Ghidini", "licenca": "CC BY-SA 4.0"},
       "praca-tamandare": {"arq": "Praça Tamandaré, Rio Grande, Brazil0184.JPG", "pagina": "https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Tamandar%C3%A9,_Rio_Grande,_Brazil0184.JPG", "autor": "Eugenio Hansen, OFS", "licenca": "CC BY-SA 3.0"},
       "museu-oceanografico": {"arq": "Museu Oceanográfico Professor Eliézer de Carvalho Rios, Rio Grande, Brasil .JPG", "pagina": "https://commons.wikimedia.org/wiki/File:Museu_Oceanogr%C3%A1fico_Professor_Eli%C3%A9zer_de_Carvalho_Rios,_Rio_Grande,_Brasil_.JPG", "autor": "Eugenio Hansen, OFS", "licenca": "CC BY-SA 3.0"},
+      "sao-joao-batista": {"arq": "Sítio Arqueológico de São João Batista 01.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:S%C3%ADtio_Arqueol%C3%B3gico_de_S%C3%A3o_Jo%C3%A3o_Batista_01.jpg", "autor": "Halley Pacheco de Oliveira", "licenca": "CC BY-SA 3.0"},
+      "catedral-sao-pedro-rg": {"arq": "Catedral de São Pedro em Rio Grande 01.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:Catedral_de_S%C3%A3o_Pedro_em_Rio_Grande_01.jpg", "autor": "Yamabanheira", "licenca": "CC BY-SA 4.0"},
+      "rio-pardo": {"arq": "Igreja Matriz Nossa Senhora do Rosário 10.JPG", "pagina": "https://commons.wikimedia.org/wiki/File:Igreja_Matriz_Nossa_Senhora_do_Ros%C3%A1rio_10.JPG", "autor": "Paulo RS Menezes", "licenca": "CC BY-SA 3.0 br"},
+      "catedral-passo-fundo": {"arq": "Igreja da praça - panoramio.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:Igreja_da_pra%C3%A7a_-_panoramio.jpg", "autor": "julianokimura", "licenca": "CC BY-SA 3.0"},
+      "museu-ciencias-naturais": {"arq": "Museu Fundação Zoobotânica Rio Grande do Sul.JPG", "pagina": "https://commons.wikimedia.org/wiki/File:Museu_Funda%C3%A7%C3%A3o_Zoobot%C3%A2nica_Rio_Grande_do_Sul.JPG", "autor": "Felisberto", "licenca": "CC BY 3.0"},
+      "ilha-da-pintada": {"arq": "Cais rústico na Ilha da Pintada.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:Cais_r%C3%BAstico_na_Ilha_da_Pintada.jpg", "autor": "Paulo RS Menezes", "licenca": "CC BY-SA 2.5 br"},
+      "catedral-caxias": {"arq": "Catedral de Caxias do Sul - externa.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:Catedral_de_Caxias_do_Sul_-_externa.jpg", "autor": "Stanglavine", "licenca": "CC BY-SA 4.0"},
+      "museu-gama-deca": {"arq": "05-santamaria.jpg", "pagina": "https://commons.wikimedia.org/wiki/File:05-santamaria.jpg", "autor": "Tetraktys (Ricardo André Frantz)", "licenca": "CC BY-SA 3.0"},
+      "itaara": {"arq": "264ª Trilha Rapel na Cascata do Pozzobom - Itaara RS 004 (30490878463).jpg", "pagina": "https://commons.wikimedia.org/wiki/File:264%C2%AA_Trilha_Rapel_na_Cascata_do_Pozzobom_-_Itaara_RS_004_(30490878463).jpg", "autor": "Clube Trekking Santa Maria", "licenca": "CC BY 2.0"},
     },
     "pessoas": {},
   },

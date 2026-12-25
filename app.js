@@ -16,6 +16,10 @@
   };
   const prep = (p, base) => `${(CONTRAI[base] || {})[p.artigo] || base} ${p.nome}`;
   const comArtigo = pais.artigo ? `${pais.artigo} ${pais.nome}` : pais.nome;
+  // "pelo Uruguai, pela Argentina e por São Paulo": todos os destinos carregados, na ordem do index.html.
+  const PREP_POR = { o: "pelo", a: "pela", os: "pelos", as: "pelas" };
+  const listaComE = (itens) => (itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`);
+  const destinosDoRodape = (lista) => listaComE(lista.map((p) => `${PREP_POR[p.artigo] || "por"} ${p.nome}`));
   const doNome = prep(pais, "de");
   // Idioma das frases. Em lugar que já fala português (o RS), não há o que traduzir: `es` é como se fala
   // por lá e `pt` é o que quer dizer, então somem "Ouvir", "Mostrar" e os textos sobre espanhol.
@@ -45,11 +49,12 @@
   const CHAVE_RANKING = doPais("viajador:ranking");
   const CHAVE_NOME = "viajador:nome";
   // Versão "território.número": 0 = Uruguai, 1 = RS, 2 = o próximo território. O número só cresce (ver docs/VERSOES.md).
-  const VERSAO_APP = "2.01";
+  const VERSAO_APP = "2.06";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
-  // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
-  const rankingOnline = () => supabaseOnline() && pais.codigo === "uy";
+  // Ranking geral só no país com `ranking: true` nos dados; os outros ficam com o ranking do aparelho.
+  // O validar.py garante que os níveis cabem em supabase/ranking.sql e que só um país liga o ranking.
+  const rankingOnline = () => supabaseOnline() && pais.ranking === true;
   const TAM_RANKING = 10;
   const ESCALAS = [0.75, 1, 1.25, 1.5, 1.85];
   // Atalhos da tela inicial. O país pode trazer os seus em `rapidas` (com o `es` exato da frase);
@@ -90,12 +95,18 @@
   const BANDEIRAS = {
     uy: '<svg class="bandeira" viewBox="0 0 27 18" role="img" aria-label="Bandeira do Uruguai"><rect width="27" height="18" fill="#fff"/><g fill="#0038a8"><rect y="2" width="27" height="2"/><rect y="6" width="27" height="2"/><rect y="10" width="27" height="2"/><rect y="14" width="27" height="2"/></g><rect width="13" height="10" fill="#fff"/><circle cx="6.5" cy="5" r="3.3" fill="none" stroke="#fcd116" stroke-width="1.4" stroke-dasharray="1.1 .9"/><circle cx="6.5" cy="5" r="2" fill="#fcd116"/></svg>',
     rs: '<svg class="bandeira" viewBox="0 0 27 18" role="img" aria-label="Bandeira do Rio Grande do Sul"><rect width="27" height="18" fill="#e4002b"/><path d="M0 0h20L0 13z" fill="#00843d"/><path d="M27 5v13H7z" fill="#ffd100"/></svg>',
+    ar: '<svg class="bandeira" viewBox="0 0 27 18" role="img" aria-label="Bandeira da Argentina"><rect width="27" height="18" fill="#74acdf"/><rect y="6" width="27" height="6" fill="#fff"/><path d="M13.22 8.15L13.5 6.45L13.78 8.15zM13.57 8.1L14.28 7.11L14.09 8.32zM13.9 8.2L15.3 7.2L14.3 8.6zM14.18 8.41L15.39 8.22L14.4 8.93zM14.35 8.72L16.05 9L14.35 9.28zM14.4 9.07L15.39 9.78L14.18 9.59zM14.3 9.4L15.3 10.8L13.9 9.8zM14.09 9.68L14.28 10.89L13.57 9.9zM13.78 9.85L13.5 11.55L13.22 9.85zM13.43 9.9L12.72 10.89L12.91 9.68zM13.1 9.8L11.7 10.8L12.7 9.4zM12.82 9.59L11.61 9.78L12.6 9.07zM12.65 9.28L10.95 9L12.65 8.72zM12.6 8.93L11.61 8.22L12.82 8.41zM12.7 8.6L11.7 7.2L13.1 8.2zM12.91 8.32L12.72 7.11L13.43 8.1z" fill="#f6b40e" stroke="#85340a" stroke-width=".12" stroke-linejoin="round"/><circle cx="13.5" cy="9" r="1.05" fill="#f6b40e" stroke="#85340a" stroke-width=".14"/></svg>',
+    sp: '<svg class="bandeira" viewBox="0 0 27 18" role="img" aria-label="Bandeira de São Paulo"><rect width="27" height="18" fill="#fff"/><path d="M0 0h27v1.38H0zM0 2.77h27v1.38H0zM0 5.54h27v1.38H0zM0 8.31h27v1.38H0zM0 11.08h27v1.38H0zM0 13.85h27v1.38H0zM0 16.62h27v1.38H0z" fill="#212125"/><path d="M0 0h10.59v7.06H0z" fill="#fff"/><rect width="10.38" height="6.92" fill="#c40008"/><path d="M1.38 0.35L1.62 1.06L2.37 1.06L1.76 1.51L2 2.22L1.38 1.78L0.77 2.22L1.01 1.51L0.4 1.06L1.15 1.06zM1.38 4.5L1.62 5.22L2.37 5.22L1.76 5.66L2 6.38L1.38 5.94L0.77 6.38L1.01 5.66L0.4 5.22L1.15 5.22zM9 0.35L9.23 1.06L9.99 1.06L9.38 1.51L9.61 2.22L9 1.78L8.39 2.22L8.62 1.51L8.01 1.06L8.77 1.06zM9 4.5L9.23 5.22L9.99 5.22L9.38 5.66L9.61 6.38L9 5.94L8.39 6.38L8.62 5.66L8.01 5.22L8.77 5.22z" fill="#ffec00"/><circle cx="5.19" cy="3.46" r="2.77" fill="#fff"/><path d="M3.58 1.74L4.25 1.69L4.11 1.46L4.54 1.36L4.73 1.79L5.34 1.69L5.5 1.46L5.66 1.8L5.37 2.09L5.56 2.03L5.69 2.21L5.94 1.99L6.2 2.27L6.7 2.23L7.2 2.53L7.23 2.83L6.82 3.3L6.59 4.3L5.79 4.66L5.78 5.01L5.3 5.57L4.86 5.18L5.27 4.75L5.05 4.34L4.82 4.3L4.78 3.68L4.08 3.22L4.04 2.97L3.49 3.11L3.5 2.94L3.33 3L3.14 2.74L3.26 2.48L3.56 2.39z" fill="#294292"/></svg>',
   };
-  // Contornos para o mapa da capa do álbum, a partir do IBGE (RS, malha estadual) e do Natural Earth (Uruguai, 1:50m),
-  // ambos de uso livre. `proj` leva latitude e longitude ao desenho: x = (lon·k − x0)·esc, y = (−lat − y0)·esc.
+  // Contornos para o mapa da capa do álbum, a partir do IBGE (RS e SP, malha estadual) e do Natural Earth (Uruguai e
+  // Argentina, 1:50m), todos de uso livre. SP: municípios do IBGE redistribuídos em github.com/tbrugz/geodata-br
+  // (CC0, commit 56dca53), unidos num contorno só. Argentina: continente e Terra do Fogo (dois anéis no mesmo `d`),
+  // como o Natural Earth traça o país (github.com/nvkelso/natural-earth-vector, domínio público, commit ca96624). `proj` leva latitude e longitude ao desenho: x = (lon·k − x0)·esc, y = (−lat − y0)·esc.
   const CONTORNOS = {
     uy: { w: 300, h: 322.8, proj: [0.845287, -49.397018, 30.101074, 66.805762], d: "M286.2 243.2 283.4 245.7 280.4 250.4 276.9 261.6 265.1 277.1 262.7 285.9 250 295 241.1 305.3 235.3 305 230 309.4 199.7 322.8 188.8 320.3 180.7 320.3 173.2 314.4 156.1 312.3 145.4 314.6 131 321.1 126.7 321 123.6 320.7 115.8 318 111.5 312.3 89.4 305.7 71.6 290.7 50.5 290.4 34.4 292.4 31.9 290.4 30.3 286.5 26.9 281 13.1 267.8 2.1 254.6 0 241.7 1.5 227.7 4.8 211 4.2 205.8 8.2 202.9 12.2 202.3 16.1 198 19.5 191.5 20.1 186.6 17.4 177.4 15.6 164.7 13.4 158.4 17.8 148.4 18 143.5 15.4 139.2 14.7 134.8 15.9 130.3 15.7 126 14.1 121.8 15.3 118.4 19.3 115.6 22.4 111.4 24.3 105.8 25.4 101.5 25.4 98.5 24.2 95.8 21.7 93.1 22.9 87.9 27.7 80.1 30.8 73.1 32.2 67 32.1 62.1 30.5 58.4 31.2 55.9 34.1 54.5 35.4 50.6 35 40.8 31.9 32.7 34.3 26.3 41 18.9 44.5 13 44.7 8.4 46.8 5.8 50 10.7 59.5 12 69.1 12.2 70.7 10.9 74.4 2.9 79.4 0.6 84.8 0 90.7 0.4 96.9 5.7 114.7 23.1 127.7 35.2 131.7 40.9 135.2 45.2 137.7 49.2 136.6 59.5 136.8 64 137.4 65.3 140.4 65.5 144.8 64.7 148.5 62.5 151.4 59.2 154.3 56.5 156.6 55 157.4 52.8 158.7 50.6 160.1 50.1 162.7 51.8 168.8 57.7 173.5 63.1 174.6 66.3 176.5 69.5 178.4 72.4 179.8 75.1 184.4 78.7 189 81 192.1 78.7 200 86.2 217.4 92.5 220.6 96.3 223.6 101.7 229.7 109.8 238.2 117.2 244.9 120.3 251.5 122.1 255.1 123.7 257.6 126.5 261.6 129.5 264.1 130.7 264.9 133.4 267.5 139.3 270.2 146.8 273.1 153.8 279.5 160.5 286.6 165.7 294 168.6 298.2 172.3 300 176.1 295 181.7 289.6 188.8 284.8 194.4 279.8 198.2 278.2 200.9 277.1 205.1 277.1 227.1 276.7 235.3 277.1 237.5 277.8 238.9 280.9 241.1 284.6 242.9 286.2 243.2Z" },
     rs: { w: 300, h: 291.6, proj: [0.867178, -49.944326, 27.0931, 43.84106], d: "M138.6 213.1 147.1 219.4 148.9 225.6 150.2 232 158 239.2 168 244 174.8 241 175.9 236.6 182.2 234.7 185.1 231.3 181.5 229.8 185.3 221.9 189 221.5 186.5 229.1 189.8 235.3 189.1 243.1 185.2 251.7 181 255.2 174.6 250.1 169.9 249.9 168 259.1 164.8 263.7 162.3 261.8 156.8 270.2 158.5 278.1 155.4 282.2 154.8 289.2 158.6 291.6 160.6 291.6 183.1 271.4 189 263.5 193.8 253.1 196.6 242.7 201.5 230 209 222.2 208.3 212.6 202.9 208.5 204.2 205.9 206.9 201.9 211.3 201.8 212.2 197.5 212.3 193.2 215.7 184.9 219.8 183.8 227.2 183.1 226.8 178 230.2 176.3 233.9 175.1 231.7 170.2 233.6 165.7 236.5 165.7 236.2 155.7 238.6 155.8 240.6 148.5 245.5 146.6 242.7 140.7 238.2 137.4 239.2 129.8 240.4 129.2 241.8 135.5 248.3 138.8 248.6 144.6 253.4 146.5 253.9 141.8 263.8 140 265.1 136.1 268.1 138.5 266.6 148.9 261 143.6 262.6 149.4 262.5 158.4 260.1 163.3 252 166.7 252.4 171.4 243.9 177.2 244.7 183.8 241.7 191.3 237 194.6 234.4 192.9 225.7 204.9 218.8 206.4 216.4 209.4 208.9 207.9 212.1 211.7 209.7 221.4 219.1 211.6 234.5 201.8 243.6 193.4 256.7 179.6 259.5 176.1 276 149.4 279.1 140.8 280.2 137.8 282.2 131.7 284.2 126.4 285.8 122.4 286.3 121.3 288 117.5 291.2 111 291.7 110.2 296.2 103 299.6 97.9 296.6 96.1 292.5 93 290.3 92.3 284.4 94.9 287.4 98.9 287.2 99.2 283.2 95.4 283.5 92.1 288.1 91.6 290.3 86.6 290.4 81.4 290.6 78.9 291.2 71.6 294.8 71 297 66.5 300 67.4 300 67.3 299.1 62.5 295.7 60.3 289.8 59.1 286.1 60.8 272.6 58.8 265.4 57 262.3 51.6 260.2 50.7 255.4 41.6 251.5 37.5 250.6 38.1 248.5 34.8 248.7 34 240.3 28.2 239 27.5 233.3 22.6 229.9 20.4 228.7 21.2 226.6 17.3 224 17 220.7 18.5 218.9 18.8 218.1 16.7 213.3 12.4 210.8 11.1 208.6 11 204.1 10.4 202.7 7.2 201.3 9.9 197.6 8.7 196.7 8.3 196.2 5.5 192.3 7.3 192 6.5 186.4 8.4 182.8 4.9 182.2 4.8 180.3 3.4 175.8 5.5 174.9 2.1 174 0 171.7 0.6 167.5 4.3 162.4 5.1 163.4 1.7 161.1 0.8 156.1 4.4 153.8 3.7 151.9 4.2 147.4 3.9 143.5 3.6 142.8 3.3 138.7 2.6 134.5 7.5 132.4 9.2 129.5 7.5 128.4 12.8 125.8 15.6 121 13.7 118.6 17 114.2 16 112.6 19.8 109.1 20.6 105.6 19.4 102.3 26.6 98.6 30.6 96.7 33.3 90.9 33.5 88.1 36.8 85.7 38.3 84.3 41.3 82 43.5 69.3 50.3 73.2 54.7 72.3 58 66.3 55.3 65 60.8 59.7 62.7 60.5 65.1 53.2 73.7 49.2 75.2 48.3 80.3 44.2 87.1 38.2 88.9 35.3 96.5 31 102 23.7 111.8 17.6 117.4 13.6 117.8 10.1 122.5 10.1 126.2 4.9 132.3 0 135.3 1 138.5 7.8 140.7 14.8 139.9 18.2 132.4 28.3 131.3 35.6 136.3 39.8 143.3 43 144.3 46.2 149.4 49.6 150.8 53.5 154 54.9 158.4 59.7 161.9 60.2 174.9 65.5 174.4 73.3 169.3 76.6 164 82 171.5 85.3 172.9 89.2 182.3 95.8 185.8 97.3 183.7 104.8 190.7 110 190.4 114.3 191.3 118.7 196.3 119.4 199.9 133.3 212.1 138.6 213.1Z" },
+    ar: { w: 240, h: 511.3, proj: [0.783506, -57.647412, 21.802539, 15.386781], d: "M192.5 129 189.3 135.2 190.1 139.3 187.1 149.1 187.9 151.1 185.5 155.7 185.7 171.7 184.8 173.5 182.7 174 181.2 182.5 183.1 190.6 181.4 192.2 184.4 198.2 193.2 203.4 197.8 208.6 195.3 216.9 198.9 223 203.2 224.4 203.1 233.2 195.1 245.3 193.2 250.5 185.6 255.9 165.7 262.1 150.3 264.5 141.4 264 135.5 261.5 136 268.4 138.9 270.4 137.4 270.5 138.6 271.7 138 277.3 136.1 278.4 134.7 283 134.8 287.1 136.6 290.4 134.8 293.7 128 297.1 120 297.8 105.2 292.5 105 291.3 102.6 292.4 101.5 297 103.6 312.3 109 314.7 108.6 317.2 110.4 317.4 114.2 316.9 114.7 314.9 112.7 314.1 117.9 312.5 119.9 315.1 120.1 321.5 119.2 323.2 115 324.3 109.6 318.7 103.7 321 103.1 322.5 111.6 325.7 105.3 329.1 100.4 335 100.2 345.9 99 348.9 95.6 351.7 95.7 357.1 89 356.4 84.3 359.7 80 360.9 72.1 373.1 73.2 379.1 82 387.8 93.1 390.1 94.5 393 94 396.5 92.7 398.5 88.6 400.4 92.1 400.4 93.6 402.2 73.7 417.7 71 422.3 69.8 431.7 68.3 433.6 64.1 435.5 59.2 430.1 59.2 432.9 55.4 433.9 60 434 62.1 436.3 55.9 439.8 53.3 447.2 50.8 449.7 52.7 449.2 54.5 457.7 49.6 458.2 55.6 459.7 62.5 469.4 61.9 470.1 61.7 469.1 43.6 464.8 20 464.5 14.1 457.6 15.3 453.9 14.9 444.4 12.9 443.2 5.1 445.2 0.9 435.8 1.3 430.7 0 427.5 1.4 423.3 5.3 423.1 6.5 418.7 11.6 415.3 11.7 411.1 15.5 406.6 12.8 401.2 14.8 395.3 20.1 390.8 19.7 385.1 22.6 382.3 20.5 374.8 23.4 371.6 22 369.8 22.1 365.8 24.9 364.8 26.8 360.5 23.9 356.6 18.5 355.5 18.2 353.4 27.9 353.3 29.1 350.2 28.5 348.3 21.2 347.4 21.3 343.2 22.9 340.5 20.1 331.5 22 329.8 17.8 327.2 17.3 319.7 18.4 318.1 17.7 314.6 22 311.5 20.1 305.4 19.7 292.1 22.7 285.2 21.2 282.7 23.1 280.3 22.4 274.4 24.6 273.9 26.2 263.6 31.6 260.6 32.9 257.6 31.4 256.1 29 245.6 28.6 238.5 29.6 235.6 28.7 231.4 30.4 226.5 34.1 224.5 34.4 222.8 38.2 219.4 38.1 211.1 36.4 206.9 38.4 205.3 42.5 192.3 44.9 191.1 45.3 176.7 42.1 175.4 42.8 170.5 39 159.6 40 156.3 37.7 154.5 36.1 150.3 36.4 146.4 36.9 143.8 39.4 141.9 41.1 132.1 43.6 131.6 45 128.8 43.6 127.3 42.8 115.7 45.2 112.3 47.3 101.7 53.1 94.2 57 82.3 60.1 82.1 63.4 79.6 60.1 71.8 62.2 67 60.1 55.7 62.6 50.6 60.5 45.3 64.2 39.8 75 34.3 79.2 18.4 76.9 15.7 82.8 6.4 86.9 4.8 88.7 0 94.1 4.6 103.5 4.7 108.1 6.6 111.5 15.8 116.4 3.5 129.5 3 132 7.5 137 12.5 140.4 19.3 151.2 30.1 165 35.3 173.5 42.5 189.9 51.3 192.9 57.4 186.4 67.4 185.5 74.3 180.3 82 180.5 84.8 185.8 84.2 198.5 87.2 204.6 87.2 206.6 88.5 209.9 84.9 215.3 86.4 218.8 80.1 222.3 78.9 226.1 74.6 227.8 69.3 228.6 58.1 230.7 58.8 234.1 57.2 237.3 59.5 240 69 239.4 78.2 238 81.8 232.1 86.5 226 88.4 222.7 93.3 215.2 98.5 215.7 101.2 213.2 101.1 200.6 119.9Z M59.4 508.5 59.6 474.7 64.3 481.3 62 480.9 61.3 484 65.3 484.7 67.1 488.7 75.7 496.2 88.5 503.6 94.4 505.5 101.2 505.8 97.7 509.5 85.2 511.3 77.7 509.3Z" },
+    sp: { w: 300, h: 193.0, proj: [0.924281, -49.087993, 19.779194, 36.270237], d: "M0 102.5 3.7 98.4 20.8 88.5 24.6 84.4 27.1 78.4 35.4 68.7 34 63.9 35 62.6 38.3 62.5 41.6 57.1 41.4 49.2 44.3 48 46.5 43.4 49.8 42.2 49.4 35.4 50.8 31.3 59 21.2 66.9 18.3 71.9 9.2 82.2 4.6 85 1.3 88.4 0 92.4 3.1 100.8 3.4 103.8 5.3 109.1 6.1 119.3 4.6 122.9 7.3 128.9 6.6 129.5 8 127.8 8.6 127.4 11.8 130.1 19 132 19.3 135.5 13.6 137.3 13.6 138.7 15.5 138.8 22.3 141.1 24 142.2 22.5 141.6 17.7 143.6 13.9 149.6 14 157.7 12.1 163.2 13.1 163.2 9.1 167.5 13.2 170.6 12.3 172.1 9.3 174.7 12.5 176.2 7.6 181.2 7.3 183.5 9.8 189.1 6.6 190.1 9.8 196.2 14 197.1 15.9 194.8 20.6 195 24.2 199.6 26.8 201.6 31.4 201 33.6 198.6 34.5 196.8 40.1 200 43.6 200.9 51 202.8 51.9 204.9 56.9 204.4 59.6 207.5 59.7 212.7 57.3 214.7 58.9 216 57.4 217.7 60.3 221.3 61.3 221 66.5 219.4 68.9 217.5 68.8 217.4 72.1 215.2 74.6 217.8 80.7 214.1 83.3 218.3 85.5 215.8 86.9 214.1 91.7 216.6 96.1 224.7 100.1 223.8 101.4 225.2 104.6 222.3 105.9 227.1 108.1 225.5 112.1 226.4 113.2 233.5 111.7 233.7 114 241.3 110.1 242.1 112.3 243.7 110.8 245.7 111.6 246.6 109.3 247.9 110.1 248 108.4 247.4 106.8 244.4 106.3 248.6 104.2 247.2 102.6 247.8 101.5 249.8 101.6 249.6 104.1 252.5 102.4 252.3 104.2 253.8 104.2 256 101.9 258.5 104.2 262.6 102.9 266.8 98.9 278.3 95.2 280.8 96.3 284.1 102.6 288.3 103.8 292.5 101.3 293.4 102.8 293.9 101.9 297.8 102.5 300 105.1 296.2 110.7 289.8 112.6 288.8 111.2 278.8 116.2 277.7 122.7 272.4 125.1 271.5 127.9 269.4 127.8 269.6 129.4 267.2 129.9 265.9 132.8 260.4 136.7 255.5 137.6 251.7 140.5 249.5 139.3 245.2 141.6 243.5 140.2 240.5 142.2 234.9 143.5 234.1 142.7 230.2 144.9 231.3 146.3 230.5 147.9 232.4 149 234.2 148 232.3 152.7 230.1 152.8 228.7 154.7 227.6 152.2 225.5 152 225 154.3 221.6 154.5 208.3 162.3 206.6 158.2 204.6 157.7 202.5 160.1 203.8 161 203.5 165 200.8 166.3 202.2 169.1 182.9 182.8 175.1 191.3 174.1 189.9 175 188.1 180.2 183.4 178.7 183.8 177 180.5 175.8 182.1 173.2 180.9 174.2 183.4 172.8 183.4 172.7 184.9 169.6 183.4 170.1 188.1 166.6 188.8 164.2 187.8 160.1 191.9 160.4 190.7 157.5 188.6 153.6 193 151.2 189.7 152.7 182.3 154.5 179.9 151.8 177.4 149.1 178.7 148.6 177.4 145.2 178.3 143.5 176.8 139.2 177.9 137.5 176.1 135.7 177.9 127.5 177.5 127.2 173.2 131 165.6 128.3 164.2 125.8 160.9 126.5 158.1 123.4 156.3 120.6 150.4 117.3 147.7 118.9 146.5 119.4 142.3 117.1 140 116.7 135.4 118.8 132.3 117 131.2 118 130.7 116.4 129.5 115 122.8 113 120.4 107.2 118.7 107.6 116.8 105.2 115.3 104.7 113.1 104.4 114.3 102.6 113.2 96.3 115.1 92.8 114.9 91.5 113.4 87.3 114.8 82.2 113 79.4 115.4 77.2 114.6 77.7 113 74.5 109.4 65.5 107.8 61.8 104.7 55.8 104.2 52 105.8 49.7 104.4 46.7 104.8 45.5 102.9 41.4 103.3 39.2 101.1 33.5 99.3 32 103.9 29.7 105 28.8 102.9 20.4 103.5 17.5 101.1 13.7 103.3 4.6 101.2 0.7 104.4Z" },
   };
   const bandeira = (p) => BANDEIRAS[p.codigo] || "";
   // Contorno do destino com um alfinete nas coordenadas (ficha e mapa da ficha). Destino sem contorno: nada.
@@ -174,6 +185,51 @@
       if (aoTerminar && i === paragrafos.length - 1) u.onend = aoTerminar;
       speechSynthesis.speak(u);
     });
+    return true;
+  }
+  // Respostas do GuIA no UY: os trechos em espanhol (entre *itálico* ou aspas, e que batem com uma frase do guia
+  // ou têm ¿, ¡, ñ ou acento sem nenhuma letra só do português) vão para a voz em espanhol; o resto, em pt-BR.
+  // A pronúncia do guia (DON-de KE-da) fica em português, como sempre foi lida.
+  const normalFrase = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zñ0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  const frasesEsNormais = new Set(todas.map((f) => normalFrase(f.es)).filter(Boolean));
+  const ehPronuncia = (t) => /-/.test(t) && /\b[A-ZÁÉÍÓÚÑ]{2,}\b/.test(t) && /^[\p{L}\s-]+[.,!?]?$/u.test(t.trim());
+  const pareceEspanhol = (t) =>
+    !ehPronuncia(t) && (frasesEsNormais.has(normalFrase(t)) || /[¿¡ñÑ]/.test(t) || (/[áéíóú]/i.test(t) && !/[ãõâêôçà]/i.test(t) && !/(^|[^\p{L}])é([^\p{L}]|$)/iu.test(t)));
+  function trechosParaVoz(texto) {
+    const limpo = String(texto).replace(/\*\*(.+?)\*\*/g, "$1").replace(/#/g, "");
+    const partes = [];
+    const junta = (t, es) => {
+      if (!t.trim()) return;
+      const ult = partes[partes.length - 1];
+      if (ult && ult.es === es) ult.texto += t; else partes.push({ texto: t, es });
+    };
+    const marcado = /\*([^*\n]+?)\*|_([^_\n]+?)_|"([^"\n]+?)"|“([^”\n]+?)”/g;
+    let resto = 0, m;
+    if (!semTraducao) {
+      while ((m = marcado.exec(limpo))) {
+        const dentro = m[1] || m[2] || m[3] || m[4];
+        junta(limpo.slice(resto, m.index), false);
+        if (pareceEspanhol(dentro)) junta(dentro, true); else junta(dentro, false);
+        resto = m.index + m[0].length;
+      }
+    }
+    junta(limpo.slice(resto), false);
+    return partes.map((x) => ({ texto: x.es ? x.texto.trim() : x.texto.replace(/[*_]/g, "").replace(/\s+/g, " ").trim(), es: x.es })).filter((x) => x.texto);
+  }
+  // Lê a resposta do GuIA: sem voz em espanhol no aparelho (ou no RS), tudo em pt-BR, como antes.
+  function narrarGuia(texto) {
+    const temVozEs = voz && /^es/i.test(voz.lang);
+    if (semTraducao || !temVozEs) return narrar([String(texto).replace(/[*_#]/g, "")]);
+    if (!("speechSynthesis" in window)) { avisar("Seu navegador não tem voz"); return false; }
+    speechSynthesis.cancel();
+    const vozPt = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").toLowerCase().startsWith("pt"));
+    for (const t of trechosParaVoz(texto)) {
+      const u = new SpeechSynthesisUtterance(t.es ? t.texto.replace(/[¿¡…]/g, "") : t.texto);
+      const v = t.es ? voz : vozPt;
+      u.lang = v ? v.lang : t.es ? pais.voz[0] : "pt-BR";
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
     return true;
   }
   // Ouvir (P07-C): com `botao`, a onda só anda depois que a voz começa de fato (onstart) e tocar de novo para.
@@ -379,12 +435,14 @@
       : `<a class="chamada-guia" href="#/ia">${conteudo}</a>`;
   }
 
+  // Atalho sem `ico` herda o ícone da situação de onde vem a frase.
+  const situacaoDaFrase = new Map(pais.situacoes.flatMap((s) => s.frases.map((fr) => [fr.es, s.id])));
   function rapidas() {
     const botoes = RAPIDAS.map((r) => {
       const f = r.es ? todas.find((x) => x.es === r.es) : todas.find((x) => normal(x.es).includes(normal(r.chave)));
       if (!f) return "";
       return `<button class="rapida" data-acao="mostrar" data-i="${vistas.push(f) - 1}">
-        ${r.ico && ICONES[r.ico] ? ico(r.ico) : `<span class="emoji" aria-hidden="true">${r.icone}</span>`}
+        ${ico(r.ico && ICONES[r.ico] ? r.ico : nomeIconeTema(situacaoDaFrase.get(f.es)))}
         <span>${esc(r.rotulo)}</span><span class="sr">: <span lang="${LANG}">${esc(f.es)}</span></span>
       </button>`;
     }).join("");
@@ -534,8 +592,11 @@
     dicas: pais.pronuncia.length > 0,
     roteiro: pais.lugares.some((c) => c.itens.some((l) => l.prioridade)),
     // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`.
+    // O validar.py recusa `ia: true` em país sem persona no servidor (AR e SP esperam as personas do #146).
     ia: pais.ia === true,
   };
+  // Pode perguntar ao servidor: país com persona e Supabase configurado. Mesmo molde de rankingOnline.
+  const guiaOnline = () => supabaseOnline() && temSecao.ia;
 
   // Conversor de moeda offline: taxa editável salva no aparelho + cálculo rápido de gorjeta.
   const CHAVE_MOEDA = doPais("viajador:moeda");
@@ -700,6 +761,58 @@
     const achado = REGEX_DIAS.find(([re]) => re.test(texto || ""));
     return achado ? `Encaixe este ${achado[1]}.` : "";
   }
+  // Dia da semana que a dica pede (0 = domingo … 6 = sábado), pela mesma regra do diaCerto; null se não pede.
+  const NUM_DIA = { domingo: 0, segunda: 1, terça: 2, quarta: 3, quinta: 4, sexta: 5, sábado: 6 };
+  const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const DIA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  function diaDaSemanaDe(texto) {
+    const i = REGEX_DIAS.findIndex(([re]) => re.test(texto || ""));
+    return i < 0 ? null : NUM_DIA[DIAS_SEMANA[i][0]];
+  }
+  // Data de chegada "AAAA-MM-DD" válida, ou null. A conta é em UTC: o fuso do aparelho não muda o dia da semana.
+  function lerChegada(txt) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt || "");
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) ? d : null;
+  }
+  const dataMais = (d, n) => new Date(d.getTime() + n * 86400000);
+  // "sáb 13/12"
+  const rotuloData = (d) => `${DIA_CURTO[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  // #158: com a data de chegada, o lugar que só funciona num dia da semana vai para o dia da viagem que cai nele.
+  // Troca dias inteiros, só entre dias da mesma cidade, seguidos e sem estrada, para o caminho continuar o mesmo.
+  // O que não acha o dia certo vai para `semDia` ("sem-dia": a viagem não pega esse dia; "sem-troca": pega, mas
+  // nesse dia a pessoa está em outra cidade ou na estrada). Cada dia da agenda ganha `data`.
+  function alinharDias(agenda, chegada) {
+    const d0 = lerChegada(chegada);
+    if (!d0) return { agenda, semDia: [] };
+    const ag = [...agenda];
+    const semana = (i) => dataMais(d0, i).getUTCDay();
+    const temEstrada = (dia) => dia.naEstrada || dia.some((tu) => tu.itens.some((y) => y.estrada || y.estradaSegue));
+    const lugares = (dia) => dia.flatMap((tu) => tu.itens).filter((y) => y.l);
+    const pedidos = [];
+    ag.forEach((dia) => lugares(dia).forEach((x) => { const s = diaDaSemanaDe(x.l.dica); if (s !== null) pedidos.push([x, s]); }));
+    const presos = new Set();
+    const semDia = [];
+    for (const [x, s] of pedidos) {
+      const i = ag.findIndex((dia) => lugares(dia).includes(x));
+      if (semana(i) === s) { presos.add(i); continue; }
+      const juntos = (k) => {
+        const [lo, hi] = i < k ? [i, k] : [k, i];
+        for (let n = lo; n <= hi; n++) if (ag[n].cidade !== ag[i].cidade || temEstrada(ag[n])) return false;
+        return true;
+      };
+      const j = presos.has(i) ? -1 : ag.findIndex((_, k) => semana(k) === s && !presos.has(k) && juntos(k));
+      if (j < 0) {
+        semDia.push({ x, dia: s, motivo: ag.some((_, k) => semana(k) === s) ? "sem-troca" : "sem-dia" });
+        continue;
+      }
+      [ag[i], ag[j]] = [ag[j], ag[i]];
+      presos.add(j);
+    }
+    ag.forEach((dia, i) => { dia.data = dataMais(d0, i); });
+    return { agenda: ag, semDia };
+  }
   // `tirados`: lugares que a pessoa tirou do automático. `detalhes`: tudo aberto. `salvos`: Meus roteiros.
   // `trocas`: [{ de, para }] escolhidas pela pessoa no automático.
   let roteiro = { cidades: [], dias: 3, modo: "auto", tirados: [], trocas: [], detalhes: false, salvos: [] };
@@ -748,10 +861,12 @@
   try { roteiro = { ...roteiro, ...JSON.parse(localStorage.getItem(CHAVE_ROTEIRO)) }; } catch (e) {}
   const salvarRoteiro = () => { try { localStorage.setItem(CHAVE_ROTEIRO, JSON.stringify(roteiro)); } catch (e) {} };
   // O que define um roteiro salvo: dois iguais nestes campos são o mesmo roteiro.
-  const escolhaRoteiro = () => modoMeu()
+  // A data de chegada (#158) só entra quando existe: os roteiros salvos antes dela continuam iguais a si mesmos.
+  const comChegada = (o) => (lerChegada(roteiro.chegada) ? { ...o, chegada: roteiro.chegada } : o);
+  const escolhaRoteiro = () => comChegada(modoMeu()
     ? { modo: "meu", dias: roteiro.dias, limite: roteiro.limite === undefined ? 0.25 : roteiro.limite, lugares: [...queroIr].sort() }
     : { modo: "auto", dias: roteiro.dias, cidades: pais.cidades.filter((c) => roteiro.cidades.includes(c)), tirados: [...(roteiro.tirados || [])].sort(),
-      trocas: [...(roteiro.trocas || [])].map((x) => `${x.de}>${x.para}`).sort() };
+      trocas: [...(roteiro.trocas || [])].map((x) => `${x.de}>${x.para}`).sort() });
   const mesmaEscolha = (a, b) => JSON.stringify({ ...a, nome: 0, em: 0 }) === JSON.stringify({ ...b, nome: 0, em: 0 });
 
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -799,7 +914,8 @@
   // `podeTirarObrig`: no "Do meu jeito", o limite tira pelo maior desvio, sem olhar a prioridade.
   // No automático, sai primeiro o recomendado; o obrigatório só sai se ainda passar do limite.
   // `forcar`: lugares que a pessoa escolheu numa troca; entram na frente, como os obrigatórios.
-  function montarRoteiro(cidades, dias, { so = null, sem = null, forcar = null, limiteEstrada = null, podeTirarObrig = false } = {}) {
+  // `chegada`: data "AAAA-MM-DD" do primeiro dia (#158); sem ela, o roteiro não tem datas.
+  function montarRoteiro(cidades, dias, { so = null, sem = null, forcar = null, limiteEstrada = null, podeTirarObrig = false, chegada = null } = {}) {
     let grupos = pais.lugares.filter((c) => cidades.includes(c.cidade)).map((c) => ({
       cidade: c.cidade,
       itens: c.itens.filter((l) => (!so || so.has(l.nome)) && !(sem && sem.has(l.nome))).map((l) => ({
@@ -968,7 +1084,8 @@
     r.fora.forEach((x) => escolhidos.delete(x));
     const faltam = obrig.filter((x) => !escolhidos.has(x));
     const sobras = grupos.flatMap((g) => g.itens.filter((x) => !x.obrig && !escolhidos.has(x)));
-    return { agenda: r.agenda, faltam, sobras, escolhidos, longe, estrada: conta };
+    const alinhado = alinharDias(r.agenda, chegada);
+    return { agenda: alinhado.agenda, semDia: alinhado.semDia, faltam, sobras, escolhidos, longe, estrada: conta };
   }
   // Para o aviso "Não cabe todo o obrigatório" do automático: refaz o roteiro com as mesmas escolhas e mais dias,
   // até DIAS_MAX, e diz com quantos dias os lugares avisados entram sem mentir um número menor que o escolhido.
@@ -1224,6 +1341,9 @@
 
   // Imagens: cada foto traz crédito na tela de Créditos, e sem internet o texto continua lá.
   const imgs = pais.imagens || { lugares: {}, pessoas: {} };
+  // Selos ilustrados só existem para os níveis de UY/RS (img/arte/nivel-<id>.svg); os outros países usam o emoji do nível.
+  const SELOS = new Set(["turista", "viajante", "uruguaio", "extreme", "futebol"]);
+  const selo = (n) => (SELOS.has(n.id) ? `<img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">` : `<span class="selo selo-emoji" aria-hidden="true">${esc(n.icone)}</span>`);
   const fotoLugar = (id) => (imgs.lugares[id] ? `img/guia/${id}.jpg` : null);
   // Versões 1600x900 (WebP) do mesmo arquivo do Commons, com o mesmo crédito. Só nas fotos grandes (destaque e ficha);
   // o .jpg de 500 px continua como base. Estão em FOTOS no sw.js, então funcionam offline (#135).
@@ -1313,11 +1433,20 @@
     fotos: "camera", foto: "camera", passeios: "ingresso", compras: "sacola", loja: "sacola", dinheiro: "moeda", transporte: "onibus",
     hospedagem: "cama", posto: "bomba", carro: "carro", taxi: "carro", internet: "wifi", praia: "guardasol", emergencia: "sirene",
     farmacia: "farmacia", numeros: "numeros", comida: "pao", chimarrao: "mate", cidade: "semaforo", clima: "termometro", tradicao: "chapeu",
+    // Argentina (situações e conversas)
+    voseo: "aceno", ajuda: "balao", rodoviaria: "onibus", pagamento: "moeda", museu: "ingresso", parques: "trilha", fronteira: "lista", estadio: "bola",
+    "comer-fora": "talheres", "embarcar-no-micro": "onibus", "pagar-sem-surpresa": "recibo", "fazer-check-in": "cama", "entrar-no-museu": "ingresso",
+    "sair-para-a-trilha": "trilha", "perguntar-na-fronteira": "lista", "chegar-na-tribuna": "bola",
+    // São Paulo (situações e conversas)
+    "comer-no-balcao": "talheres", litoral: "guardasol", interior: "explorar", conversa: "balao", trilho: "onibus", balsa: "onibus", museus: "ingresso",
+    balcao: "pao", "praia-trilha": "trilha", "circuito-interior": "explorar", convivencia: "aceno",
+    "trocar-de-linha": "onibus", "atravessar-de-balsa": "onibus", "visitar-um-museu": "ingresso", "pedir-no-balcao": "pao",
+    "planejar-trilha-curta": "trilha", "passear-no-interior": "explorar", "entrar-no-estadio": "bola", "combinar-com-grupo": "aceno",
   };
-  const iconeTema = (id, emoji, classe = "cat-icone") => {
-    const nome = ICONE_SITUACAO[id];
-    return nome && ICONES[nome] ? `<span class="${classe}" aria-hidden="true">${ico(nome)}</span>` : `<span class="emoji" aria-hidden="true">${emoji}</span>`;
-  };
+  // Tema sem ícone mapeado usa um ícone neutro de traço, nunca o emoji do dado (a UI não mistura os dois).
+  const ICONE_NEUTRO = "balao";
+  const nomeIconeTema = (id) => (ICONES[ICONE_SITUACAO[id]] ? ICONE_SITUACAO[id] : ICONE_NEUTRO);
+  const iconeTema = (id, emoji, classe = "cat-icone") => `<span class="${classe}" aria-hidden="true">${ico(nomeIconeTema(id))}</span>`;
   const tituloTema = (id, emoji, titulo, tag = "h1") => `<${tag} class="titulo-com-icone">${iconeTema(id, emoji, "titulo-icone")}<span>${esc(titulo)}</span></${tag}>`;
   const fotoPessoa = (nome) => (imgs.pessoas[nome] ? `img/pessoas/${imgs.pessoas[nome].id}.jpg` : null);
   const creditoFoto = (c) => (c ? `<p class="credito">Foto: ${esc(c.autor || "Wikimedia Commons")} · <a href="${esc(c.pagina)}" target="_blank" rel="noopener">${esc(c.licenca)}</a></p>` : "");
@@ -1387,7 +1516,16 @@
     <li><span class="linha-data">${esc(m.data)}</span><strong>${esc(m.titulo)}</strong><p class="suave">${esc(m.texto)}</p></li>`).join("")}</ol>`;
   const pessoas = (itens) => `<div class="tabela">${itens.map((p) => `
     <div class="item pessoa">${fotoPessoa(p.nome) ? `<img class="retrato" src="${fotoPessoa(p.nome)}" alt="${esc(p.nome)}" loading="lazy">` : ""}<div><h3>${esc(p.nome)}</h3><p class="ponto-dist">${p.area ? `${esc(p.area)} · ` : ""}${esc(p.origem)}</p><p class="suave">${esc(p.texto)}</p></div></div>`).join("")}</div>`;
-  const cartoes = (itens) => `<div class="tabela">${itens.map((c) => `<div class="item"><h3>${esc(c.titulo)}</h3><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
+  // Resultado do quiz: no RS o viajante já é brasileiro e a UI não tem espanhol (regra 6 do CLAUDE.md).
+  // As frases com sotaque local vêm do país (`frasesQuiz`); sem elas, português neutro, que serve em qualquer destino.
+  const FRASES_QUIZ_NEUTRAS = ["Perfeito. Acertou tudo.", "Mandou bem!", "Sem pressa: a seção de História ajuda."];
+  const fraseDoQuizPara = (p, acertos, total) => {
+    const f = p.frasesQuiz || FRASES_QUIZ_NEUTRAS;
+    return acertos === total ? f[0] : acertos >= total / 2 ? f[1] : f[2];
+  };
+  const fraseDoQuiz = (acertos, total) => fraseDoQuizPara(pais, acertos, total);
+  // nivel 2 quando os cartões vêm logo depois do h1 (ordem dos títulos); o visual é o mesmo do h3.
+  const cartoes = (itens, nivel = 3) => `<div class="tabela">${itens.map((c) => `<div class="item"><h${nivel}>${esc(c.titulo)}</h${nivel}><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
   const secao = (titulo, itens, html) => (itens.length ? `<h2>${titulo}</h2>${html(itens)}` : "");
 
   // GuIA Turístico: o app escolhe os trechos do guia que importam e a função do Supabase pergunta ao Gemini.
@@ -1400,6 +1538,17 @@
   }
   let conversa = [];
   let pensando = false;
+  // Resultado da última chamada ao GuIA, só na memória: o cabeçalho mostra "Online" só depois de uma resposta boa.
+  let estadoGuia = "ok";
+  // ok (respondeu), rede (sem conexão ou tempo esgotado), fora (502/503/404 do servidor), limite (429 de cota).
+  // null = não muda o estado (ex.: 400 por pergunta vazia).
+  const resultadoDoGuia = ({ status, resposta, texto, falhaRede }) => {
+    if (falhaRede) return "rede";
+    if (resposta) return "ok";
+    if (status === 429) return /limit|cota|hoje|aparelho|perguntas/i.test(texto || "") ? "limite" : "fora";
+    if (status === 404 || status >= 500) return "fora";
+    return null;
+  };
   // Todo loading do Duck (abertura e GuIA) fica no mínimo isto na tela, para dar tempo de ver.
   const LOADING_MINIMO = 1000;
   // Perguntas feitas hoje neste aparelho (o servidor conta em UTC, até 30 por dia).
@@ -1532,7 +1681,9 @@
       .slice(-6)
       .map((m) => ({ papel: m.quem === "eu" ? "user" : "model", texto: m.texto }));
   async function perguntarAoGuia(pergunta) {
-    if (!supabaseOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
+    // Defesa: país sem persona no servidor nunca chama a função (nem por atalho ou voz).
+    if (!temSecao.ia) return;
+    if (!guiaOnline()) return avisar("O GuIA Turístico ainda não foi configurado");
     if (!navigator.onLine) return avisar("O GuIA Turístico precisa de internet");
     pensando = true;
     const inicioEspera = Date.now();
@@ -1553,11 +1704,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       texto = j.resposta || j.erro || (r.status === 404 ? "O GuIA Turístico ainda não está ligado no servidor." : "Não consegui responder agora.");
       // A cota de verdade é do servidor; aqui só a contagem deste aparelho, para o anel ao lado do botão de perguntar.
       // 429 só zera o anel se o texto do servidor falar de limite/cota; senão é pico de uso e a mensagem basta.
+      estadoGuia = resultadoDoGuia({ status: r.status, resposta: j.resposta, texto }) || estadoGuia;
       if (r.status === 429) { if (/limit|cota|hoje|aparelho|perguntas/i.test(texto)) contarPerguntas(LIMITE_IA); }
       else if (j.resposta) contarPerguntas(perguntasHoje() + 1);
       conversa.push(j.resposta ? { quem: "guia", texto, lugares: lugaresCitados(texto) } : { quem: "erro", texto });
     } catch (e) {
       texto = e && e.name === "TimeoutError" ? "O guia demorou demais para responder. Tente de novo." : "Sem conexão com o guia. Tente de novo.";
+      estadoGuia = resultadoDoGuia({ falhaRede: true });
       conversa.push({ quem: "erro", texto });
     }
     // O Duck fica pelo menos 1 s na tela, mesmo quando a resposta chega antes.
@@ -1569,7 +1722,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const blocos = main.querySelectorAll(".gu-bloco");
       const ultima = blocos[blocos.length - 1];
       if (ultima) ultima.scrollIntoView({ block: "start" });
-      if (lerEmVoz && conversa[conversa.length - 1].quem === "guia") narrar([texto.replace(/[*_#]/g, "")]);
+      if (lerEmVoz && conversa[conversa.length - 1].quem === "guia") narrarGuia(texto);
     }
   }
   // O Gemini escreve com **negrito** e *itálico*; vira HTML depois de escapar o texto.
@@ -1640,8 +1793,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       // P06-C · Pato viajante: o pato do loading é o rosto do GuIA; estado Online/Pensando/Sem internet no cabeçalho;
       // a conversa vira um caderno (cada pergunta é um título) e os lugares citados vêm em fotos. No PC (≥ 1024 px),
       // uma lateral com "Nova conversa" e as perguntas desta conversa.
-      const estado = !navigator.onLine ? "offline" : pensando ? "pensando" : "online";
-      const estadoTxt = { offline: "Sem internet", pensando: "Pensando", online: "Online" }[estado];
+      const estado = !navigator.onLine ? "offline" : pensando ? "pensando" : { ok: "online", rede: "sem-conexao", fora: "fora", limite: "limite" }[estadoGuia];
+      const estadoTxt = { offline: "Sem internet", pensando: "Pensando", online: "Online", "sem-conexao": "Sem conexão", fora: "Guia fora do ar agora", limite: "Perguntas de hoje acabaram" }[estado];
       const pato = `<span class="gu-pato" aria-hidden="true"><img src="img/duck-loading.webp" alt=""></span>`;
       const fotoLugarCard = (id) => {
         const g = pontos().find((x) => x.id === id);
@@ -1757,7 +1910,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       // Ilustração da v1 (SVG) não abre mais a página: no lugar, a foto das Missões (ou de um lugar obrigatório).
       const capaOrigem = /\.svg$/.test(o.imagem) ? comFoto(fotoDeDestaque(pais.lugares.some((c) => c.cidade === "Missões") ? "Missões" : "")) : { foto: o.imagem, alt: o.alt, legenda: o.legenda };
       return `${cabecaV2({ titulo: `Como nasceu ${esc(comArtigo)}`, sub: esc(o.lead), ...capaOrigem })}
-        ${cartoes(h.fundacao)}
+        ${cartoes(h.fundacao, 2)}
         ${secao("Linha do tempo", h.momentos.filter((m) => /^1[6-8]/.test(m.data)), momentos)}
         <a class="btn btn-gps ver-todos" href="#/historia/${h.id}">Ver a História completa</a>
         ${quiz ? `<a class="btn btn-gps ver-todos" href="#/quiz/${quiz.id}">Fazer o quiz ${esc(quiz.titulo)}</a>` : ""}
@@ -1816,7 +1969,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             const rec = recordes[n.id];
             return `
             <a class="item ponto nivel nivel-${n.id}" href="#/quiz/${n.id}">
-              <img class="selo" src="img/arte/nivel-${n.id}.svg" alt="">
+              ${selo(n)}
               <span class="ponto-texto">
                 <strong>${esc(n.titulo)}</strong>
                 <small class="suave">${esc(n.descricao)}</small>
@@ -1851,7 +2004,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           <div class="quiz-resultado">
             <img class="medalha" src="img/arte/${z.acertos >= 9 ? "medalha-ouro" : z.acertos >= 7 ? "medalha-prata" : z.acertos >= 5 ? "medalha-bronze" : "mate-consolo"}.svg" alt="">
             <h1>${z.acertos} de ${z.perguntas.length}</h1>
-            <p class="lead">${z.acertos === z.perguntas.length ? "Perfeito. Pode pedir a cidadania." : z.acertos >= z.perguntas.length / 2 ? "Bien ahí! Mandou bem." : "Tranqui: a seção de História ajuda."}</p>
+            <p class="lead">${fraseDoQuiz(z.acertos, z.perguntas.length)}</p>
             ${segmentos()}
             ${recordes[nivel.id] === z.acertos && z.acertos > 0 ? `<p><span class="recorde">Seu melhor resultado em ${esc(nivel.titulo)}</span></p>` : ""}
           </div>
@@ -1881,7 +2034,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const revelada = citado ? `<img class="quiz-revela" src="${fotoLugar(citado.id)}" alt="${esc(citado.lugar)}">` : citada ? `<img class="quiz-revela quiz-revela-pessoa" src="${fotoPessoa(citada)}" alt="${esc(citada)}">` : "";
       return `<a class="voltar fl-voltar" href="#/quiz">${ico("voltar")}Níveis</a>
         <div class="quiz-topo nivel-${nivel.id}">
-          <img class="selo" src="img/arte/nivel-${nivel.id}.svg" alt="">
+          ${selo(nivel)}
           <p><strong>${esc(nivel.titulo)}</strong><br><span class="suave">Pergunta ${z.i + 1} de ${z.perguntas.length}</span></p>
           <p class="quiz-placar"><span class="quiz-acertos">${z.acertos}</span> ${z.acertos === 1 ? "acerto" : "acertos"}${z.seguidas >= 3 ? `<br><span class="quiz-seguidas">${z.seguidas} seguidas</span>` : ""}</p>
         </div>
@@ -2252,8 +2405,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         ${pais.intro ? `<p class="lead">${esc(pais.intro)}</p>` : ""}
         <div class="tabela">${pais.pronuncia.map((p) => `
           <div class="item">
-            <h3>${esc(p.regra)}</h3>
-            <p class="pron-ex" lang="${LANG}">${esc(p.ex).replace(/\s*→\s*/g, `<span class="pron-seta" aria-label="soa como">${ico("seta")}</span>`)}</p>
+            <h2>${esc(p.regra)}</h2>
+            <p class="pron-ex" lang="${LANG}">${esc(p.ex).replace(/\s*→\s*/g, `<span class="pron-seta"><span class="sr">soa como</span>${ico("seta")}</span>`)}</p>
             ${p.dica ? `<p class="suave frase-dica-icone">${ico("dica")}<span>${esc(p.dica)}</span></p>` : ""}
           </div>`).join("")}
         </div>`;
@@ -2277,8 +2430,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         sem: new Set([...fui, ...tirados, ...trocas.map((x) => x.de)]), forcar: new Set(trocas.map((x) => x.para)), limiteEstrada: limite,
       };
       const r = meu
-        ? (meus.size ? montarRoteiro(pais.cidades, roteiro.dias, { so: meus, limiteEstrada: limite, podeTirarObrig: true }) : null)
-        : (cidades.length ? montarRoteiro(cidades, roteiro.dias, opcoesAuto) : null);
+        ? (meus.size ? montarRoteiro(pais.cidades, roteiro.dias, { so: meus, limiteEstrada: limite, podeTirarObrig: true, chegada: roteiro.chegada }) : null)
+        : (cidades.length ? montarRoteiro(cidades, roteiro.dias, { ...opcoesAuto, chegada: roteiro.chegada }) : null);
       const visitados = meu ? 0 : pais.lugares.filter((c) => cidades.includes(c.cidade)).reduce((s, c) => s + c.itens.filter((l) => fui.has(l.nome)).length, 0);
       const naoCouberam = meu && r ? [...r.faltam, ...r.sobras] : [];
       let diasPrecisos = roteiro.dias;
@@ -2397,7 +2550,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           } else if (!itens.length) extra = { tipo: "livre" };
           return { id: tu.id, rotulo: TURNOS[j][1], itens, extra };
         });
-        return { i, onde, turnos, paradas, minEstrada, vazio: !onde.length && dia.every((tu) => !tu.itens.length) };
+        return { i, data: dia.data || null, onde, turnos, paradas, minEstrada, vazio: !onde.length && dia.every((tu) => !tu.itens.length) };
       }).filter((d) => !d.vazio) : [];
       // Trilha do dia, recolhida: as paradas desenhadas pelas coordenadas do guia (sem mapa externo, funciona offline).
       // Trechos depois de estrada ficam tracejados; o número de cada ponto é o mesmo da parada na linha do tempo.
@@ -2428,6 +2581,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             </figure>
           </details>`;
       };
+      // Aviso de dia da semana (#158). Sem data: "Encaixe este num domingo.". Com data: se caiu no dia certo ou não.
+      const avisoDia = (y) => {
+        const base = diaCerto(y.l.dica);
+        if (!base || !r || !r.agenda.length || !r.agenda[0].data) return base;
+        const falta = (r.semDia || []).find((z) => z.x === y);
+        const nome = NOMES_DIA[diaDaSemanaDe(y.l.dica)];
+        if (!falta) return `Dia certo: cai ${nome === "domingo" || nome === "sábado" ? "num" : "numa"} ${nome}.`;
+        const b = y.l.alternativa ? ` Plano B: ${y.l.alternativa}.` : "";
+        const masc = nome === "domingo" || nome === "sábado";
+        return falta.motivo === "sem-dia" ? `Sua viagem não pega ${nome}.${b}` : `Não coube ${masc ? "no" : "na"} ${nome} da viagem.${b}`;
+      };
       const parada = (x, dia) => {
         const l = x.y.l;
         const id = `rtp-${dia.i}-${x.n}`;
@@ -2435,7 +2599,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const foto = fotoDoLugar(l);
         const g = fichaDe(l);
         const obrig = l.prioridade === "obrigatorio";
-        const certo = diaCerto(l.dica);
+        const certo = avisoDia(x.y);
         const feita = Boolean(jaFui[l.nome]);
         return `<li class="rt-parada ${obrig ? "obrig" : ""} ${feita ? "feita" : ""}">
             <span class="rt-num" aria-hidden="true">${feita ? ico("check") : x.n}</span>
@@ -2488,7 +2652,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         }
         const l = prox.y.l;
         const f = fotoDoLugar(l);
-        const certo = diaCerto(l.dica);
+        const certo = avisoDia(prox.y);
         const rot = TURNOS.find((t) => t[0] === prox.turno);
         const antes = estradaAntes(dia, prox);
         return `<article class="rt-destaque" aria-labelledby="rt-dest-${dia.i}">
@@ -2506,13 +2670,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </article>`;
       };
       const diaHtml = (dia) => `<section class="rt-dia" id="rt-dia-${dia.i}" aria-labelledby="rt-dia-${dia.i}-t">
-          <div class="rt-dia-titulo"><h2 id="rt-dia-${dia.i}-t" tabindex="-1">Dia ${dia.i + 1}</h2><span>${dia.onde.map(esc).join(" → ")}${dia.paradas.length ? ` · ${plural(dia.paradas.length, "parada", "paradas")}` : ""}${dia.minEstrada ? ` · ${formatarTempo(dia.minEstrada)} de estrada` : ""}</span></div>
+          <div class="rt-dia-titulo"><h2 id="rt-dia-${dia.i}-t" tabindex="-1">Dia ${dia.i + 1}${dia.data ? ` · ${rotuloData(dia.data)}` : ""}</h2><span>${dia.onde.map(esc).join(" → ")}${dia.paradas.length ? ` · ${plural(dia.paradas.length, "parada", "paradas")}` : ""}${dia.minEstrada ? ` · ${formatarTempo(dia.minEstrada)} de estrada` : ""}</span></div>
           ${destaque(dia)}
           ${dia.turnos.map((tu) => `<div class="rt-turno"><h3>${ico(tu.id)}${tu.rotulo}</h3><ol class="rt-linha">${tu.itens.map((it) => item(it, dia)).join("")}${extra(tu.extra)}</ol></div>`).join("")}
           ${trilhaDoDia(dia)}
         </section>`;
       const diasNav = diasR.length > 1 ? `<nav class="rt-dias-nav" aria-label="Dias do roteiro"><ul>${diasR.map((dia, k) => `<li><button type="button" class="rt-dia-chip" data-acao="rt-ir-dia" data-dia="${dia.i}" ${k === 0 ? 'aria-current="true"' : ""}>
-          <strong>Dia ${dia.i + 1}${dia.paradas.some((x) => diaCerto(x.y.l.dica)) ? `${ico("calendario")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.onde[dia.onde.length - 1] || "")}</span>
+          <strong>Dia ${dia.i + 1}${dia.data ? ` · ${rotuloData(dia.data)}` : ""}${dia.paradas.some((x) => diaCerto(x.y.l.dica)) ? `${ico("calendario")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.onde[dia.onde.length - 1] || "")}</span>
         </button></li>`).join("")}</ul></nav>` : "";
       // Escolhas sempre à vista e discretas: o modo em abas de texto, os dias num passo e uma faixa com as cidades
       // (ou o limite de estrada). No PC, o passo de dias vai grande para a lateral.
@@ -2539,6 +2703,11 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </div>
           <div class="rt-faixa">${faixa}</div>
           ${menu}
+          <div class="rt-chegada" role="group" aria-labelledby="rt-chegada-rot">
+            <span class="rt-faixa-rot" id="rt-chegada-rot">Quando você chega?</span>
+            <button type="button" class="rt-chip" data-acao="rt-sem-data" aria-pressed="${!lerChegada(roteiro.chegada)}">Ainda não sei</button>
+            <label class="rt-data"><span class="sr">Data de chegada</span><input id="rt-chegada" type="date" value="${lerChegada(roteiro.chegada) ? esc(roteiro.chegada) : ""}"></label>
+          </div>
           ${meuVazio ? `<p class="rt-nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático. Marque em <a href="#/guia">Explorar</a>.</p>` : ""}
         </div>`;
       // Resumo no estilo Revista de Bordo: 4 números. O cálculo da estrada fica numa nota no fim da lista.
@@ -2793,7 +2962,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         <text><textPath href="#rodape-arco">Viajador · funciona sem internet · ${VERSAO_APP} ·</textPath></text>
         <g transform="translate(38 36) scale(.9167)"><path class="marca-sol" d="M15.5 25A8.5 8.5 0 0 1 32.5 25Z"/><g class="marca-raios"><path d="M24 10.5v3"/><path d="M13.2 14.4l2.1 2.1"/><path d="M34.8 14.4l-2.1 2.1"/></g><g class="rodape-estrada"><path d="M5.5 26.5H42.5"/><path d="M20.8 26.5 12.5 42"/><path d="M27.2 26.5 35.5 42"/><path d="M24 30.5v2.6M24 36.2v4"/></g></g>
       </svg>
-      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar pelo Uruguai e pelo Rio Grande do Sul. O que você marca fica neste aparelho.</p></div>
+      <div class="rodape-marca"><p class="rodape-nome">Viajador <span>por Duck AI</span></p><p>Guia de bolso para viajar ${esc(destinosDoRodape(Object.values(paises)))}. O que você marca fica neste aparelho.</p></div>
       <div class="rodape-col"><p class="rodape-tit">Neste aparelho</p><ul><li>Frases e áudio sem internet</li><li>Voz do próprio aparelho</li><li>Sem rastreadores</li></ul></div>
       <div class="rodape-col"><p class="rodape-tit">Sobre</p><ul><li><a href="#/creditos">Créditos das imagens</a></li><li><a href="privacidade.html">Privacidade</a></li><li>Duck AI Labs</li><li class="versao">Versão ${VERSAO_APP}</li></ul></div>
     </footer>`;
@@ -3155,7 +3324,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   const SERIF_C = "Fraunces, Georgia, serif", SANS_C = "Inter, system-ui, sans-serif";
   const MESES_C = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const EXTENSO_C = ["", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
-  const GRUPO_C = { rs: ["região", "regiões"] };
   const formaC = (W, H) => { const r = H / W; return r > 1.4 ? "alto" : r > 1.1 ? "retrato" : r > 0.9 ? "quadrado" : "deitado"; };
   const listaC = (a) => (a.length < 2 ? a[0] || "" : `${a.slice(0, -1).join(", ")} e ${a[a.length - 1]}`);
   const espalharC = (a, n) => (a.length <= n ? a.slice() : Array.from({ length: n }, (_, i) => a[Math.round((i * (a.length - 1)) / (n - 1 || 1))]));
@@ -3341,10 +3509,10 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const periodo = !d0 ? "" : d0 === d1 ? dataBrAlbum(d0).slice(0, 5) : d0.slice(0, 7) === d1.slice(0, 7) ? `${d0.slice(8)} a ${dataBrAlbum(d1).slice(0, 5)}` : d0.slice(0, 4) === d1.slice(0, 4) ? `${dataBrAlbum(d0).slice(0, 5)} a ${dataBrAlbum(d1).slice(0, 5)}` : `${dataBrAlbum(d0)} a ${dataBrAlbum(d1)}`;
     const m0 = d0 ? MESES_C[Number(d0.slice(5, 7)) - 1] : "", m1 = d1 ? MESES_C[Number(d1.slice(5, 7)) - 1] : "";
     const mes = m0 === m1 ? m0 : `${m0} a ${m1}`;
-    const em = R.x ? "em" : pais.artigo === "a" ? "na" : pais.artigo === "o" ? "no" : "em";
+    const em = R.x ? "em" : CONTRAI.em[pais.artigo] || "em";
     const rotulo = R.x ? R.x.cidade : pais.nome;
     const destaque = [...vis].reverse().find((v) => v.propria && v.im) || [...vis].reverse().find((v) => v.im) || vis[vis.length - 1];
-    const grupo = GRUPO_C[pais.codigo] || ["cidade", "cidades"];
+    const grupo = pais.rotuloCidades || ["cidade", "cidades"];
     return { R, x: R.x, vis, dias, numerar, cidades, periodo, mes, rotulo, emRotulo: `${em} ${rotulo}`, destaque, total: R.itens.length, todos, grupo };
   }
   // Dia do lugar no texto curto ("Dia 2" ou a data).
@@ -3391,7 +3559,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       g.save(); g.strokeStyle = PC.traco; g.lineWidth = 0.5 * u; g.setLineDash([1.6 * u, 1.1 * u]); rrC(g, x, y, G.w, G.h, G.w * 0.05); g.stroke(); g.restore();
       txtC(g, codigoFig(l, V.todos), x + G.w / 2, y + G.h / 2 - G.w * 0.06, G.w * 0.11, { p: 600, cor: "#9AA3AF", al: "center" });
     });
-    txtC(g, `Viajador · álbum d${pais.artigo || "o"} ${pais.nome}`, 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, w: W * 0.6 });
+    txtC(g, `Viajador · álbum ${prep(pais, "de")}`, 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, w: W * 0.6 });
     txtC(g, k === itens.length ? "Página completa" : `Faltam ${itens.length - k}`, W - 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, al: "right" });
   }
   // C3 · Carrossel da viagem: capa, uma lâmina por cidade (ou por lugar) e a lista.
@@ -4081,9 +4249,18 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           <source src="img/duck-loading.webm" type="video/webm"><source src="img/duck-loading.mp4" type="video/mp4"></video>`;
     return `<div class="duck-loading ${compacto ? "compacto" : ""}" role="status"><div class="duck-quadro">${midia}</div><p>${esc(mensagem)}</p></div>`;
   }
+  // Confete nas cores de cada bandeira, com o dourado da marca. Nada de branco: some no papel claro.
+  // Destino sem paleta própria: o ouro e o azul da marca, sem cor de bandeira.
+  const CORES_CONFETE_NEUTRAS = ["#F2C96B", "#103269", "#E59A00", "#87BFE0", "#2F6E96", "#C9D3E0"];
+  const CORES_CONFETE = {
+    uy: ["#F2C96B", "#103269", "#0B5ED7", "#E59A00", "#87BFE0", "#2F6E96"],
+    rs: ["#F2C96B", "#2E5D40", "#C81E2B", "#E59A00", "#7BC99A", "#103269"],
+    ar: ["#F2C96B", "#74ACDF", "#F6B40E", "#85340A", "#2B7BBF", "#103269"],
+    sp: ["#F2C96B", "#212125", "#C40008", "#294292", "#FFEC00", "#B0101C"],
+  };
   function confete() {
     if (semMovimento()) return;
-    const cores = pais.codigo === "rs" ? ["#F2C96B", "#2E5D40", "#C81E2B", "#E59A00", "#7BC99A", "#103269"] : ["#F2C96B", "#103269", "#0B5ED7", "#E59A00", "#87BFE0", "#2F6E96"];
+    const cores = CORES_CONFETE[pais.codigo] || CORES_CONFETE_NEUTRAS;
     const caixa = document.createElement("div");
     caixa.className = "confete";
     caixa.setAttribute("aria-hidden", "true");
@@ -4202,6 +4379,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     // Busca sem resultado (P11-A): o GuIA abre com a palavra no campo; a pessoa revisa e envia.
     if (b.dataset.acao === "busca-guia") {
+      if (!temSecao.ia) return;
       const q = b.dataset.q;
       fecharBusca();
       perguntaPendente = q;
@@ -4249,11 +4427,12 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     }
     if (b.dataset.acao === "ia-sugestao") return perguntarAoGuia(b.dataset.pergunta || b.textContent.trim());
     if (b.dataset.acao === "ia-atalho") {
+      if (!temSecao.ia) return;
       location.hash = "#/ia";
       return perguntarAoGuia(b.dataset.pergunta);
     }
     if (b.dataset.acao === "ia-falar") return ouvirPergunta();
-    if (b.dataset.acao === "ia-ouvir") return narrar([conversa[+b.dataset.i].texto.replace(/[*_#]/g, "")]);
+    if (b.dataset.acao === "ia-ouvir") return narrarGuia(conversa[+b.dataset.i].texto);
     if (b.dataset.acao === "ia-limpar") {
       conversa = [];
       render();
@@ -4344,6 +4523,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       render();
       if (tirar) focarVisivel(vizinha ? `.rt-chips [data-cidade="${CSS.escape(vizinha)}"]` : ".rt-chip-mais", ".rt-chip-mais", ".rt-modo");
       else focarVisivel(`.rt-chips [data-cidade="${CSS.escape(c)}"]`, ".rt-modo");
+      return;
+    }
+    if (b.dataset.acao === "rt-sem-data") {
+      delete roteiro.chegada;
+      salvarRoteiro();
+      render();
+      focarVisivel("[data-acao='rt-sem-data']");
       return;
     }
     if (b.dataset.acao === "roteiro-dias") {
@@ -4641,6 +4827,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const s = roteiro.salvos[+b.dataset.i];
       roteiro.modo = s.modo;
       roteiro.dias = s.dias;
+      if (s.chegada) roteiro.chegada = s.chegada;
+      else delete roteiro.chegada;
       if (s.modo === "meu") {
         roteiro.limite = s.limite;
         queroIr = s.lugares.filter((n) => lugarPorNome(n));
@@ -4727,6 +4915,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       });
       avisar(on ? "Frase salva" : "Removida dos salvos");
     }
+  });
+
+  // Data de chegada do roteiro (#158): vazia volta para "Ainda não sei".
+  main.addEventListener("change", (e) => {
+    if (e.target.id !== "rt-chegada") return;
+    if (lerChegada(e.target.value)) roteiro.chegada = e.target.value;
+    else delete roteiro.chegada;
+    salvarRoteiro();
+    render();
+    focarVisivel("#rt-chegada");
   });
 
   main.addEventListener("input", (e) => {
@@ -4970,12 +5168,15 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     DESTINOS.filter((p) => CONTORNOS[p.codigo]).forEach((p) => {
       const c = CONTORNOS[p.codigo];
       const [k, x0, y0, e] = c.proj;
-      const n = c.d.replace(/[MZ]/g, " ").trim().split(/\s+/).map(Number);
-      const pts = [];
-      for (let i = 0; i + 1 < n.length; i += 2) pts.push([-(n[i + 1] / e + y0), (n[i] / e + x0) / k]);
-      geo[p.codigo] = pts;
+      // Cada "M…Z" é um anel (a Argentina tem o continente e a Terra do Fogo).
+      geo[p.codigo] = c.d.split("M").filter((t) => t.trim()).map((anel) => {
+        const n = anel.replace(/Z/g, " ").trim().split(/\s+/).map(Number);
+        const pts = [];
+        for (let i = 0; i + 1 < n.length; i += 2) pts.push([-(n[i + 1] / e + y0), (n[i] / e + x0) / k]);
+        return pts;
+      });
     });
-    const todos = Object.values(geo).flat();
+    const todos = Object.values(geo).flat(2);
     if (!todos.length) return null;
     const lons = todos.map((q) => q[1]), lats = todos.map((q) => q[0]);
     const minLon = Math.min(...lons), maxLon = Math.max(...lons), maxLat = Math.max(...lats), minLat = Math.min(...lats);
@@ -5001,7 +5202,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const cls = r.fui.has(g.lugar) ? "pt pt-fui" : r.quero.has(g.lugar) ? "pt pt-quero" : "pt";
         return `<circle class="${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${cls === "pt" ? 2.2 : 3.6}"/>`;
       }).join("");
-      const d = "M" + geo[cod].map((q) => proj(q).map((v) => v.toFixed(1)).join(" ")).join(" ") + "Z";
+      const d = geo[cod].map((anel) => "M" + anel.map((q) => proj(q).map((v) => v.toFixed(1)).join(" ")).join(" ") + "Z").join("");
       return `<g class="terr ${cod === escolhido ? "escolhido" : ""}" data-cod="${esc(cod)}" data-terr="${esc(cod)}"><path d="${d}"/>${pts}</g>`;
     }).join("");
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="atlas-mapa-legenda">${grupos}</svg>
@@ -5236,7 +5437,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa };
+  window.VIAJADOR_INTERNO = { CONTORNOS, BANDEIRAS, CORES_CONFETE, planoDoAtlas, destinosDoRodape, temGuia: () => temSecao.ia, secoes: () => ({ ...temSecao }), subabas, PILARES, rankingOnline, prep, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, alinharDias, lerChegada, rotuloData, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz, fraseDoQuizPara };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
