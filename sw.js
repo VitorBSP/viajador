@@ -2,15 +2,15 @@
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
 // app.js, styles.css e data/*.js vão com ?v=<versão>, igual ao index.html: assim um SW antigo não
 // tem a URL nova no cache e busca na rede, sem misturar HTML novo com JS velho durante a atualização.
-const VERSAO = "viajador-2.05"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-2.06"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
-  "styles.css?v=2.05",
-  "app.js?v=2.05",
-  "data/uy.js?v=2.05",
-  "data/rs.js?v=2.05",
-  "data/ar.js?v=2.05",
-  "data/sp.js?v=2.05",
+  "styles.css?v=2.06",
+  "app.js?v=2.06",
+  "data/uy.js?v=2.06",
+  "data/rs.js?v=2.06",
+  "data/ar.js?v=2.06",
+  "data/sp.js?v=2.06",
   "manifest.webmanifest",
   "privacidade.html",
   "icons/icon.svg",
@@ -97,6 +97,11 @@ const FOTOS = [
   "img/guia/sp-sobradao-do-porto-ubatuba.jpg", "img/guia/sp-theatro-pedro-ii.jpg",
   "img/arte/origem.jpg", "img/arte/ar-cabildo-buenos-aires.jpg", "img/arte/sp-pateo-do-collegio.jpg",
   "img/guia/hd/casapueblo.webp", "img/guia/hd/rambla.webp", "img/guia/hd/itaimbezinho.webp", "img/guia/hd/vale-dos-vinhedos.webp",
+  "img/guia/colonia.jpg", "img/guia/cabo-polonio.jpg", "img/guia/punta-del-diablo.jpg", "img/guia/santa-teresa-uy.jpg", "img/guia/cristo-obrero.jpg",
+  "img/guia/pittamiglio.jpg", "img/guia/museo-andes.jpg", "img/guia/palacio-taranco.jpg", "img/guia/mercado-agricola.jpg", "img/guia/faro-colonia.jpg",
+  "img/guia/real-san-carlos.jpg", "img/guia/fuerte-san-miguel.jpg", "img/guia/sao-joao-batista.jpg", "img/guia/catedral-sao-pedro-rg.jpg", "img/guia/rio-pardo.jpg",
+  "img/guia/catedral-passo-fundo.jpg", "img/guia/museu-ciencias-naturais.jpg", "img/guia/ilha-da-pintada.jpg", "img/guia/catedral-caxias.jpg", "img/guia/museu-gama-deca.jpg",
+  "img/guia/faro-la-paloma.jpg", "img/guia/itaara.jpg",
 ];
 async function guardarFotos(cache) {
   const LOTE = 10;
