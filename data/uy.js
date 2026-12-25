@@ -2128,7 +2128,7 @@ window.VIAJADOR.paises.uy = {
       historia: [
         "A construção começou em 1801, parou com as invasões inglesas de 1806 e só terminou em 1895.",
         "É neoclássica e virou catedral em 1966, com a criação da diocese. É Monumento Histórico Nacional.",
-        "Guarda uma imagem da Virgem do Carmo que veio do vapor Ciudad del Santander, naufragado perto da Isla de Lobos em 1829.",
+        "Guarda uma imagem da Virgem do Carmo que veio do vapor Ciudad de Santander, naufragado perto da Isla de Lobos em 1895.",
       ],
       reparar: "Dentro, procure o altar de Antonio Veiga e a Virgem do naufrágio.",
       fontes: [
@@ -2354,7 +2354,7 @@ window.VIAJADOR.paises.uy = {
       resumo: "Um complexo turístico do começo do século XX, com a única praça de touros do Rio da Prata.",
       historia: [
         "Foi dali que as tropas espanholas sitiaram a praça portuguesa de Colonia, em 1761.",
-        "No começo do século XX, o empresário argentino Nicolás Mihanovich criou ali um complexo com hotel-cassino, frontão de pelota, hipódromo e uma praça de touros, a única no Rio da Prata. Hoje está abandonado.",
+        "No começo do século XX, o empresário argentino Nicolás Mihanovich criou ali um complexo com hotel-cassino, frontão de pelota, hipódromo e uma praça de touros, a única no Rio da Prata. A praça ficou fechada por mais de um século e foi restaurada e reaberta em dezembro de 2021 como centro cultural.",
       ],
       reparar: "Repare na estrutura de ferro da praça de touros, trazida da França.",
       fontes: [{ titulo: "Wikipedia (es): Colonia del Sacramento", url: "https://es.wikipedia.org/wiki/Colonia_del_Sacramento" }],

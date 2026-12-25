@@ -2,13 +2,13 @@
 // Ao adicionar um país (data/<código>.js), inclua-o em NUCLEO e suba VERSAO.
 // app.js, styles.css e data/*.js vão com ?v=<versão>, igual ao index.html: assim um SW antigo não
 // tem a URL nova no cache e busca na rede, sem misturar HTML novo com JS velho durante a atualização.
-const VERSAO = "viajador-2.01"; // igual a VERSAO_APP, em app.js
+const VERSAO = "viajador-2.04"; // igual a VERSAO_APP, em app.js
 const NUCLEO = [
   "./",
-  "styles.css?v=2.01",
-  "app.js?v=2.01",
-  "data/uy.js?v=2.01",
-  "data/rs.js?v=2.01",
+  "styles.css?v=2.04",
+  "app.js?v=2.04",
+  "data/uy.js?v=2.04",
+  "data/rs.js?v=2.04",
   "manifest.webmanifest",
   "privacidade.html",
   "icons/icon.svg",
