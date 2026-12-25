@@ -1675,7 +1675,7 @@ window.VIAJADOR.paises.rs = {
       revisado: "2026-11",
       resumo: "O primeiro teatro do Rio Grande do Sul, de 1834, reaberto em 2026 depois de anos fechado.",
       historia: [
-        "Foi inaugurado em 2 de dezembro de 1834, no tempo das charqueadas, quando Pelotas era uma das cidades mais prósperas do Brasil. Foi o primeiro teatro do estado.",
+        "Foi inaugurado em 2 de dezembro de 1833 e aberto ao público em 1834, no tempo das charqueadas, quando Pelotas era uma das cidades mais prósperas do Brasil. Foi o primeiro teatro do estado.",
         "Interditado em 2010 por risco de desabamento, passou por reforma total entre 2013 e 2026. Reabriu em 7 de julho de 2026, no aniversário de 214 anos da cidade.",
       ],
       reparar: "Repare no telhado com beiral: o prédio é simples por fora, no estilo colonial da época.",
@@ -1703,7 +1703,7 @@ window.VIAJADOR.paises.rs = {
       resumo: "Banhados protegidos desde 1986, entre Rio Grande e Santa Vitória do Palmar.",
       historia: [
         "A estação foi criada em 21 de julho de 1986, com cerca de 10,9 mil hectares, e é administrada pelo ICMBio.",
-        "Cerca de 30% da área fica em Rio Grande e 70% em Santa Vitória do Palmar. Há anos se discute ampliá-la para quase 33 mil hectares.",
+        "Cerca de 30% da área fica em Rio Grande e 70% em Santa Vitória do Palmar. Em 2017, um decreto federal ampliou a área para 32.797 hectares.",
       ],
       reparar: "Na estrada que corta a estação, reduza: capivaras atravessam a pista.",
       fontes: [{ titulo: "Wikipédia: Estação Ecológica do Taim", url: "https://pt.wikipedia.org/wiki/Esta%C3%A7%C3%A3o_Ecol%C3%B3gica_do_Taim" }],
@@ -2397,9 +2397,9 @@ window.VIAJADOR.paises.rs = {
       lugar: "Jardim Paleobotânico de Mata",
       coords: [-29.5583, -54.4621],
       revisado: "2026-11",
-      resumo: "Uma reserva de troncos fossilizados, tombada pelo Iphan.",
+      resumo: "Uma reserva de troncos fossilizados, tombada pelo estado em 2018.",
       historia: [
-        "A reserva tem 36 mil m² e é tombada pelo Iphan. Os troncos de madeira fossilizada estão no mesmo lugar onde se formaram.",
+        "A reserva tem 36 mil m² e foi tombada pelo IPHAE, o instituto do patrimônio do estado, em 2018. Os troncos de madeira fossilizada estão no mesmo lugar onde se formaram.",
       ],
       reparar: "Encoste a mão num tronco: parece madeira, mas é pedra.",
       fontes: [{ titulo: "Wikipédia: Jardim Paleobotânico de Mata", url: "https://pt.wikipedia.org/wiki/Jardim_Paleobot%C3%A2nico_de_Mata" }],
