@@ -13,6 +13,7 @@
   /* Acento do território (UY por padrão; RS abaixo). Destino novo sem cor própria fica com o azul de ação. */
   --territorio: var(--action-text);
   --territorio-soft: var(--chip-active-bg);
+  --territorio-txt: #FFFFFF; /* texto sobre --territorio: branco no claro, tinta no escuro (AA nos 4 destinos) */
   --success: #1F5B3E;
   --success-bg: #E3F3EA;
   --chip-active-bg: #E6EEFB;
@@ -60,6 +61,9 @@
 }
 :root[data-pais="uy"] { --territorio: #2F6E96; --territorio-soft: #E7F1F7; }
 :root[data-pais="rs"] { --territorio: #2E5D40; --territorio-soft: #E4EFE8; }
+/* Argentina: marrom do Sol de Maio (o celeste já é do Uruguai). São Paulo: vermelho do cantão. Texto branco passa AA. */
+:root[data-pais="ar"] { --territorio: #85340A; --territorio-soft: #FBEEDF; }
+:root[data-pais="sp"] { --territorio: #B0101C; --territorio-soft: #FBE7E8; }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg-primary: #0C0E13;
@@ -81,6 +85,7 @@
     --sol-claro: #2A2414;
     --borda-btn: #6f7c91;
     --acento-txt: #0C0E13;
+    --territorio-txt: #0C0E13;
     --sombra: 0 1px 2px rgba(0, 0, 0, .3);
     --turno-manha: #ffc445; --turno-manha-txt: #162032;
     --turno-tarde: #ff8f5a; --turno-tarde-txt: #162032;
@@ -89,6 +94,8 @@
   }
   :root[data-pais="uy"] { --territorio: #87BFE0; --territorio-soft: #172738; }
   :root[data-pais="rs"] { --territorio: #7BC99A; --territorio-soft: #142B20; }
+  :root[data-pais="ar"] { --territorio: #F2B66B; --territorio-soft: #2C1E10; }
+  :root[data-pais="sp"] { --territorio: #FF8F96; --territorio-soft: #301619; }
 }
 
 * { box-sizing: border-box; }
@@ -369,6 +376,8 @@ mark { background: #ffe08a; color: #1b2433; border-radius: 3px; padding: 0 1px; 
 .nivel-futebol { --cor-nivel: #2e8b3d; }
 .quiz-topo { display: flex; align-items: center; gap: 10px; }
 .quiz-topo .selo { width: 44px; height: 44px; }
+.selo-emoji { display: grid; place-items: center; background: var(--celeste-claro); font-size: 30px; line-height: 1; }
+.quiz-topo .selo-emoji { font-size: 24px; }
 .quiz-topo p { margin: 0; line-height: 1.3; }
 .quiz-topo .suave { font-size: 14px; color: var(--suave); }
 .quiz-placar { margin-left: auto !important; text-align: right; font-size: 14px; color: var(--suave); }
@@ -556,7 +565,8 @@ body:has(.ficha-pe) .aviso { bottom: 96px; }
 
 /* Atlas (P02-A): sheet embaixo no celular; no PC, mapa e lista lado a lado. */
 dialog.atlas {
-  --uy: #2F6E96; --uy-soft: #E7F1F7; --rs: #2E5D40; --rs-soft: #E4EFE8; --sel-bg: var(--brand-passaporte); --sel-fg: #fff;
+  --uy: #2F6E96; --uy-soft: #E7F1F7; --rs: #2E5D40; --rs-soft: #E4EFE8;
+  --ar: #85340A; --ar-soft: #FBEEDF; --sp: #B0101C; --sp-soft: #FBE7E8; --sel-bg: var(--brand-passaporte); --sel-fg: #fff;
   width: min(920px, calc(100vw - 32px)); max-width: none; max-height: min(720px, calc(100dvh - 32px));
   padding: 0; border: 1px solid var(--linha); border-radius: 24px; overflow: hidden;
   background: var(--cartao); color: var(--texto); box-shadow: var(--shadow-float);
@@ -566,7 +576,7 @@ dialog.atlas[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto
 @starting-style { dialog.atlas[open] { opacity: 0; transform: translateY(12px); } }
 dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 @media (prefers-color-scheme: dark) {
-  dialog.atlas { --uy: #87BFE0; --uy-soft: #172738; --rs: #7BC99A; --rs-soft: #142B20; --sel-bg: var(--brand-dourado); --sel-fg: #101B29; }
+  dialog.atlas { --uy: #87BFE0; --uy-soft: #172738; --rs: #7BC99A; --rs-soft: #142B20; --ar: #F2B66B; --ar-soft: #2C1E10; --sp: #FF8F96; --sp-soft: #301619; --sel-bg: var(--brand-dourado); --sel-fg: #101B29; }
 }
 @media (max-width: 767px) {
   dialog.atlas { width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
@@ -591,6 +601,8 @@ dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 .terr { --c: var(--action-text); --cs: var(--chip-active-bg); cursor: pointer; opacity: .5; transition: opacity var(--dur) var(--ease); }
 .terr[data-cod="uy"], .destino[data-cod="uy"] { --c: var(--uy); --cs: var(--uy-soft); }
 .terr[data-cod="rs"], .destino[data-cod="rs"] { --c: var(--rs); --cs: var(--rs-soft); }
+.terr[data-cod="ar"], .destino[data-cod="ar"] { --c: var(--ar); --cs: var(--ar-soft); }
+.terr[data-cod="sp"], .destino[data-cod="sp"] { --c: var(--sp); --cs: var(--sp-soft); }
 .terr path { fill: transparent; stroke: var(--c); stroke-width: 1.4; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; transition: fill var(--dur) var(--ease); }
 .terr .pt { fill: var(--c); opacity: .35; }
 .terr:hover path { fill: var(--cs); }
@@ -763,7 +775,7 @@ dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 .al .btn-sec:hover, .dlg-comp .btn-sec:hover { border-color: var(--brand-passaporte); }
 .al .btn-sec:active { transform: scale(.97); }
 .al .btn-sec .ico { width: 17px; height: 17px; }
-.al .btn-sec.ativo-fui { background: var(--territorio); border-color: var(--territorio); color: #FFFFFF; }
+.al .btn-sec.ativo-fui { background: var(--territorio); border-color: var(--territorio); color: var(--territorio-txt); }
 @media (prefers-color-scheme: dark) { .al .btn-sec.ativo-fui { color: #0C0E13; } }
 .al .btn-sec.ativo-fui .ico { width: 20px; height: 20px; stroke-width: 2.4; }
 .al .btn-sec[aria-busy="true"], .dlg-comp [aria-busy="true"] { opacity: .6; cursor: progress; }
@@ -781,7 +793,7 @@ dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 
 /* GPS: só sugere; marcar continua à mão */
 .al .perto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 12px 12px 14px; border-radius: 16px; background: var(--territorio-soft); border: 1px solid color-mix(in srgb, var(--territorio) 30%, transparent); }
-.al .perto-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--territorio); color: #FFFFFF; }
+.al .perto-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--territorio); color: var(--territorio-txt); }
 @media (prefers-color-scheme: dark) { .al .perto-ico { color: #0C0E13; } }
 .al .perto-ico .ico { width: 20px; height: 20px; }
 .al .perto p { margin: 0; display: grid; gap: 2px; }
@@ -830,7 +842,7 @@ dialog.atlas::backdrop { background: rgba(10, 17, 30, .6); }
 .al .selo-ouro { position: absolute; top: 14px; right: 14px; margin: 0; display: grid; place-content: center; text-align: center; width: 72px; height: 72px; border-radius: 50%; background: var(--brand-dourado); color: #101B29; line-height: 1.05; transform: rotate(10deg); box-shadow: 0 0 0 4px rgba(255, 255, 255, .22), 0 4px 10px rgba(0, 0, 0, .3); }
 .al .selo-ouro strong { font-family: var(--font-serif); font-size: var(--text-heading); font-weight: 600; font-variant-numeric: tabular-nums; }
 .al .selo-ouro span { font-size: var(--text-sm); font-weight: 600; }
-.al .mapa-album { display: block; width: min(200px, 54vw); height: auto; overflow: visible; }
+.al .mapa-album { display: block; width: min(200px, 54vw); height: auto; max-height: 340px; overflow: visible; }
 .al .mapa-sombra { fill: rgba(0, 0, 0, .35); transform: translate(4px, 6px); }
 .al .mapa-fundo { fill: #FFFFFF; opacity: .22; }
 .al .mapa-borda { fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linejoin: round; }
