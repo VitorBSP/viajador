@@ -180,7 +180,7 @@ describe("roteiro: data de chegada (#158)", () => {
       const i = diaDe(r, PARQUE);
       if (i < 0) continue;
       const falta = r.semDia.find((z) => z.x.l.nome === PARQUE);
-      assert.ok(r.agenda[i].data.getUTCDay() === 0 || (falta && falta.motivo !== "sem-dia"), `${chegada}: dia ${i}`);
+      assert.ok(r.agenda[i].data.getUTCDay() === 0 || (falta && falta.motivo === "sem-troca"), `${chegada}: dia ${i}`);
     }
   });
 

@@ -781,8 +781,8 @@
   const rotuloData = (d) => `${DIA_CURTO[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   // #158: com a data de chegada, o lugar que só funciona num dia da semana vai para o dia da viagem que cai nele.
   // Troca dias inteiros, só entre dias da mesma cidade, seguidos e sem estrada, para o caminho continuar o mesmo.
-  // O que não acha o dia certo vai para `semDia` ("sem-dia": a viagem não pega esse dia; "outra-cidade": pega,
-  // mas a pessoa está em outra cidade). Cada dia da agenda ganha `data`.
+  // O que não acha o dia certo vai para `semDia` ("sem-dia": a viagem não pega esse dia; "sem-troca": pega, mas
+  // nesse dia a pessoa está em outra cidade ou na estrada). Cada dia da agenda ganha `data`.
   function alinharDias(agenda, chegada) {
     const d0 = lerChegada(chegada);
     if (!d0) return { agenda, semDia: [] };
@@ -804,7 +804,7 @@
       };
       const j = presos.has(i) ? -1 : ag.findIndex((_, k) => semana(k) === s && !presos.has(k) && juntos(k));
       if (j < 0) {
-        semDia.push({ x, dia: s, motivo: ag.some((_, k) => semana(k) === s) ? "outra-cidade" : "sem-dia" });
+        semDia.push({ x, dia: s, motivo: ag.some((_, k) => semana(k) === s) ? "sem-troca" : "sem-dia" });
         continue;
       }
       [ag[i], ag[j]] = [ag[j], ag[i]];
@@ -2590,7 +2590,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         if (!falta) return `Dia certo: cai ${nome === "domingo" || nome === "sábado" ? "num" : "numa"} ${nome}.`;
         const b = y.l.alternativa ? ` Plano B: ${y.l.alternativa}.` : "";
         const masc = nome === "domingo" || nome === "sábado";
-        return falta.motivo === "sem-dia" ? `Sua viagem não pega ${nome}.${b}` : `${masc ? "O" : "A"} ${nome} da viagem cai em outra ${semTraducao ? "região" : "cidade"}.${b}`;
+        return falta.motivo === "sem-dia" ? `Sua viagem não pega ${nome}.${b}` : `Não coube ${masc ? "no" : "na"} ${nome} da viagem.${b}`;
       };
       const parada = (x, dia) => {
         const l = x.y.l;
