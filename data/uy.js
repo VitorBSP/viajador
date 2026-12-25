@@ -10,6 +10,10 @@ window.VIAJADOR.paises.uy = {
   bandeira: "🇺🇾",
   // GuIA ligado (supabase/functions/guia tem a persona do Uruguai).
   ia: true,
+  // Ranking geral do Quiz (supabase/ranking.sql). A tabela não tem coluna de país, então só um país pode ter.
+  ranking: true,
+  // Frase do resultado do Quiz: acertou tudo, acertou metade ou mais, acertou menos.
+  frasesQuiz: ["Perfeito. Pode pedir a cidadania.", "Bien ahí! Mandou bem.", "Tranqui: a seção de História ajuda."],
   voz: ["es-UY", "es-AR", "es-419", "es-ES", "es"],
   cidades: ["Montevidéu", "Punta del Este", "Arredores de Punta", "Piriápolis", "Colonia del Sacramento", "Costa de Rocha"],
   // Conversor offline: taxaPadrao é só referência inicial (1 R$ em moeda local); o viajante ajusta pela taxa da viagem.

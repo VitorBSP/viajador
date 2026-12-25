@@ -3398,6 +3398,9 @@ window.VIAJADOR.paises.rs = {
   ],
   // GuIA Turístico: o app mostra a aba só em países com `ia: true`; as instruções ficam em supabase/functions/guia.
   ia: true,
+  frasesQuiz: ["Perfeito. Já pode tomar chimarrão na roda.", "Bah, mandou bem!", "Sem pressa: a seção de História ajuda."],
+  // Como chamar as "cidades" nos cartões do álbum: aqui são as 8 regiões.
+  rotuloCidades: ["região", "regiões"],
   sugestoesIA: [
     "O que tem de interessante perto de mim?",
     "O que significa \"capaz\" e \"bah\"?",

@@ -2213,3 +2213,9 @@ button.fl-btn:hover { background: var(--bg-secondary); }
 .fl-solta-acoes .fl-salvar.on { border-color: transparent; }
 .fl-solta-extra { display: grid; gap: 6px; padding: 0 4px 12px; margin-top: -4px; }
 .fl-solta .fl-btn { min-height: 56px; }
+
+/* Roteiro · data de chegada (#158): mesma faixa discreta das cidades, com o seletor de data do sistema. */
+.rt-chegada { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.rt-data input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border-sutil); border-radius: 999px; background: none;
+  font: inherit; font-size: var(--text-sm); color: var(--text-primary); color-scheme: light dark; }
+.rt-data input:focus-visible { outline: 2px solid var(--action-text); outline-offset: 2px; }

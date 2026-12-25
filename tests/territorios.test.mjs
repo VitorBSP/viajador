@@ -111,7 +111,8 @@ describe("territórios do Atlas (ar, sp)", () => {
     test(`${codigo}: GuIA escondido (sem aba, atalho, chamada nem rota #/ia)`, () => {
       const app = carregarApp(codigo);
       assert.equal(app.temGuia(), false);
-      assert.ok(!app.PAISES_COM_GUIA.includes(codigo));
+      assert.notEqual(app.dados.ia, true, "dados sem ia: true (o validar.py recusa sem persona)");
+      assert.equal(app.rankingOnline(), false, "ranking geral só no país com ranking: true");
       for (const hash of telasDoGuia(codigo)) {
         const html = carregarApp(codigo, {}, hash).htmlDe("#conteudo");
         assert.ok(html.length > 0, `nada desenhado em ${hash}`);

@@ -384,11 +384,17 @@ describe("Quiz · frase do resultado", () => {
   });
   test("outro território em português (ex.: SP): pt-BR neutro, sem gauchismo nem espanhol", () => {
     for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
-      const f = uy.fraseDoQuizPara("sp", true, a, t);
+      const f = uy.fraseDoQuizPara({ codigo: "sp" }, a, t);
       assert.doesNotMatch(f, /bah|chimarr|tchê|bien|ahí|tranqui|cidadania|[¡¿]/i, f);
     }
-    assert.equal(uy.fraseDoQuizPara("sp", true, 10, 10), "Perfeito. Acertou tudo.");
+    assert.equal(uy.fraseDoQuizPara({ codigo: "sp" }, 10, 10), "Perfeito. Acertou tudo.");
     assert.equal(rs.fraseDoQuiz(6, 10), "Bah, mandou bem!");
+  });
+
+  test("destino em espanhol sem frasesQuiz (ex.: AR): nada de cidadania uruguaia", () => {
+    for (const [a, t] of [[10, 10], [6, 10], [2, 10]]) {
+      assert.doesNotMatch(uy.fraseDoQuizPara({ codigo: "ar", voz: ["es-AR"] }, a, t), /cidadania|bien ahí|tranqui/i);
+    }
   });
 
   test("UY: os textos de sempre continuam", () => {

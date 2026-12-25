@@ -28,7 +28,8 @@ function elemento() {
 export const ARQUIVOS_PAISES = [...ler("index.html").matchAll(/<script src="(data\/[a-z]{2}\.js)(?:\?v=[^"]*)?"><\/script>/g)].map((m) => m[1]);
 
 // `hash` escolhe a tela desenhada ao iniciar (ex.: "#/historia"), para testar o render de cada aba.
-export function carregarApp(pais, armazenado = {}, hash = "#/") {
+// `extras`: código JS rodado depois dos dados e antes do app (ex.: um território de teste montado a partir de outro).
+export function carregarApp(pais, armazenado = {}, hash = "#/", extras = []) {
   const guardado = new Map(Object.entries({ "viajador:pais": pais, ...armazenado }));
   const armazenamento = {
     getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
@@ -53,7 +54,9 @@ export function carregarApp(pais, armazenado = {}, hash = "#/") {
   janela.window = janela;
   janela.self = janela;
   const contexto = vm.createContext(janela);
-  for (const arq of [...ARQUIVOS_PAISES, "app.js"]) vm.runInContext(ler(arq), contexto, { filename: arq });
+  for (const arq of ARQUIVOS_PAISES) vm.runInContext(ler(arq), contexto, { filename: arq });
+  extras.forEach((js, i) => vm.runInContext(js, contexto, { filename: `extra-${i}.js` }));
+  vm.runInContext(ler("app.js"), contexto, { filename: "app.js" });
   const interno = janela.VIAJADOR_INTERNO;
   if (!interno) throw new Error("app.js não expôs window.VIAJADOR_INTERNO");
   const htmlDe = (sel) => (porSeletor.has(sel) ? porSeletor.get(sel).innerHTML : "");

@@ -52,10 +52,9 @@
   const VERSAO_APP = "2.05";
   const SUPABASE = window.VIAJADOR_SUPABASE || {};
   const supabaseOnline = () => Boolean(SUPABASE.url && SUPABASE.chave);
-  // A tabela em supabase/ranking.sql só aceita os níveis do Uruguai; os outros países ficam com o ranking do aparelho.
-  const rankingOnline = () => supabaseOnline() && pais.codigo === "uy";
-  // Países com persona própria em supabase/functions/guia (hoje: Uruguai e RS).
-  const PAISES_COM_GUIA = ["uy", "rs"];
+  // Ranking geral só no país com `ranking: true` nos dados; os outros ficam com o ranking do aparelho.
+  // O validar.py garante que os níveis cabem em supabase/ranking.sql e que só um país liga o ranking.
+  const rankingOnline = () => supabaseOnline() && pais.ranking === true;
   const TAM_RANKING = 10;
   const ESCALAS = [0.75, 1, 1.25, 1.5, 1.85];
   // Atalhos da tela inicial. O país pode trazer os seus em `rapidas` (com o `es` exato da frase);
@@ -592,9 +591,9 @@
     conversor: Boolean(pais.moeda),
     dicas: pais.pronuncia.length > 0,
     roteiro: pais.lugares.some((c) => c.itens.some((l) => l.prioridade)),
-    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`
-    // e o servidor já tem persona para ele (PAISES_COM_GUIA). Em AR e SP fica escondido até as personas do #146.
-    ia: pais.ia === true && PAISES_COM_GUIA.includes(pais.codigo),
+    // O GuIA (supabase/functions/guia) escolhe a persona pelo código do país; só aparece onde o país tem `ia: true`.
+    // O validar.py recusa `ia: true` em país sem persona no servidor (AR e SP esperam as personas do #146).
+    ia: pais.ia === true,
   };
   // Pode perguntar ao servidor: país com persona e Supabase configurado. Mesmo molde de rankingOnline.
   const guiaOnline = () => supabaseOnline() && temSecao.ia;
@@ -762,6 +761,58 @@
     const achado = REGEX_DIAS.find(([re]) => re.test(texto || ""));
     return achado ? `Encaixe este ${achado[1]}.` : "";
   }
+  // Dia da semana que a dica pede (0 = domingo … 6 = sábado), pela mesma regra do diaCerto; null se não pede.
+  const NUM_DIA = { domingo: 0, segunda: 1, terça: 2, quarta: 3, quinta: 4, sexta: 5, sábado: 6 };
+  const NOMES_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const DIA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  function diaDaSemanaDe(texto) {
+    const i = REGEX_DIAS.findIndex(([re]) => re.test(texto || ""));
+    return i < 0 ? null : NUM_DIA[DIAS_SEMANA[i][0]];
+  }
+  // Data de chegada "AAAA-MM-DD" válida, ou null. A conta é em UTC: o fuso do aparelho não muda o dia da semana.
+  function lerChegada(txt) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt || "");
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) ? d : null;
+  }
+  const dataMais = (d, n) => new Date(d.getTime() + n * 86400000);
+  // "sáb 13/12"
+  const rotuloData = (d) => `${DIA_CURTO[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  // #158: com a data de chegada, o lugar que só funciona num dia da semana vai para o dia da viagem que cai nele.
+  // Troca dias inteiros, só entre dias da mesma cidade, seguidos e sem estrada, para o caminho continuar o mesmo.
+  // O que não acha o dia certo vai para `semDia` ("sem-dia": a viagem não pega esse dia; "outra-cidade": pega,
+  // mas a pessoa está em outra cidade). Cada dia da agenda ganha `data`.
+  function alinharDias(agenda, chegada) {
+    const d0 = lerChegada(chegada);
+    if (!d0) return { agenda, semDia: [] };
+    const ag = [...agenda];
+    const semana = (i) => dataMais(d0, i).getUTCDay();
+    const temEstrada = (dia) => dia.naEstrada || dia.some((tu) => tu.itens.some((y) => y.estrada || y.estradaSegue));
+    const lugares = (dia) => dia.flatMap((tu) => tu.itens).filter((y) => y.l);
+    const pedidos = [];
+    ag.forEach((dia) => lugares(dia).forEach((x) => { const s = diaDaSemanaDe(x.l.dica); if (s !== null) pedidos.push([x, s]); }));
+    const presos = new Set();
+    const semDia = [];
+    for (const [x, s] of pedidos) {
+      const i = ag.findIndex((dia) => lugares(dia).includes(x));
+      if (semana(i) === s) { presos.add(i); continue; }
+      const juntos = (k) => {
+        const [lo, hi] = i < k ? [i, k] : [k, i];
+        for (let n = lo; n <= hi; n++) if (ag[n].cidade !== ag[i].cidade || temEstrada(ag[n])) return false;
+        return true;
+      };
+      const j = presos.has(i) ? -1 : ag.findIndex((_, k) => semana(k) === s && !presos.has(k) && juntos(k));
+      if (j < 0) {
+        semDia.push({ x, dia: s, motivo: ag.some((_, k) => semana(k) === s) ? "outra-cidade" : "sem-dia" });
+        continue;
+      }
+      [ag[i], ag[j]] = [ag[j], ag[i]];
+      presos.add(j);
+    }
+    ag.forEach((dia, i) => { dia.data = dataMais(d0, i); });
+    return { agenda: ag, semDia };
+  }
   // `tirados`: lugares que a pessoa tirou do automático. `detalhes`: tudo aberto. `salvos`: Meus roteiros.
   // `trocas`: [{ de, para }] escolhidas pela pessoa no automático.
   let roteiro = { cidades: [], dias: 3, modo: "auto", tirados: [], trocas: [], detalhes: false, salvos: [] };
@@ -810,10 +861,12 @@
   try { roteiro = { ...roteiro, ...JSON.parse(localStorage.getItem(CHAVE_ROTEIRO)) }; } catch (e) {}
   const salvarRoteiro = () => { try { localStorage.setItem(CHAVE_ROTEIRO, JSON.stringify(roteiro)); } catch (e) {} };
   // O que define um roteiro salvo: dois iguais nestes campos são o mesmo roteiro.
-  const escolhaRoteiro = () => modoMeu()
+  // A data de chegada (#158) só entra quando existe: os roteiros salvos antes dela continuam iguais a si mesmos.
+  const comChegada = (o) => (lerChegada(roteiro.chegada) ? { ...o, chegada: roteiro.chegada } : o);
+  const escolhaRoteiro = () => comChegada(modoMeu()
     ? { modo: "meu", dias: roteiro.dias, limite: roteiro.limite === undefined ? 0.25 : roteiro.limite, lugares: [...queroIr].sort() }
     : { modo: "auto", dias: roteiro.dias, cidades: pais.cidades.filter((c) => roteiro.cidades.includes(c)), tirados: [...(roteiro.tirados || [])].sort(),
-      trocas: [...(roteiro.trocas || [])].map((x) => `${x.de}>${x.para}`).sort() };
+      trocas: [...(roteiro.trocas || [])].map((x) => `${x.de}>${x.para}`).sort() });
   const mesmaEscolha = (a, b) => JSON.stringify({ ...a, nome: 0, em: 0 }) === JSON.stringify({ ...b, nome: 0, em: 0 });
 
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -861,7 +914,8 @@
   // `podeTirarObrig`: no "Do meu jeito", o limite tira pelo maior desvio, sem olhar a prioridade.
   // No automático, sai primeiro o recomendado; o obrigatório só sai se ainda passar do limite.
   // `forcar`: lugares que a pessoa escolheu numa troca; entram na frente, como os obrigatórios.
-  function montarRoteiro(cidades, dias, { so = null, sem = null, forcar = null, limiteEstrada = null, podeTirarObrig = false } = {}) {
+  // `chegada`: data "AAAA-MM-DD" do primeiro dia (#158); sem ela, o roteiro não tem datas.
+  function montarRoteiro(cidades, dias, { so = null, sem = null, forcar = null, limiteEstrada = null, podeTirarObrig = false, chegada = null } = {}) {
     let grupos = pais.lugares.filter((c) => cidades.includes(c.cidade)).map((c) => ({
       cidade: c.cidade,
       itens: c.itens.filter((l) => (!so || so.has(l.nome)) && !(sem && sem.has(l.nome))).map((l) => ({
@@ -1030,7 +1084,8 @@
     r.fora.forEach((x) => escolhidos.delete(x));
     const faltam = obrig.filter((x) => !escolhidos.has(x));
     const sobras = grupos.flatMap((g) => g.itens.filter((x) => !x.obrig && !escolhidos.has(x)));
-    return { agenda: r.agenda, faltam, sobras, escolhidos, longe, estrada: conta };
+    const alinhado = alinharDias(r.agenda, chegada);
+    return { agenda: alinhado.agenda, semDia: alinhado.semDia, faltam, sobras, escolhidos, longe, estrada: conta };
   }
   // Para o aviso "Não cabe todo o obrigatório" do automático: refaz o roteiro com as mesmas escolhas e mais dias,
   // até DIAS_MAX, e diz com quantos dias os lugares avisados entram sem mentir um número menor que o escolhido.
@@ -1462,17 +1517,13 @@
   const pessoas = (itens) => `<div class="tabela">${itens.map((p) => `
     <div class="item pessoa">${fotoPessoa(p.nome) ? `<img class="retrato" src="${fotoPessoa(p.nome)}" alt="${esc(p.nome)}" loading="lazy">` : ""}<div><h3>${esc(p.nome)}</h3><p class="ponto-dist">${p.area ? `${esc(p.area)} · ` : ""}${esc(p.origem)}</p><p class="suave">${esc(p.texto)}</p></div></div>`).join("")}</div>`;
   // Resultado do quiz: no RS o viajante já é brasileiro e a UI não tem espanhol (regra 6 do CLAUDE.md).
-  // Frases gaúchas só no RS; outro território em português (ex.: SP) usa pt-BR neutro.
-  const FRASES_QUIZ = {
-    uy: ["Perfeito. Pode pedir a cidadania.", "Bien ahí! Mandou bem.", "Tranqui: a seção de História ajuda."],
-    rs: ["Perfeito. Já pode tomar chimarrão na roda.", "Bah, mandou bem!", "Sem pressa: a seção de História ajuda."],
-    pt: ["Perfeito. Acertou tudo.", "Mandou bem!", "Sem pressa: a seção de História ajuda."],
-  };
-  const fraseDoQuizPara = (codigo, emPortugues, acertos, total) => {
-    const f = FRASES_QUIZ[codigo] || (emPortugues ? FRASES_QUIZ.pt : FRASES_QUIZ.uy);
+  // As frases com sotaque local vêm do país (`frasesQuiz`); sem elas, português neutro, que serve em qualquer destino.
+  const FRASES_QUIZ_NEUTRAS = ["Perfeito. Acertou tudo.", "Mandou bem!", "Sem pressa: a seção de História ajuda."];
+  const fraseDoQuizPara = (p, acertos, total) => {
+    const f = p.frasesQuiz || FRASES_QUIZ_NEUTRAS;
     return acertos === total ? f[0] : acertos >= total / 2 ? f[1] : f[2];
   };
-  const fraseDoQuiz = (acertos, total) => fraseDoQuizPara(pais.codigo, semTraducao, acertos, total);
+  const fraseDoQuiz = (acertos, total) => fraseDoQuizPara(pais, acertos, total);
   // nivel 2 quando os cartões vêm logo depois do h1 (ordem dos títulos); o visual é o mesmo do h3.
   const cartoes = (itens, nivel = 3) => `<div class="tabela">${itens.map((c) => `<div class="item"><h${nivel}>${esc(c.titulo)}</h${nivel}><p class="suave">${esc(c.texto)}</p></div>`).join("")}</div>`;
   const secao = (titulo, itens, html) => (itens.length ? `<h2>${titulo}</h2>${html(itens)}` : "");
@@ -2379,8 +2430,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         sem: new Set([...fui, ...tirados, ...trocas.map((x) => x.de)]), forcar: new Set(trocas.map((x) => x.para)), limiteEstrada: limite,
       };
       const r = meu
-        ? (meus.size ? montarRoteiro(pais.cidades, roteiro.dias, { so: meus, limiteEstrada: limite, podeTirarObrig: true }) : null)
-        : (cidades.length ? montarRoteiro(cidades, roteiro.dias, opcoesAuto) : null);
+        ? (meus.size ? montarRoteiro(pais.cidades, roteiro.dias, { so: meus, limiteEstrada: limite, podeTirarObrig: true, chegada: roteiro.chegada }) : null)
+        : (cidades.length ? montarRoteiro(cidades, roteiro.dias, { ...opcoesAuto, chegada: roteiro.chegada }) : null);
       const visitados = meu ? 0 : pais.lugares.filter((c) => cidades.includes(c.cidade)).reduce((s, c) => s + c.itens.filter((l) => fui.has(l.nome)).length, 0);
       const naoCouberam = meu && r ? [...r.faltam, ...r.sobras] : [];
       let diasPrecisos = roteiro.dias;
@@ -2499,7 +2550,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           } else if (!itens.length) extra = { tipo: "livre" };
           return { id: tu.id, rotulo: TURNOS[j][1], itens, extra };
         });
-        return { i, onde, turnos, paradas, minEstrada, vazio: !onde.length && dia.every((tu) => !tu.itens.length) };
+        return { i, data: dia.data || null, onde, turnos, paradas, minEstrada, vazio: !onde.length && dia.every((tu) => !tu.itens.length) };
       }).filter((d) => !d.vazio) : [];
       // Trilha do dia, recolhida: as paradas desenhadas pelas coordenadas do guia (sem mapa externo, funciona offline).
       // Trechos depois de estrada ficam tracejados; o número de cada ponto é o mesmo da parada na linha do tempo.
@@ -2530,6 +2581,17 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
             </figure>
           </details>`;
       };
+      // Aviso de dia da semana (#158). Sem data: "Encaixe este num domingo.". Com data: se caiu no dia certo ou não.
+      const avisoDia = (y) => {
+        const base = diaCerto(y.l.dica);
+        if (!base || !r || !r.agenda.length || !r.agenda[0].data) return base;
+        const falta = (r.semDia || []).find((z) => z.x === y);
+        const nome = NOMES_DIA[diaDaSemanaDe(y.l.dica)];
+        if (!falta) return `Dia certo: cai ${nome === "domingo" || nome === "sábado" ? "num" : "numa"} ${nome}.`;
+        const b = y.l.alternativa ? ` Plano B: ${y.l.alternativa}.` : "";
+        const masc = nome === "domingo" || nome === "sábado";
+        return falta.motivo === "sem-dia" ? `Sua viagem não pega ${nome}.${b}` : `${masc ? "O" : "A"} ${nome} da viagem cai em outra ${semTraducao ? "região" : "cidade"}.${b}`;
+      };
       const parada = (x, dia) => {
         const l = x.y.l;
         const id = `rtp-${dia.i}-${x.n}`;
@@ -2537,7 +2599,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         const foto = fotoDoLugar(l);
         const g = fichaDe(l);
         const obrig = l.prioridade === "obrigatorio";
-        const certo = diaCerto(l.dica);
+        const certo = avisoDia(x.y);
         const feita = Boolean(jaFui[l.nome]);
         return `<li class="rt-parada ${obrig ? "obrig" : ""} ${feita ? "feita" : ""}">
             <span class="rt-num" aria-hidden="true">${feita ? ico("check") : x.n}</span>
@@ -2590,7 +2652,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
         }
         const l = prox.y.l;
         const f = fotoDoLugar(l);
-        const certo = diaCerto(l.dica);
+        const certo = avisoDia(prox.y);
         const rot = TURNOS.find((t) => t[0] === prox.turno);
         const antes = estradaAntes(dia, prox);
         return `<article class="rt-destaque" aria-labelledby="rt-dest-${dia.i}">
@@ -2608,13 +2670,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </article>`;
       };
       const diaHtml = (dia) => `<section class="rt-dia" id="rt-dia-${dia.i}" aria-labelledby="rt-dia-${dia.i}-t">
-          <div class="rt-dia-titulo"><h2 id="rt-dia-${dia.i}-t" tabindex="-1">Dia ${dia.i + 1}</h2><span>${dia.onde.map(esc).join(" → ")}${dia.paradas.length ? ` · ${plural(dia.paradas.length, "parada", "paradas")}` : ""}${dia.minEstrada ? ` · ${formatarTempo(dia.minEstrada)} de estrada` : ""}</span></div>
+          <div class="rt-dia-titulo"><h2 id="rt-dia-${dia.i}-t" tabindex="-1">Dia ${dia.i + 1}${dia.data ? ` · ${rotuloData(dia.data)}` : ""}</h2><span>${dia.onde.map(esc).join(" → ")}${dia.paradas.length ? ` · ${plural(dia.paradas.length, "parada", "paradas")}` : ""}${dia.minEstrada ? ` · ${formatarTempo(dia.minEstrada)} de estrada` : ""}</span></div>
           ${destaque(dia)}
           ${dia.turnos.map((tu) => `<div class="rt-turno"><h3>${ico(tu.id)}${tu.rotulo}</h3><ol class="rt-linha">${tu.itens.map((it) => item(it, dia)).join("")}${extra(tu.extra)}</ol></div>`).join("")}
           ${trilhaDoDia(dia)}
         </section>`;
       const diasNav = diasR.length > 1 ? `<nav class="rt-dias-nav" aria-label="Dias do roteiro"><ul>${diasR.map((dia, k) => `<li><button type="button" class="rt-dia-chip" data-acao="rt-ir-dia" data-dia="${dia.i}" ${k === 0 ? 'aria-current="true"' : ""}>
-          <strong>Dia ${dia.i + 1}${dia.paradas.some((x) => diaCerto(x.y.l.dica)) ? `${ico("calendario")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.onde[dia.onde.length - 1] || "")}</span>
+          <strong>Dia ${dia.i + 1}${dia.data ? ` · ${rotuloData(dia.data)}` : ""}${dia.paradas.some((x) => diaCerto(x.y.l.dica)) ? `${ico("calendario")}<span class="sr">, tem lugar que só abre em certo dia</span>` : ""}</strong><span>${esc(dia.onde[dia.onde.length - 1] || "")}</span>
         </button></li>`).join("")}</ul></nav>` : "";
       // Escolhas sempre à vista e discretas: o modo em abas de texto, os dias num passo e uma faixa com as cidades
       // (ou o limite de estrada). No PC, o passo de dias vai grande para a lateral.
@@ -2641,6 +2703,11 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
           </div>
           <div class="rt-faixa">${faixa}</div>
           ${menu}
+          <div class="rt-chegada" role="group" aria-labelledby="rt-chegada-rot">
+            <span class="rt-faixa-rot" id="rt-chegada-rot">Quando você chega?</span>
+            <button type="button" class="rt-chip" data-acao="rt-sem-data" aria-pressed="${!lerChegada(roteiro.chegada)}">Ainda não sei</button>
+            <label class="rt-data"><span class="sr">Data de chegada</span><input id="rt-chegada" type="date" value="${lerChegada(roteiro.chegada) ? esc(roteiro.chegada) : ""}"></label>
+          </div>
           ${meuVazio ? `<p class="rt-nota">Nenhum lugar marcado com Quero ir. Enquanto isso, vale o automático. Marque em <a href="#/guia">Explorar</a>.</p>` : ""}
         </div>`;
       // Resumo no estilo Revista de Bordo: 4 números. O cálculo da estrada fica numa nota no fim da lista.
@@ -3257,7 +3324,6 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   const SERIF_C = "Fraunces, Georgia, serif", SANS_C = "Inter, system-ui, sans-serif";
   const MESES_C = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const EXTENSO_C = ["", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
-  const GRUPO_C = { rs: ["região", "regiões"] };
   const formaC = (W, H) => { const r = H / W; return r > 1.4 ? "alto" : r > 1.1 ? "retrato" : r > 0.9 ? "quadrado" : "deitado"; };
   const listaC = (a) => (a.length < 2 ? a[0] || "" : `${a.slice(0, -1).join(", ")} e ${a[a.length - 1]}`);
   const espalharC = (a, n) => (a.length <= n ? a.slice() : Array.from({ length: n }, (_, i) => a[Math.round((i * (a.length - 1)) / (n - 1 || 1))]));
@@ -3443,10 +3509,10 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     const periodo = !d0 ? "" : d0 === d1 ? dataBrAlbum(d0).slice(0, 5) : d0.slice(0, 7) === d1.slice(0, 7) ? `${d0.slice(8)} a ${dataBrAlbum(d1).slice(0, 5)}` : d0.slice(0, 4) === d1.slice(0, 4) ? `${dataBrAlbum(d0).slice(0, 5)} a ${dataBrAlbum(d1).slice(0, 5)}` : `${dataBrAlbum(d0)} a ${dataBrAlbum(d1)}`;
     const m0 = d0 ? MESES_C[Number(d0.slice(5, 7)) - 1] : "", m1 = d1 ? MESES_C[Number(d1.slice(5, 7)) - 1] : "";
     const mes = m0 === m1 ? m0 : `${m0} a ${m1}`;
-    const em = R.x ? "em" : pais.artigo === "a" ? "na" : pais.artigo === "o" ? "no" : "em";
+    const em = R.x ? "em" : CONTRAI.em[pais.artigo] || "em";
     const rotulo = R.x ? R.x.cidade : pais.nome;
     const destaque = [...vis].reverse().find((v) => v.propria && v.im) || [...vis].reverse().find((v) => v.im) || vis[vis.length - 1];
-    const grupo = GRUPO_C[pais.codigo] || ["cidade", "cidades"];
+    const grupo = pais.rotuloCidades || ["cidade", "cidades"];
     return { R, x: R.x, vis, dias, numerar, cidades, periodo, mes, rotulo, emRotulo: `${em} ${rotulo}`, destaque, total: R.itens.length, todos, grupo };
   }
   // Dia do lugar no texto curto ("Dia 2" ou a data).
@@ -3493,7 +3559,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       g.save(); g.strokeStyle = PC.traco; g.lineWidth = 0.5 * u; g.setLineDash([1.6 * u, 1.1 * u]); rrC(g, x, y, G.w, G.h, G.w * 0.05); g.stroke(); g.restore();
       txtC(g, codigoFig(l, V.todos), x + G.w / 2, y + G.h / 2 - G.w * 0.06, G.w * 0.11, { p: 600, cor: "#9AA3AF", al: "center" });
     });
-    txtC(g, `Viajador · álbum d${pais.artigo || "o"} ${pais.nome}`, 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, w: W * 0.6 });
+    txtC(g, `Viajador · álbum ${prep(pais, "de")}`, 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, w: W * 0.6 });
     txtC(g, k === itens.length ? "Página completa" : `Faltam ${itens.length - k}`, W - 6 * u, H - 7 * u - 3.4 * u, 3.4 * u, { cor: PC.suave, al: "right" });
   }
   // C3 · Carrossel da viagem: capa, uma lâmina por cidade (ou por lugar) e a lista.
@@ -4184,6 +4250,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
     return `<div class="duck-loading ${compacto ? "compacto" : ""}" role="status"><div class="duck-quadro">${midia}</div><p>${esc(mensagem)}</p></div>`;
   }
   // Confete nas cores de cada bandeira, com o dourado da marca. Nada de branco: some no papel claro.
+  // Destino sem paleta própria: o ouro e o azul da marca, sem cor de bandeira.
+  const CORES_CONFETE_NEUTRAS = ["#F2C96B", "#103269", "#E59A00", "#87BFE0", "#2F6E96", "#C9D3E0"];
   const CORES_CONFETE = {
     uy: ["#F2C96B", "#103269", "#0B5ED7", "#E59A00", "#87BFE0", "#2F6E96"],
     rs: ["#F2C96B", "#2E5D40", "#C81E2B", "#E59A00", "#7BC99A", "#103269"],
@@ -4192,7 +4260,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   };
   function confete() {
     if (semMovimento()) return;
-    const cores = CORES_CONFETE[pais.codigo] || CORES_CONFETE.uy;
+    const cores = CORES_CONFETE[pais.codigo] || CORES_CONFETE_NEUTRAS;
     const caixa = document.createElement("div");
     caixa.className = "confete";
     caixa.setAttribute("aria-hidden", "true");
@@ -4455,6 +4523,13 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       render();
       if (tirar) focarVisivel(vizinha ? `.rt-chips [data-cidade="${CSS.escape(vizinha)}"]` : ".rt-chip-mais", ".rt-chip-mais", ".rt-modo");
       else focarVisivel(`.rt-chips [data-cidade="${CSS.escape(c)}"]`, ".rt-modo");
+      return;
+    }
+    if (b.dataset.acao === "rt-sem-data") {
+      delete roteiro.chegada;
+      salvarRoteiro();
+      render();
+      focarVisivel("[data-acao='rt-sem-data']");
       return;
     }
     if (b.dataset.acao === "roteiro-dias") {
@@ -4752,6 +4827,8 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       const s = roteiro.salvos[+b.dataset.i];
       roteiro.modo = s.modo;
       roteiro.dias = s.dias;
+      if (s.chegada) roteiro.chegada = s.chegada;
+      else delete roteiro.chegada;
       if (s.modo === "meu") {
         roteiro.limite = s.limite;
         queroIr = s.lugares.filter((n) => lugarPorNome(n));
@@ -4838,6 +4915,16 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
       });
       avisar(on ? "Frase salva" : "Removida dos salvos");
     }
+  });
+
+  // Data de chegada do roteiro (#158): vazia volta para "Ainda não sei".
+  main.addEventListener("change", (e) => {
+    if (e.target.id !== "rt-chegada") return;
+    if (lerChegada(e.target.value)) roteiro.chegada = e.target.value;
+    else delete roteiro.chegada;
+    salvarRoteiro();
+    render();
+    focarVisivel("#rt-chegada");
   });
 
   main.addEventListener("input", (e) => {
@@ -5350,7 +5437,7 @@ ${montarContexto(pergunta, historico.slice(-4).map((m) => m.texto).join(" "))}`,
   if (MQ_ACORDEAO.addEventListener) MQ_ACORDEAO.addEventListener("change", () => { if (main.dataset.tela === "ficha") render(); });
   retomarGps();
   // Funções puras para os testes (tests/logica.test.mjs). Não muda nada no navegador.
-  window.VIAJADOR_INTERNO = { CONTORNOS, BANDEIRAS, CORES_CONFETE, planoDoAtlas, destinosDoRodape, temGuia: () => temSecao.ia, PAISES_COM_GUIA, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz, fraseDoQuizPara };
+  window.VIAJADOR_INTERNO = { CONTORNOS, BANDEIRAS, CORES_CONFETE, planoDoAtlas, destinosDoRodape, temGuia: () => temSecao.ia, secoes: () => ({ ...temSecao }), subabas, PILARES, rankingOnline, prep, nomeIconeTema, ICONE_SITUACAO, ICONES, dataDaFoto, dataDeVisita, montarRoteiro, alinharDias, lerChegada, rotuloData, diaCerto, diasParaIncluir, lugaresCitados, calcularMoeda, lerNumero, montarContexto, orientacaoDaConversa, historicoDaConversa, resultadoDoGuia, trechosParaVoz, fraseDoQuiz, fraseDoQuizPara };
   render();
   lerFotosProprias();
   if (trocaRecente && paises[trocaRecente.de] && trocaRecente.de !== pais.codigo) {
